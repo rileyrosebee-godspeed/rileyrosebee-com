@@ -1,0 +1,158 @@
+# rileyrosebee.com
+
+One page. Plain HTML and CSS. No JavaScript, no build step, no third-party requests.
+Open `index.html` to view it.
+
+| File | Purpose |
+| --- | --- |
+| `index.html`, `styles.css` | The site |
+| `404.html` | Missing pages. It uses root paths, so it is styled only when served by a web server. |
+| `favicon.svg`, `og-image.png` | Browser tab icon and social share image |
+| `robots.txt`, `sitemap.xml` | Search engines |
+| `_headers` | Security headers, read by Cloudflare Pages |
+
+Everything in this folder is published, including this file. Keep private notes elsewhere.
+
+Every step below is marked **Only Riley** or **Anyone**. Account steps need your own sign-in.
+Dashboard labels change from time to time. If one differs, look for the closest match.
+
+## Step 0. Add the contact address (Only Riley)
+
+`index.html` holds the placeholder `__CONTACT_EMAIL__` in three places: two links and one button label.
+Do not publish until it is replaced. In Terminal, change `you@example.com` to your address, then run:
+
+```
+cd ~/rileyrosebee.com
+sed -i '' 's/__CONTACT_EMAIL__/you@example.com/g' index.html
+grep -c __CONTACT_EMAIL__ index.html
+git commit -am "Add contact address"
+```
+
+The `grep` line must print `0`. Then open `index.html` and click both email buttons.
+
+## Step 1. Push to a new GitHub repository (Only Riley)
+
+1. Go to https://github.com/new and sign in.
+2. Repository name: `rileyrosebee.com`. Choose **Private** or **Public**.
+3. Leave "Add a README", ".gitignore" and "license" off. Click **Create repository**.
+4. In Terminal, replacing `YOUR_GITHUB_USERNAME`:
+
+```
+cd ~/rileyrosebee.com
+git remote add origin https://github.com/YOUR_GITHUB_USERNAME/rileyrosebee.com.git
+git push -u origin main
+```
+
+5. Reload the repository page. You should see `index.html`.
+
+## Step 2. Create the Cloudflare Pages project (Only Riley)
+
+1. Sign in at https://dash.cloudflare.com.
+2. Open **Workers & Pages**. Click **Create application**.
+3. Choose **Pages** (it may appear as a tab or a "Looking to deploy Pages?" link).
+4. Click **Import an existing Git repository**. Connect GitHub and allow access to `rileyrosebee.com`.
+5. Select the repository and click **Begin setup**.
+6. Project name: `rileyrosebee`. Production branch: `main`.
+7. Framework preset: **None**. Build command: leave empty. Build output directory: `/`.
+8. Click **Save and Deploy**. Open the `.pages.dev` address it gives you and check the page.
+
+Every later `git push` to `main` deploys automatically.
+
+## Step 3. Add rileyrosebee.com as the custom domain (Only Riley)
+
+A bare domain needs its nameservers on Cloudflare first. Do Step 4 for `rileyrosebee.com`, then return here.
+
+1. Open **Workers & Pages**, then your project, then **Custom domains**.
+2. Click **Set up a custom domain**. Enter `rileyrosebee.com`. Click **Continue**.
+3. Confirm the DNS record. If Cloudflare reports a conflicting record, go to the domain's **DNS > Records**,
+   delete the old GoDaddy parking `A` or `CNAME` record for `@`, and try again.
+4. Click **Activate domain**. Wait for the status **Active**.
+
+Do not add `www` here. Step 5 redirects it.
+
+## Step 4. Move the nameservers from GoDaddy to Cloudflare (Only Riley)
+
+Do this for `rileyrosebee.com`, `rileyrosebee.co` and `rileyrosebee.us`, one at a time.
+
+**Before you start:** if any of these domains receives email or runs another service, write down
+its records at GoDaddy (**MX**, **TXT**, **CNAME**, **A**). Changing nameservers moves all DNS.
+A missing record can stop mail.
+
+1. At GoDaddy, open **My Products**, select the domain, and open **DNS**.
+2. Open the **DNSSEC** tab. If DNSSEC is on, turn it off, then wait at least 24 hours.
+3. In Cloudflare, click **Add a domain** (or **Onboard a domain**). Enter the domain. Choose the **Free** plan.
+4. Compare the records Cloudflare found with your GoDaddy list. Add anything missing.
+   Set mail records to **DNS only**. Continue.
+5. Copy the two Cloudflare nameservers shown.
+6. At GoDaddy, open the domain's **DNS > Nameservers**. Click **Change Nameservers**.
+7. Choose **I'll use my own nameservers**. Enter exactly those two. Remove any others. Save and confirm.
+8. In Cloudflare, wait for the domain to show **Active**. This is often under an hour and can take 24 to 48 hours.
+
+Each domain may get a different pair of nameservers. Copy the pair shown for that domain.
+
+## Step 5. Redirect www, .co and .us to https://rileyrosebee.com (Only Riley)
+
+A redirect runs only on a **Proxied** DNS record (orange cloud). `192.0.2.1` is a placeholder address.
+
+### 5a. DNS records
+
+| Zone | Type | Name | Value | Proxy |
+| --- | --- | --- | --- | --- |
+| rileyrosebee.com | A | `www` | `192.0.2.1` | Proxied |
+| rileyrosebee.co | A | `@` | `192.0.2.1` | Proxied |
+| rileyrosebee.co | A | `www` | `192.0.2.1` | Proxied |
+| rileyrosebee.us | A | `@` | `192.0.2.1` | Proxied |
+| rileyrosebee.us | A | `www` | `192.0.2.1` | Proxied |
+
+In each zone, open **DNS > Records**. First delete any other `A`, `AAAA` or `CNAME` record for the
+names in the table. Leave `MX` and `TXT` records alone. Then add the rows above.
+Do not change the `@` record in `rileyrosebee.com`. Step 3 created it.
+
+### 5b. Redirect rules
+
+Create one rule in each of the three zones: open the zone, then **Rules > Overview**
+(or **Rules > Redirect Rules**), then **Create rule > Redirect Rule**.
+
+* **Rule name:** `Redirect to rileyrosebee.com`
+* **If incoming requests match:**
+  * In `rileyrosebee.com`: **Custom filter expression**. Field **Hostname**, operator **equals**,
+    value `www.rileyrosebee.com`. Do not choose "All incoming requests" here. It would loop.
+  * In `rileyrosebee.co` and `rileyrosebee.us`: **All incoming requests**.
+* **Then, URL redirect:**
+  * Type: **Dynamic**
+  * Expression: `concat("https://rileyrosebee.com", http.request.uri.path)`
+  * Status code: **301**
+  * **Preserve query string:** on
+
+Click **Deploy**.
+
+## Step 6. Confirm HTTPS and settings (Only Riley to change settings; Anyone can test)
+
+In **each of the three zones**:
+
+1. **SSL/TLS > Edge Certificates**: the Universal certificate shows **Active**.
+2. On the same page, turn **Always Use HTTPS** on.
+
+In the `rileyrosebee.com` zone, keep the page exactly as written:
+
+3. Turn **Email Address Obfuscation** off (**Security > Settings**, or **Scrape Shield**).
+   When on, it rewrites the email links and adds JavaScript.
+4. Keep **Rocket Loader** off (**Speed** settings).
+5. Do not enable **Web Analytics**, including in the Pages project settings. It adds a third-party script.
+
+`_headers` sends HSTS with `includeSubDomains`. Every subdomain of `rileyrosebee.com` must then work over HTTPS.
+
+Test in Terminal:
+
+```
+curl -sI https://rileyrosebee.com/
+curl -sI "http://www.rileyrosebee.com/a/b?x=1"
+curl -sI "https://rileyrosebee.co/a/b?x=1"
+curl -sI "https://www.rileyrosebee.us/a/b?x=1"
+```
+
+* The first shows `200` plus `content-security-policy` and `strict-transport-security`.
+* The others end at `https://rileyrosebee.com/a/b?x=1` through `301` redirects. An `http` request may
+  take two hops. To follow them, use `curl -sIL`. The final `404` is expected for that made-up path.
+
+Finally, open the site on your phone. Click every link once, including both email buttons.
