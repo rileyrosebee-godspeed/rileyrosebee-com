@@ -18,13 +18,13 @@ Dashboard labels change from time to time. If one differs, look for the closest 
 
 ## Step 0. Add the contact address (Only Riley)
 
-`index.html` holds the placeholder `__CONTACT_EMAIL__` in three places: two links and one button label.
+`index.html` holds the placeholder `rileyrosebee@gmail.com` in three places: two links and one button label.
 Do not publish until it is replaced. In Terminal, change `you@example.com` to your address, then run:
 
 ```
 cd ~/rileyrosebee.com
-sed -i '' 's/__CONTACT_EMAIL__/you@example.com/g' index.html
-grep -c __CONTACT_EMAIL__ index.html
+sed -i '' 's/rileyrosebee@gmail.com/you@example.com/g' index.html
+grep -c rileyrosebee@gmail.com index.html
 git commit -am "Add contact address"
 ```
 
