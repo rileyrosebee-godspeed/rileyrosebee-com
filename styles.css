@@ -260,6 +260,38 @@ h3 {
 /* Inline links get a taller hit area without moving the lines around them. */
 .record a { padding-block: 10px; }
 
+/* Kind words. The quote marks are decoration: the empty alt text keeps screen readers
+   from announcing them. The first content line serves older browsers. */
+
+.testimonial { margin: 0; }
+
+.testimonial blockquote {
+  max-width: 38em;
+  margin: 0;
+  font-size: clamp(1.25rem, 3.2vw, 1.5rem);
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.testimonial blockquote p::before {
+  content: "\22";
+  content: "\22" / "";
+}
+
+.testimonial blockquote p::after {
+  content: "\22";
+  content: "\22" / "";
+}
+
+.testimonial figcaption {
+  margin-top: 24px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* The name keeps a 44px touch target without adding space. */
+.testimonial figcaption a { display: inline-block; padding-block: 10px; margin-block: -10px; }
+
 /* About */
 
 .about { max-width: 34em; }
@@ -344,7 +376,7 @@ h3 {
   h1 { font-size: 36pt; }
   .statement { font-size: 22pt; }
   h2, h3 { break-after: avoid; }
-  li, .about { break-inside: avoid; }
+  li, .about, .testimonial { break-inside: avoid; }
 
   .button {
     width: auto;
@@ -360,6 +392,7 @@ h3 {
 
   /* Paper cannot be clicked, so show where links go. */
   .record a[href^="https://"]::after,
+  .testimonial figcaption a::after,
   .social a::after {
     content: " (" attr(href) ")";
     font-size: 9pt;
