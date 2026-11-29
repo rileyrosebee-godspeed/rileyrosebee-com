@@ -6,6 +6,9 @@
   --fg: #000;
   --muted: #595959;
   --line: #d9d9d9;
+  --knob: 0px;
+  --sun-ink: var(--bg);
+  --moon-ink: var(--fg);
 }
 
 /* Dark mode inverts. The two grays trade places so secondary text stays readable. */
@@ -15,6 +18,9 @@
     --fg: #fff;
     --muted: #d9d9d9;
     --line: #595959;
+    --knob: 40px;
+    --sun-ink: var(--fg);
+    --moon-ink: var(--bg);
   }
 }
 
@@ -24,6 +30,9 @@
   --fg: #fff;
   --muted: #d9d9d9;
   --line: #595959;
+  --knob: 40px;
+  --sun-ink: var(--fg);
+  --moon-ink: var(--bg);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -33,6 +42,9 @@
     --fg: #000;
     --muted: #595959;
     --line: #d9d9d9;
+    --knob: 0px;
+    --sun-ink: var(--bg);
+    --moon-ink: var(--fg);
   }
 }
 
@@ -118,43 +130,61 @@ main:focus { outline: none; }
   text-decoration: none;
 }
 
-/* The switch is a real checkbox, drawn square. No script needed. */
+/* Sun and moon. A real checkbox lies over the drawing, so no script is needed.
+   The square rests on whichever one you are seeing. */
 
 .switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  font-size: 1rem;
-  cursor: pointer;
+  position: relative;
+  display: block;
+  flex: none;
+  width: 88px;
+  height: 48px;
 }
 
 .switch input {
-  -webkit-appearance: none;
-  appearance: none;
-  position: relative;
-  width: 48px;
-  height: 28px;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
   margin: 0;
-  border: 2px solid var(--fg);
-  border-radius: 0;
-  background: var(--bg);
+  opacity: 0;
   cursor: pointer;
 }
 
-.switch input::before {
-  content: "";
+.track {
   position: absolute;
-  top: 4px;
-  left: 4px;
-  width: 16px;
-  height: 16px;
-  background: var(--fg);
+  inset: 0;
+  display: grid;
+  grid-template-columns: 40px 40px;
+  padding: 2px;
+  border: 2px solid var(--fg);
 }
 
-.switch input:checked::before { left: 24px; }
+.track::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 40px;
+  height: 40px;
+  background: var(--fg);
+  transform: translateX(var(--knob));
+}
 
-.switch input:focus-visible {
+.track svg {
+  position: relative;
+  place-self: center;
+}
+
+.sun { color: var(--sun-ink); }
+.moon { color: var(--moon-ink); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .track::before { transition: transform 0.2s ease; }
+}
+
+.switch input:focus-visible + .track {
   outline: 3px solid var(--fg);
   outline-offset: 3px;
 }
@@ -168,7 +198,10 @@ main:focus { outline: none; }
 
 .hero { padding-block: 32px 48px; }
 
-.hero h1 { container-type: inline-size; }
+/* The frame hugs the words, which leaves "box." room to break past its edge. */
+.hero { container-type: inline-size; }
+
+.hero h1 { width: fit-content; }
 
 h1 {
   font-size: clamp(2.5rem, 8vw, 5.75rem);
@@ -193,10 +226,19 @@ h1 {
 .out {
   display: block;
   width: fit-content;
-  margin: 0.2em 0.1em 0 auto;
+  margin: 0.2em -0.4em 0 auto;
   font-size: 1.3em;
   line-height: 1;
-  transform: rotate(-7deg);
+  transform: rotate(-8deg);
+}
+
+/* Once, on arrival: the word starts on the frame and pops out. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .out { animation: escape 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.5s backwards; }
+}
+
+@keyframes escape {
+  from { transform: translate(-0.5em, -0.55em) rotate(0deg); }
 }
 
 .subhead {
@@ -401,6 +443,9 @@ h3 {
     --fg: #000;
     --muted: #595959;
     --line: #d9d9d9;
+    --knob: 0px;
+    --sun-ink: var(--bg);
+    --moon-ink: var(--fg);
   }
 
   body { font-size: 10.5pt; line-height: 1.5; }
@@ -418,7 +463,8 @@ h3 {
   .testimonial figcaption { margin-top: 10pt; }
   h1 { font-size: 36pt; }
   .inside { border-width: 2pt; font-size: 28pt; }
-  .out { font-size: 36pt; }
+  .hero h1 { width: auto; }
+  .out { margin-right: 0; font-size: 36pt; }
   h2 span { display: inline; }
   .subhead { margin-top: 12pt; font-size: 12pt; }
   .about { max-width: none; }

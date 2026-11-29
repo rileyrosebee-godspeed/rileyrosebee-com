@@ -8,7 +8,7 @@
   <meta name="color-scheme" content="light dark">
   <link rel="canonical" href="https://rileyrosebee.com/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=4">
 
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://rileyrosebee.com/">
@@ -46,8 +46,16 @@
   <header class="wrap site-header">
     <a class="wordmark" href="#main">Riley Rosebee</a>
     <label class="switch">
-      <span>Invert</span>
       <input type="checkbox" role="switch" id="invert" aria-label="Invert colors">
+      <span class="track" aria-hidden="true">
+        <svg class="sun" viewBox="0 0 24 24" width="20" height="20">
+          <circle cx="12" cy="12" r="4.5" fill="currentColor"/>
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.2 2.2M16.9 16.9l2.2 2.2M4.9 19.1l2.2-2.2M16.9 7.1l2.2-2.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/>
+        </svg>
+        <svg class="moon" viewBox="0 0 24 24" width="20" height="20">
+          <path d="M20.5 14.5A9 9 0 0 1 9.500 3.500a9 9 0 1 0 11 11z" fill="currentColor"/>
+        </svg>
+      </span>
     </label>
   </header>
 

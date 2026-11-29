@@ -1,7 +1,10 @@
 # rileyrosebee.com
 
 One page. Plain HTML and CSS. No JavaScript, no build step, no third-party requests.
-The Invert switch is a CSS-only checkbox. It does not remember the choice after a reload.
+The sun and moon switch is a CSS-only checkbox. It does not remember the choice after a reload.
+
+**When you change `styles.css`,** raise the number in `styles.css?v=4` in both `index.html` and `404.html`.
+Browsers keep the old stylesheet for hours, so without this step visitors can see a broken page.
 Open `index.html` to view it.
 
 | File | Purpose |
