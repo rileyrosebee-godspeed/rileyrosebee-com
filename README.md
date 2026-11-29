@@ -36,8 +36,8 @@ To change it, run this from the project folder, with the new tag in place of `NE
 
     sed -i '' 's/tag=rileyrosebe0f-20"/tag=NEWTAG-20"/g' library/index.html
 
-* **Disclosure:** "As an Amazon Associate I earn from qualifying purchases." must stay visible above the books and in that page's footer
-  for as long as any tagged link exists. If you remove the tag, remove the sentence too.
+* **Disclosure:** "As an Amazon Associate I earn from qualifying purchases." appears once, at the bottom of `/library/`. It stays for as long as any tagged
+  link exists. If you remove the tag, remove the sentence too.
 * **Amazon's rule for new accounts:** Associates must make a minimum number of qualifying sales within 180 days of
   approval, or Amazon closes the account. Check the current terms in Associates Central.
 * Every affiliate link keeps `rel="sponsored nofollow noopener"` and `target="_blank"`. No shorteners, redirects,
