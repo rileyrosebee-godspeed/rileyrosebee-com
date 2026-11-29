@@ -23,6 +23,30 @@ Saving uses a temporary `blob:` download link, which needs no policy change. Sti
 When you change `board.js`, raise `board.js?v=3` in `whiteboard/index.html`. When you change a sticker,
 raise `.svg?v=1` in `board.js`.
 
+## Library and the luck page
+
+`/library/` lists books. `/luck/` tells one short story under the heading "A lucky trade."
+
+**The luck page rule:** the figure in that story stays on that page only. Do not repeat it in titles, descriptions,
+share tags, structured data, the sitemap, this file or the home page. The line under the thin rule stays with it.
+
+### Amazon affiliate tag
+
+    AMAZON_TAG = rileyrosebe0f-20
+
+This is the one place the tag is defined. Every link in `library/index.html` ends with `&amp;tag=` and this value.
+To change it, run this from the project folder, with the new tag in place of `NEWTAG-20`, then update the line above:
+
+    sed -i '' 's/tag=rileyrosebe0f-20"/tag=NEWTAG-20"/g' library/index.html
+
+* **Disclosure:** "As an Amazon Associate I earn from qualifying purchases." must stay visible above the books and in that page's footer
+  for as long as any tagged link exists. If you remove the tag, remove the sentence too.
+* **Amazon's rule for new accounts:** Associates must make a minimum number of qualifying sales within 180 days of
+  approval, or Amazon closes the account. Check the current terms in Associates Central.
+* Every affiliate link keeps `rel="sponsored nofollow noopener"` and `target="_blank"`. No shorteners, redirects,
+  extra tracking parameters, Amazon logos, cover images, prices, ratings or price claims.
+* Affiliate links belong on `/library/` only.
+
 ## Handwriting
 
 Headings, the wordmark and "box." use Shadows Into Light Two by Kimberly Geswein, self-hosted under the SIL Open Font License (`fonts/OFL.txt`).
