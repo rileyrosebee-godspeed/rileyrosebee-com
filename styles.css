@@ -598,6 +598,10 @@ h3 {
 
 [hidden] { display: none !important; }
 
+/* theme.js marks the page before it draws, so the board holds its place from the first frame.
+   Without script there is no mark, and no board. */
+:root:not([data-theme]) .board-wrap { display: none; }
+
 .board-intro { padding-block: 8px 24px; }
 
 .back a {

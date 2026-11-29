@@ -16,7 +16,7 @@ Drawings stay on the visitor's device. The page makes no requests of its own.
 **CSP note:** the security headers are unchanged. There is no inline script or style, and no `unsafe-inline`,
 `unsafe-eval` or `data:` source. Saving uses a temporary `blob:` download link, which needs no policy change.
 A browser cannot attach files to an email, so visitors save the picture and attach it themselves.
-When you change `board.js`, raise `board.js?v=1` in `whiteboard/index.html`.
+When you change `board.js`, raise `board.js?v=2` in `whiteboard/index.html`.
 
 ## Handwriting
 

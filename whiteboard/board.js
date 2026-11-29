@@ -9,11 +9,13 @@
   var app = document.getElementById('board-app');
   var canvas = document.getElementById('board');
   if (!app || !canvas || !canvas.getContext || !window.PointerEvent) {
+    if (app) app.hidden = true;
     var fallback = document.getElementById('board-unsupported');
     if (fallback) fallback.hidden = false;
     return;
   }
-  app.hidden = false;
+  var root = document.documentElement;
+  if (!root.hasAttribute('data-theme')) root.setAttribute('data-theme', 'sun');
   var ctx = canvas.getContext('2d');
 
   var done = [];        /* strokes and clears, oldest first */
