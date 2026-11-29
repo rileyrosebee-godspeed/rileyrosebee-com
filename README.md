@@ -10,13 +10,18 @@ Browsers keep the old stylesheet for hours, so without this step visitors can se
 
 ## Whiteboard
 
-`/whiteboard/` is a drawing page. `whiteboard/board.js` is its one page script, loaded with `defer`.
-The shared header also loads `theme.js` for the color palette. The home page never loads `board.js`.
-Drawings stay on the visitor's device. The page makes no requests of its own.
-**CSP note:** the security headers are unchanged. There is no inline script or style, and no `unsafe-inline`,
-`unsafe-eval` or `data:` source. Saving uses a temporary `blob:` download link, which needs no policy change.
-A browser cannot attach files to an email, so visitors save the picture and attach it themselves.
-When you change `board.js`, raise `board.js?v=2` in `whiteboard/index.html`.
+`/whiteboard/` is a drawing page: pencil, brush, marker, spray can, eraser, fill bucket, shapes, text, color picker
+and 39 original stickers in `whiteboard/stickers/`. Drawings stay on the visitor's device.
+The drawing is one fixed 2400 x 1500 bitmap, so resizing never loses work. At least 60 steps can be undone.
+`whiteboard/board.js` is the page's one script, loaded with `defer`. The shared header also loads `theme.js`.
+The home page never loads `board.js`.
+
+**CSP note:** the security headers are unchanged. No inline script or style, and no `unsafe-inline` or `unsafe-eval`.
+Stickers are same-origin SVG files, so `img-src 'self'` covers them. No `data:` or `blob:` source was added.
+Saving uses a temporary `blob:` download link, which needs no policy change. Sticker files must not use
+`<style>` or `style=`. A browser cannot attach files to an email, so visitors save the picture and attach it.
+When you change `board.js`, raise `board.js?v=3` in `whiteboard/index.html`. When you change a sticker,
+raise `.svg?v=1` in `board.js`.
 
 ## Handwriting
 

@@ -21,3 +21,6 @@
 
 /whiteboard/board.js
   Cache-Control: public, max-age=0, must-revalidate
+
+/whiteboard/stickers/*
+  Cache-Control: public, max-age=86400
