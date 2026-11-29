@@ -396,7 +396,8 @@ h2 {
 
 #who-title .stroke { min-width: 104%; }
 #contact-title .stroke { min-width: 98%; height: 20px; }
-.visit .stroke path { stroke-dasharray: none; animation: none; }
+.visit .stroke path,
+.page-title .stroke path { stroke-dasharray: none; animation: none; }
 
 /* Draw each line as it comes into view. Without support, or with motion off, it is simply there.
    The dash is longer than any line on screen, measured in screen pixels. */
@@ -1079,6 +1080,53 @@ h2.tray-title {
   #tray-close { display: none; }
 }
 
+/* Library and "A lucky trade": quiet pages of plain words. */
+
+.subpage { padding-block: 0 72px; }
+
+.page-title {
+  width: fit-content;
+  max-width: 100%;
+  font-family: var(--hand);
+  font-size: clamp(3rem, 10vw, 5.5rem);
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1.2;
+}
+
+.page-title .stroke { height: 20px; }
+
+.story {
+  max-width: 24em;
+  margin-top: 48px;
+  font-size: clamp(1.375rem, 3vw, 1.75rem);
+  line-height: 1.5;
+}
+
+.fine {
+  max-width: 34em;
+  margin-top: 48px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 1rem;
+  color: var(--muted);
+}
+
+.intro { margin-top: 32px; }
+
+.disclosure {
+  max-width: 34em;
+  margin-top: 8px;
+  font-size: 1rem;
+  color: var(--muted);
+}
+
+.books { margin-top: 40px; }
+.record.books li { max-width: 40em; }
+.record.books li + li { margin-top: 24px; }
+.books .book { font-weight: 700; }
+.about-book { color: var(--muted); font-size: 1rem; }
+
 /* 404 */
 
 .not-found { padding-block: 64px 96px; }
@@ -1139,7 +1187,12 @@ h2.tray-title {
   .skip, .palette, .footer-nav, .back, .actions, .steps, .toolbox, .tray, .paintbox, .statusbar, .board-help { display: none; }
   .wrap { max-width: none; padding-inline: 0; }
   .section::before, .site-footer::before { right: 0; left: 0; }
-  .hero, .section, .site-footer, .not-found { padding-block: 12pt; }
+  .hero, .section, .site-footer, .not-found, .subpage { padding-block: 12pt; }
+  .page-title { font-size: 30pt; }
+  .story { margin-top: 16pt; font-size: 14pt; }
+  .fine { margin-top: 16pt; }
+  .books { margin-top: 12pt; }
+  .record.books li + li { margin-top: 6pt; }
   h2, .section:not(.contact) h2 { margin-bottom: 8pt; font-size: 20pt; transform: none; }
   .stroke, #contact-title .stroke { height: 9pt; }
   .stroke path { stroke-width: 1.5; stroke-dasharray: none; animation: none; }
