@@ -593,6 +593,29 @@ h3 {
   overflow-wrap: anywhere;
 }
 
+/* The phone line: quieter than the button. An unseen copy of its shape holds the space,
+   so nothing moves when the line arrives. */
+.phone-slot {
+  display: grid;
+  margin-top: 24px;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.phone-slot > *,
+.phone-slot::before { grid-area: 1 / 1; }
+
+.phone-slot::before {
+  content: "Prefer to talk? Call 000\2011 000\2011 0000.";
+  content: "Prefer to talk? Call 000\2011 000\2011 0000." / "";
+  visibility: hidden;
+}
+
+/* A taller hit area without moving the lines around it. */
+.phone a { padding-block: 12px; color: inherit; white-space: nowrap; }
+.phone a:focus-visible { outline-offset: 1px; }
+
 .social {
   display: flex;
   column-gap: 32px;
@@ -1265,6 +1288,7 @@ h2.tray-title {
   }
 
   .button-large { margin-top: 0; }
+  .phone-slot { margin-top: 8pt; font-size: 10.5pt; }
 
   /* Paper cannot be clicked, so show where links go. */
   .record a[href^="https://"]::after,
