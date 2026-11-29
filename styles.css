@@ -354,12 +354,12 @@ h1 {
   color: var(--fg);
 }
 
-/* Sections: 48px each side of a hairline makes 96px. 32px each side makes 64px on mobile. */
+/* Sections: 72px each side of a hairline makes 144px. 48px each side makes 96px on mobile. */
 
 .section,
 .site-footer { position: relative; }
 
-.section { padding-block: 48px; }
+.section { padding-block: 72px; }
 
 .section::before,
 .site-footer::before {
@@ -394,9 +394,7 @@ h2 {
 
 .stroke path { stroke-width: 2.25; }
 
-#track-title .stroke { min-width: 104%; }
-#kind-words-h .stroke { min-width: 97%; }
-#about-title .stroke { min-width: 118%; }
+#who-title .stroke { min-width: 104%; }
 #contact-title .stroke { min-width: 98%; height: 20px; }
 
 /* Draw each line as it comes into view. Without support, or with motion off, it is simply there.
@@ -423,13 +421,11 @@ h2 {
 }
 
 /* Small open circles, as drawn by hand. */
-.expertise li,
 .record li {
   position: relative;
   padding-left: 28px;
 }
 
-.expertise li::before,
 .record li::before {
   content: "";
   position: absolute;
@@ -442,7 +438,6 @@ h2 {
   transform: rotate(-14deg);
 }
 
-.expertise li:nth-child(even)::before,
 .record li:nth-child(even)::before {
   width: 10px;
   height: 9px;
@@ -452,9 +447,27 @@ h2 {
 
 h2 span { display: block; white-space: nowrap; }
 
-/* Expertise */
+/* Expertise: three, numbered. */
 
-.expertise li + li { margin-top: 32px; }
+.expertise { counter-reset: item; }
+
+.expertise li {
+  counter-increment: item;
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  column-gap: 12px;
+}
+
+.expertise li + li { margin-top: 48px; }
+
+.expertise li::before {
+  content: counter(item, decimal-leading-zero);
+  grid-row: 1 / span 2;
+  font-size: 1rem;
+  line-height: 1.8;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
 
 h3 {
   font-size: 1.25rem;
@@ -464,10 +477,22 @@ h3 {
 
 .expertise p {
   max-width: 32em;
-  margin-top: 4px;
+  margin-top: 8px;
   font-size: 1rem;
   color: var(--muted);
 }
+
+/* Who I work with */
+
+.statement {
+  font-size: clamp(1.5rem, 7.4vw, 2.75rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.plain { margin-top: 32px; }
+.plain li + li { margin-top: 8px; }
 
 /* Track record */
 
@@ -766,7 +791,7 @@ h3 {
 
 @media (max-width: 599px) {
   .hero { padding-block: 16px 32px; }
-  .section { padding-block: 32px; }
+  .section { padding-block: 48px; }
   h2 { margin-bottom: 24px; }
 
   .button { width: 100%; }
@@ -786,12 +811,19 @@ h3 {
     align-items: start;
   }
 
+  /* Headings keep the left column. Everything else stays on the right. */
+  .section:not(.contact) > * { grid-column: 2; }
+
   .section:not(.contact) h2 {
+    grid-column: 1;
+    grid-row: 1 / span 3;
     margin-bottom: 0;
     font-size: 2.375rem;
   }
 
   .stroke path { stroke-width: 2.5; }
+
+  .statement { font-size: min(3.8vw, 2.75rem); }
 }
 
 /* Print: black on white, even when the screen is dark. */
@@ -817,9 +849,11 @@ h3 {
   .stroke path { stroke-width: 1.5; stroke-dasharray: none; animation: none; }
   h2, .section:not(.contact) h2 { view-timeline: none; }
   .wordmark { font-size: 20pt; }
-  .expertise li, .record li { padding-left: 16pt; }
+  .record li { padding-left: 16pt; }
   h3 { font-size: 12pt; }
   .expertise li + li { margin-top: 8pt; }
+  .statement { font-size: 18pt; }
+  .plain { margin-top: 8pt; }
   .record li + li { margin-top: 6pt; }
   .expertise p { margin-top: 2pt; font-size: 10pt; }
   .record a { padding-block: 0; }
