@@ -3,8 +3,24 @@
 One page. Plain HTML and CSS. No JavaScript, no build step, no third-party requests.
 The sun and moon switch is a CSS-only checkbox. It does not remember the choice after a reload.
 
-**When you change `styles.css`,** raise the number in `styles.css?v=4` in both `index.html` and `404.html`.
+**When you change `styles.css`,** raise the number in `styles.css?v=5` in both `index.html` and `404.html`.
 Browsers keep the old stylesheet for hours, so without this step visitors can see a broken page.
+
+## Handwriting
+
+Headings, the wordmark and "box." use Shadows Into Light Two by Kimberly Geswein, self-hosted under the SIL Open Font License (`fonts/OFL.txt`).
+
+## Troubleshooting
+
+**A browser shows `ERR_QUIC_PROTOCOL_ERROR`.**
+
+1. Hard refresh with Command+Shift+R.
+2. If it persists, open `chrome://net-internals/#sockets` in Chrome, click **Flush socket pools**, and retry.
+
+HTTP/3 (QUIC) is intentionally disabled for this site in Cloudflare (**Speed > Settings > Protocol Optimization**).
+Chrome showed this error on `https://rileyrosebee.com/` while the server answered normally over HTTP/2.
+QUIC is the transport under HTTP/3, so turning HTTP/3 off keeps browsers on HTTP/2. Leave it off.
+The `.pages.dev` address is Cloudflare's own domain and may still offer HTTP/3.
 Open `index.html` to view it.
 
 | File | Purpose |
@@ -12,6 +28,7 @@ Open `index.html` to view it.
 | `index.html`, `styles.css` | The site |
 | `404.html` | Missing pages. It uses root paths, so it is styled only when served by a web server. |
 | `favicon.svg`, `og-image.png` | Browser tab icon and social share image |
+| `fonts/` | The handwriting font and its licence |
 | `robots.txt`, `sitemap.xml` | Search engines |
 | `_headers` | Security headers, read by Cloudflare Pages |
 
