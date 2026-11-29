@@ -1080,7 +1080,7 @@ h2.tray-title {
   #tray-close { display: none; }
 }
 
-/* Library and "A lucky trade": quiet pages of plain words. */
+/* Library: a quiet page of plain words. */
 
 .subpage { padding-block: 0 72px; }
 
@@ -1095,22 +1095,6 @@ h2.tray-title {
 }
 
 .page-title .stroke { height: 20px; }
-
-.story {
-  max-width: 24em;
-  margin-top: 48px;
-  font-size: clamp(1.375rem, 3vw, 1.75rem);
-  line-height: 1.5;
-}
-
-.fine {
-  max-width: 34em;
-  margin-top: 48px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-  font-size: 1rem;
-  color: var(--muted);
-}
 
 .intro { margin-top: 32px; }
 
@@ -1189,8 +1173,6 @@ h2.tray-title {
   .section::before, .site-footer::before { right: 0; left: 0; }
   .hero, .section, .site-footer, .not-found, .subpage { padding-block: 12pt; }
   .page-title { font-size: 30pt; }
-  .story { margin-top: 16pt; font-size: 14pt; }
-  .fine { margin-top: 16pt; }
   .books { margin-top: 12pt; }
   .record.books li + li { margin-top: 6pt; }
   h2, .section:not(.contact) h2 { margin-bottom: 8pt; font-size: 20pt; transform: none; }

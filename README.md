@@ -23,12 +23,9 @@ Saving uses a temporary `blob:` download link, which needs no policy change. Sti
 When you change `board.js`, raise `board.js?v=3` in `whiteboard/index.html`. When you change a sticker,
 raise `.svg?v=1` in `board.js`.
 
-## Library and the luck page
+## Library
 
-`/library/` lists books. `/luck/` tells one short story under the heading "A lucky trade."
-
-**The luck page rule:** the figure in that story stays on that page only. Do not repeat it in titles, descriptions,
-share tags, structured data, the sitemap, this file or the home page. The line under the thin rule stays with it.
+`/library/` lists books.
 
 ### Amazon affiliate tag
 
