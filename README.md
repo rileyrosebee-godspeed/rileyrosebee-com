@@ -40,8 +40,9 @@ QUIC is the transport under HTTP/3, so turning HTTP/3 off keeps browsers on HTTP
 The `.pages.dev` address is Cloudflare's own domain and may still offer HTTP/3.
 Open `index.html` to view it.
 
-The home page, in order: hero, three areas of expertise (AI training, words and marketing, electrification and the
-aerial economy), who I work with, track record, kind words, about and contact.
+The home page, in order: hero with a link to Marble Institute of Technology, five areas of expertise (financial
+markets, behavioral economics, innovation and data analysis, aviation and electrification, AI training and
+communications), who I work with, track record, kind words, about and contact.
 
 | File | Purpose |
 | --- | --- |
