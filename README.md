@@ -21,7 +21,8 @@ opens `/#contact` directly. Nothing about who sees the number is logged, stored 
 **To change it,** edit the `parts` arrays in `contact.js`. Each entry is the character code of one digit
 (48 for zero through 57 for nine), ten digits in all, without the country code. Do not type the number in plain text
 anywhere in this repository, including comments and commit messages. This repository and its history are public.
-`_headers` makes browsers recheck `contact.js` on every visit, so it needs no `?v=` number.
+Browsers can keep `contact.js` for four hours on the live site, even with the rule in `_headers`. After changing it,
+add or raise a `?v=` number on its script tag in `index.html` (for example `/contact.js?v=2`).
 
 ## Whiteboard
 
