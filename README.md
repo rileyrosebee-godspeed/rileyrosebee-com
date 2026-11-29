@@ -12,6 +12,11 @@ Headings, the wordmark and "box." use Shadows Into Light Two by Kimberly Geswein
 
 ## Troubleshooting
 
+**The console shows a blocked script from `static.cloudflareinsights.com`.**
+Cloudflare Web Analytics is adding it. The security policy blocks it, so it collects nothing.
+`_headers` sends `no-transform` on the home page, which stops Cloudflare from editing that page.
+To remove it at the source, turn Web Analytics off in Cloudflare.
+
 **A browser shows `ERR_QUIC_PROTOCOL_ERROR`.**
 
 1. Hard refresh with Command+Shift+R.
