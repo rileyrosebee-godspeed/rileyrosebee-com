@@ -4,20 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Whiteboard | Riley Rosebee</title>
-  <meta name="description" content="Draw on Riley Rosebee's whiteboard. Sketch an idea, save the picture and email it. Your drawing stays on your device.">
+  <meta name="description" content="A modern whiteboard with stickers. Draw, stamp, save the picture and email it to Riley. Your drawing stays on your device.">
   <meta name="color-scheme" content="light">
   <link rel="canonical" href="https://rileyrosebee.com/whiteboard/">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/shadows-into-light-two-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/styles.css?v=9">
+  <link rel="stylesheet" href="/styles.css?v=11">
   <script src="/theme.js?v=6"></script>
-  <script src="/whiteboard/board.js?v=2" defer></script>
+  <script src="/whiteboard/board.js?v=3" defer></script>
 
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://rileyrosebee.com/whiteboard/">
   <meta property="og:site_name" content="Riley Rosebee">
   <meta property="og:title" content="Whiteboard | Riley Rosebee">
-  <meta property="og:description" content="Sketch an idea, save it, send it my way.">
+  <meta property="og:description" content="Sketch an idea, stamp a few stickers, send it my way.">
   <meta property="og:image" content="https://rileyrosebee.com/og-image.png?v=3">
   <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
@@ -26,7 +26,7 @@
 
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Whiteboard | Riley Rosebee">
-  <meta name="twitter:description" content="Sketch an idea, save it, send it my way.">
+  <meta name="twitter:description" content="Sketch an idea, stamp a few stickers, send it my way.">
   <meta name="twitter:image" content="https://rileyrosebee.com/og-image.png?v=3">
   <meta name="twitter:image:alt" content="Riley Rosebee. For bright people who want to think outside the box.">
 </head>
@@ -85,45 +85,144 @@
     <div class="wrap board-intro">
       <p class="back"><a href="/">Back home</a></p>
       <h1 class="board-title">Draw something.</h1>
-      <p class="subhead">Sketch an idea, save it, send it my way.</p>
+      <p class="subhead">Sketch an idea, stamp a few stickers, send it my way.</p>
       <noscript><p class="board-message">The whiteboard needs JavaScript. <a href="/#contact" target="_blank" rel="noopener" data-email>Email Riley</a> instead.</p></noscript>
       <p class="board-message" id="board-unsupported" hidden>This browser cannot run the whiteboard. <a href="/#contact" target="_blank" rel="noopener" data-email>Email Riley</a> instead.</p>
     </div>
 
-    <div class="board-wrap" id="board-app">
-      <div class="board">
-        <canvas id="board" role="img" aria-label="Whiteboard drawing area" aria-describedby="board-help"></canvas>
-        <div class="tray" role="group" aria-label="Whiteboard tools">
-          <div class="tool-set" role="group" aria-label="Marker color">
-            <button type="button" class="marker marker-black" data-color="black" aria-pressed="true" aria-label="Black marker"><span></span></button>
-            <button type="button" class="marker marker-blue" data-color="blue" aria-pressed="false" aria-label="Blue marker"><span></span></button>
-            <button type="button" class="marker marker-red" data-color="red" aria-pressed="false" aria-label="Red marker"><span></span></button>
-            <button type="button" class="marker marker-green" data-color="green" aria-pressed="false" aria-label="Green marker"><span></span></button>
+    <div class="paint" id="board-app">
+      <div class="actions" role="group" aria-label="Board actions">
+        <button type="button" id="undo" aria-label="Undo" aria-disabled="true" aria-keyshortcuts="Control+Z Meta+Z"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 016 6"/></svg><span id="undo-label">Undo</span></button>
+        <button type="button" id="redo" aria-label="Redo" aria-disabled="true" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 00-6 6"/></svg><span id="redo-label">Redo</span></button>
+        <button type="button" id="clear" aria-label="Clear" aria-disabled="true"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span id="clear-label">Clear</span></button>
+        <span class="spacer"></span>
+        <button type="button" id="save" aria-label="Save picture"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span id="save-label">Save picture</span></button>
+        <a id="email" href="/#contact" target="_blank" rel="noopener" data-email><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v12H3zM3 7l9 7 9-7"/></svg><span>Email Riley</span></a>
+      </div>
+      <ol class="steps">
+        <li class="next" id="step-save">1. Save picture.</li>
+        <li id="step-email">2. Tap Email Riley.</li>
+        <li>3. Attach the picture.</li>
+      </ol>
+
+      <div class="work">
+        <div class="toolbox">
+          <div class="tools" role="group" aria-label="Tools">
+            <button type="button" data-tool="pencil" aria-pressed="true" aria-label="Pencil"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.200-4.800L16 4.400a2 2 0 012.800 0l.8.8a2 2 0 010 2.800L8.800 18.800zM14 6.500l3.500 3.500M5.200 15.200l3.600 3.600"/></svg><span>Pencil</span></button>
+            <button type="button" data-tool="brush" aria-pressed="false" aria-label="Brush"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4c-4 1-9 6-10 9l1 1c3-1 8-6 9-10zM10 13c-3 0-4 2-4 4 0 1.500-1 2.500-2.500 3 3 1.500 8 1 8-4z"/></svg><span>Brush</span></button>
+            <button type="button" data-tool="marker" aria-pressed="false" aria-label="Marker"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l5 5-8 8H7v-5zM12.500 6.500l5 5M7 17l-3 3h5l1-1.500"/></svg><span>Marker</span></button>
+            <button type="button" data-tool="spray" aria-pressed="false" aria-label="Spray can"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11h8v10H7zM9 11V8h4v3M11 8V5"/><path d="M16 5h.01M19 3h.01M19 7h.01M21.500 5h.01"/></svg><span>Spray</span></button>
+            <button type="button" data-tool="eraser" aria-pressed="false" aria-label="Eraser"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19l-5-5a1.500 1.500 0 010-2l8-8a1.500 1.500 0 012 0l6 6a1.500 1.500 0 010 2l-7 7zM8 8l8 8M9 19h12"/></svg><span>Eraser</span></button>
+            <button type="button" data-tool="fill" aria-pressed="false" aria-label="Fill bucket"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3L3.500 10.500a1.500 1.500 0 000 2l5.500 5.500a1.500 1.500 0 002 0l7.500-7.500zM4 11.500h13.500M8 3l5 5"/><path d="M20 14c1.500 2 2 3 2 4a2 2 0 11-4 0c0-1 .5-2 2-4z"/></svg><span>Fill</span></button>
+            <button type="button" data-tool="line" aria-pressed="false" aria-label="Line"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L19 5"/></svg><span>Line</span></button>
+            <button type="button" data-tool="rect" aria-pressed="false" aria-label="Rectangle"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v12H4z"/></svg><span>Rectangle</span></button>
+            <button type="button" data-tool="ellipse" aria-pressed="false" aria-label="Ellipse"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="9" ry="7"/></svg><span>Ellipse</span></button>
+            <button type="button" data-tool="text" aria-pressed="false" aria-label="Text"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7V4h14v3M12 4v16M9 20h6"/></svg><span>Text</span></button>
+            <button type="button" data-tool="picker" aria-pressed="false" aria-label="Picker, take a color from the board"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 6l4 4M16 4a2.800 2.800 0 014 4l-3 3-4-4zM13 7l-8 8-1.500 5.500L9 19l8-8"/></svg><span>Picker</span></button>
+            <button type="button" data-tool="sticker" aria-pressed="false" aria-label="Stickers"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.600 5.600 6 .700-4.500 4.100 1.200 6L12 16.400 6.700 19.400l1.200-6L3.400 9.300l6-.700z"/></svg><span>Stickers</span></button>
           </div>
-          <div class="tool-set" role="group" aria-label="Line width">
-            <button type="button" data-size="thin" aria-pressed="false">Thin</button>
-            <button type="button" data-size="medium" aria-pressed="true">Medium</button>
-            <button type="button" data-size="thick" aria-pressed="false">Thick</button>
+          <div class="options" role="group" aria-label="Tool options">
+            <div class="sizes" id="sizes" role="group" aria-label="Size">
+              <button type="button" data-size="0" aria-pressed="false" aria-label="Small size"><span class="dot dot-0"></span></button>
+              <button type="button" data-size="1" aria-pressed="true" aria-label="Medium size"><span class="dot dot-1"></span></button>
+              <button type="button" data-size="2" aria-pressed="false" aria-label="Large size"><span class="dot dot-2"></span></button>
+              <button type="button" data-size="3" aria-pressed="false" aria-label="Huge size"><span class="dot dot-3"></span></button>
+            </div>
+            <div class="option" data-for="rect ellipse" hidden>
+              <button type="button" data-filled="no" aria-pressed="true">Outline</button>
+              <button type="button" data-filled="yes" aria-pressed="false">Filled</button>
+            </div>
+            <div class="option" data-for="fill" hidden>
+              <button type="button" id="pour" aria-pressed="false">Pour fill color</button>
+            </div>
+            <div class="option" data-for="text" hidden>
+              <label for="text-input">Click the board, then type</label>
+              <input type="text" id="text-input" maxlength="80" autocomplete="off" enterkeyhint="done">
+              <button type="button" data-font="hand" aria-pressed="true">Handwriting</button>
+              <button type="button" data-font="plain" aria-pressed="false">Plain</button>
+              <button type="button" id="text-add">Add text</button>
+            </div>
+            <div class="option" data-for="sticker" hidden>
+              <label for="stamp-size">Size: <span id="stamp-size-name">Medium</span></label>
+              <input type="range" id="stamp-size" min="0" max="3" step="1" value="1">
+              <button type="button" id="turn-left" aria-label="Rotate left 15 degrees">↺ 15°</button>
+              <button type="button" id="turn-right" aria-label="Rotate right 15 degrees">↻ 15°</button>
+              <p class="turned">Turned <span id="turn-value">0°</span></p>
+              <button type="button" id="flip" aria-pressed="false">Flip</button>
+              <button type="button" id="tray-open" class="narrow-only">Stickers</button>
+              <button type="button" id="stamp-done">Done</button>
+            </div>
           </div>
-          <div class="tool-set">
-              <button type="button" id="eraser" aria-pressed="false">Eraser</button>
-              <button type="button" id="undo" aria-disabled="true" aria-keyshortcuts="Control+Z Meta+Z">Undo</button>
-              <button type="button" id="redo" aria-disabled="true" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z">Redo</button>
-              <button type="button" id="clear" aria-disabled="true">Clear</button>
+        </div>
+
+        <div class="stage">
+          <div class="frame">
+            <canvas id="board" role="img" aria-label="Whiteboard drawing area" aria-describedby="board-help"></canvas>
           </div>
+          <div class="statusbar">
+            <span>Pointer: <span id="pos">Off the board</span></span>
+            <span>Canvas: 2400 × 1500 px</span>
+            <span id="toolname">Pencil</span>
+          </div>
+        </div>
+
+        <section class="tray" id="tray" aria-label="Stickers">
+          <div class="tray-head">
+            <h2 class="tray-title">Stickers</h2>
+            <button type="button" id="tray-close">Close</button>
+          </div>
+          <div class="tabs" role="tablist" aria-label="Sticker groups">
+            <button type="button" role="tab" id="tab-sky" data-tab="sky" aria-controls="sticker-grid" aria-selected="true" tabindex="0">Sky</button>
+            <button type="button" role="tab" id="tab-land" data-tab="land" aria-controls="sticker-grid" aria-selected="false" tabindex="-1">Land</button>
+            <button type="button" role="tab" id="tab-sea" data-tab="sea" aria-controls="sticker-grid" aria-selected="false" tabindex="-1">Sea</button>
+            <button type="button" role="tab" id="tab-fun" data-tab="fun" aria-controls="sticker-grid" aria-selected="false" tabindex="-1">Fun</button>
+          </div>
+          <div class="sticker-grid" id="sticker-grid" role="tabpanel" aria-labelledby="tab-sky">
+            <p>Choose the Stickers tool to open the set.</p>
+          </div>
+        </section>
+
+        <div class="paintbox" role="group" aria-label="Colors">
+          <div class="current">
+            <button type="button" id="fg-slot" data-slot="fg" aria-pressed="true" aria-label="Line color"></button>
+            <button type="button" id="bg-slot" data-slot="bg" aria-pressed="false" aria-label="Fill color"></button>
+            <p>Picking: <span id="slot-name">Line color</span></p>
+          </div>
+          <div class="swatches" role="group" aria-label="Palette">
+            <button type="button" data-color="#000000" aria-label="Black"></button>
+            <button type="button" data-color="#808080" aria-label="Gray"></button>
+            <button type="button" data-color="#800000" aria-label="Maroon"></button>
+            <button type="button" data-color="#808000" aria-label="Olive"></button>
+            <button type="button" data-color="#008000" aria-label="Green"></button>
+            <button type="button" data-color="#008080" aria-label="Teal"></button>
+            <button type="button" data-color="#000080" aria-label="Navy"></button>
+            <button type="button" data-color="#800080" aria-label="Purple"></button>
+            <button type="button" data-color="#808040" aria-label="Moss"></button>
+            <button type="button" data-color="#004040" aria-label="Deep teal"></button>
+            <button type="button" data-color="#0080ff" aria-label="Sky blue"></button>
+            <button type="button" data-color="#004080" aria-label="Ocean blue"></button>
+            <button type="button" data-color="#4000ff" aria-label="Violet"></button>
+            <button type="button" data-color="#804000" aria-label="Brown"></button>
+            <button type="button" data-color="#ffffff" aria-label="White"></button>
+            <button type="button" data-color="#c0c0c0" aria-label="Silver"></button>
+            <button type="button" data-color="#ff0000" aria-label="Red"></button>
+            <button type="button" data-color="#ffff00" aria-label="Yellow"></button>
+            <button type="button" data-color="#00ff00" aria-label="Lime"></button>
+            <button type="button" data-color="#00ffff" aria-label="Aqua"></button>
+            <button type="button" data-color="#0000ff" aria-label="Blue"></button>
+            <button type="button" data-color="#ff00ff" aria-label="Magenta"></button>
+            <button type="button" data-color="#ffff80" aria-label="Pale yellow"></button>
+            <button type="button" data-color="#00ff80" aria-label="Spring green"></button>
+            <button type="button" data-color="#80ffff" aria-label="Pale aqua"></button>
+            <button type="button" data-color="#8080ff" aria-label="Periwinkle"></button>
+            <button type="button" data-color="#ff0080" aria-label="Rose"></button>
+            <button type="button" data-color="#ff8040" aria-label="Orange"></button>
+          </div>
+          <label class="custom">Custom <input type="color" id="custom-color" value="#7c3aed"></label>
         </div>
       </div>
 
-      <div class="send">
-        <button type="button" class="button" id="save">Save picture</button>
-        <a class="button button-outline" id="email" href="/#contact" target="_blank" rel="noopener" data-email>Email Riley</a>
-        <ol class="steps">
-          <li class="next" id="step-save">1. Save picture.</li>
-          <li id="step-email">2. Tap Email Riley.</li>
-          <li>3. Attach the picture.</li>
-        </ol>
-      </div>
-      <p class="board-help" id="board-help">Draw with a mouse, finger or pen. Drawing needs a pointer. Every button also works from the keyboard.</p>
+      <p class="board-help" id="board-help">Draw with a mouse, finger or pen. Drawing needs a pointer. Every button also works from the keyboard. Right click draws with the fill color. In sticker mode, scroll to resize and press Escape to leave.</p>
       <p class="sr" id="board-status" role="status"></p>
     </div>
   </main>
