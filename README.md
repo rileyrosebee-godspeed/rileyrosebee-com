@@ -8,6 +8,16 @@ It sends nothing anywhere. Pairs with contrast below 3:1 are not applied, so the
 **When you change `styles.css` or `theme.js`,** raise its `?v=` number in both `index.html` and `404.html`.
 Browsers keep the old stylesheet for hours, so without this step visitors can see a broken page.
 
+## Whiteboard
+
+`/whiteboard/` is a drawing page. `whiteboard/board.js` is its one page script, loaded with `defer`.
+The shared header also loads `theme.js` for the color palette. The home page never loads `board.js`.
+Drawings stay on the visitor's device. The page makes no requests of its own.
+**CSP note:** the security headers are unchanged. There is no inline script or style, and no `unsafe-inline`,
+`unsafe-eval` or `data:` source. Saving uses a temporary `blob:` download link, which needs no policy change.
+A browser cannot attach files to an email, so visitors save the picture and attach it themselves.
+When you change `board.js`, raise `board.js?v=1` in `whiteboard/index.html`.
+
 ## Handwriting
 
 Headings, the wordmark and "box." use Shadows Into Light Two by Kimberly Geswein, self-hosted under the SIL Open Font License (`fonts/OFL.txt`).
