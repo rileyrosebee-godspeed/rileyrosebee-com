@@ -1,9 +1,11 @@
 # rileyrosebee.com
 
-One page. Plain HTML and CSS. No JavaScript, no build step, no third-party requests.
-The sun and moon switch is a CSS-only checkbox. It does not remember the choice after a reload.
+One page. Plain HTML and CSS, one small script for colors, no build step, no third-party requests.
+The page is black on white by default. The paint palette offers sun, moon and "make your own".
+Sun and moon work without JavaScript. `theme.js` adds custom colors and remembers the choice on the visitor's device.
+It sends nothing anywhere. Pairs with contrast below 3:1 are not applied, so the page cannot be made unreadable.
 
-**When you change `styles.css`,** raise the number in `styles.css?v=5` in both `index.html` and `404.html`.
+**When you change `styles.css` or `theme.js`,** raise its `?v=` number in both `index.html` and `404.html`.
 Browsers keep the old stylesheet for hours, so without this step visitors can see a broken page.
 
 ## Handwriting
@@ -33,6 +35,7 @@ Open `index.html` to view it.
 | `index.html`, `styles.css` | The site |
 | `404.html` | Missing pages. It uses root paths, so it is styled only when served by a web server. |
 | `favicon.svg`, `og-image.png` | Browser tab icon and social share image |
+| `theme.js` | Custom colors and the saved choice |
 | `fonts/` | The handwriting font and its licence |
 | `robots.txt`, `sitemap.xml` | Search engines |
 | `_headers` | Security headers, read by Cloudflare Pages |
