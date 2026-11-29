@@ -155,8 +155,10 @@ main:focus { outline: none; }
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-family: var(--hand);
+  font-size: 1.875rem;
+  font-weight: 400;
+  line-height: 1.3;
   text-decoration: none;
 }
 
@@ -250,15 +252,18 @@ h1 {
 /* Size the headline to its frame. The spare room covers wider fallback fonts. */
 @supports (width: 1cqi) {
   .inside, .out { font-size: calc((100cqi - 6px) / 9); }
-  .out { font-size: calc((100cqi - 6px) / 6.8); }
+  .out { font-size: calc((100cqi - 6px) / 5); }
 }
 
 .out {
   display: block;
   width: fit-content;
-  margin: 0.2em -0.4em 0 auto;
-  font-size: 1.3em;
-  line-height: 1;
+  margin: 0 -0.3em 0 auto;
+  font-family: var(--hand);
+  font-size: 1.65em;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1.2;
   transform: rotate(-8deg);
 }
 
@@ -320,13 +325,85 @@ h1 {
 }
 
 h2 {
+  width: fit-content;
+  max-width: 100%;
   margin-bottom: 32px;
-  font-size: 1.25rem;
-  line-height: 1.44;
-  letter-spacing: -0.01em;
+  font-family: var(--hand);
+  font-size: 2rem;
+  font-weight: 400;
+  line-height: 1.2;
+  transform: rotate(-0.6deg);
 }
 
-h2 span { display: block; }
+/* The underline: one pen stroke with a small hook at the end. */
+.stroke {
+  display: block;
+  width: 0;
+  min-width: 100%;
+  height: 16px;
+  margin-top: 2px;
+  overflow: visible;
+}
+
+.stroke path { stroke-width: 2.25; }
+
+#track-title .stroke { min-width: 104%; }
+#kind-words-h .stroke { min-width: 97%; }
+#about-title .stroke { min-width: 118%; }
+#contact-title .stroke { min-width: 98%; height: 20px; }
+
+/* Draw each line as it comes into view. Without support, or with motion off, it is simply there.
+   The dash is longer than any line on screen, measured in screen pixels. */
+@supports (animation-timeline: view()) {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    /* The heading keeps time: a path inside a drawing cannot watch its own position. */
+    h2 { view-timeline: --pen block; }
+
+    .stroke path {
+      stroke-dasharray: var(--ink, 320px);
+      animation: draw linear both;
+      animation-timeline: --pen;
+      animation-range: cover 24px cover 200px;
+    }
+
+    #contact-title .stroke path { --ink: 520px; }
+  }
+}
+
+@keyframes draw {
+  from { stroke-dashoffset: var(--ink, 320px); }
+  to { stroke-dashoffset: 0px; }
+}
+
+/* Small open circles, as drawn by hand. */
+.expertise li,
+.record li {
+  position: relative;
+  padding-left: 28px;
+}
+
+.expertise li::before,
+.record li::before {
+  content: "";
+  position: absolute;
+  top: 0.62em;
+  left: 2px;
+  width: 9px;
+  height: 10px;
+  border: 1.5px solid var(--fg);
+  border-radius: 52% 46% 50% 48% / 48% 52% 46% 54%;
+  transform: rotate(-14deg);
+}
+
+.expertise li:nth-child(even)::before,
+.record li:nth-child(even)::before {
+  width: 10px;
+  height: 9px;
+  border-radius: 46% 54% 47% 53% / 55% 48% 52% 45%;
+  transform: rotate(9deg);
+}
+
+h2 span { display: block; white-space: nowrap; }
 
 /* Expertise */
 
@@ -378,8 +455,10 @@ h3 {
 
 .testimonial figcaption {
   margin-top: 24px;
-  font-size: 1rem;
-  font-weight: 700;
+  font-family: var(--hand);
+  font-size: 1.625rem;
+  font-weight: 400;
+  line-height: 1.3;
 }
 
 /* The name keeps a 44px touch target without adding space. */
@@ -393,9 +472,8 @@ h3 {
 
 .contact h2 {
   margin-bottom: 24px;
-  font-size: clamp(2.75rem, 8vw, 5.75rem);
-  line-height: 1.04;
-  letter-spacing: -0.03em;
+  font-size: clamp(3.75rem, 11vw, 7rem);
+  line-height: 1.2;
 }
 
 .invite {
@@ -456,12 +534,17 @@ h3 {
 @media (min-width: 760px) {
   .section:not(.contact) {
     display: grid;
-    grid-template-columns: 11rem minmax(0, 1fr);
+    grid-template-columns: 15rem minmax(0, 1fr);
     column-gap: 48px;
     align-items: start;
   }
 
-  .section:not(.contact) h2 { margin-bottom: 0; }
+  .section:not(.contact) h2 {
+    margin-bottom: 0;
+    font-size: 2.375rem;
+  }
+
+  .stroke path { stroke-width: 2.5; }
 }
 
 /* Print: black on white, even when the screen is dark. */
@@ -483,24 +566,28 @@ h3 {
   .wrap { max-width: none; padding-inline: 0; }
   .section::before, .site-footer::before { right: 0; left: 0; }
   .hero, .section, .site-footer, .not-found { padding-block: 12pt; }
-  h2 { margin-bottom: 10pt; font-size: 13pt; }
+  h2, .section:not(.contact) h2 { margin-bottom: 8pt; font-size: 20pt; transform: none; }
+  .stroke, #contact-title .stroke { height: 9pt; }
+  .stroke path { stroke-width: 1.5; stroke-dasharray: none; animation: none; }
+  h2, .section:not(.contact) h2 { view-timeline: none; }
+  .wordmark { font-size: 20pt; }
+  .expertise li, .record li { padding-left: 16pt; }
   h3 { font-size: 12pt; }
   .expertise li + li { margin-top: 8pt; }
   .record li + li { margin-top: 6pt; }
   .expertise p { margin-top: 2pt; font-size: 10pt; }
   .record a { padding-block: 0; }
   .testimonial blockquote { font-size: 13pt; }
-  .testimonial figcaption { margin-top: 10pt; }
+  .testimonial figcaption { margin-top: 10pt; font-size: 16pt; }
   h1 { font-size: 36pt; }
   .inside { border-width: 2pt; font-size: 28pt; }
   .hero h1 { width: auto; }
-  .out { margin-right: 0; font-size: 36pt; }
-  h2 span { display: inline; }
+  .out { margin-right: 10pt; font-size: 46pt; }
   .subhead { margin-top: 12pt; font-size: 12pt; }
   .about { max-width: none; }
-  .contact h2 { font-size: 24pt; }
+  .contact h2 { font-size: 34pt; }
   .invite { margin-bottom: 10pt; font-size: 12pt; }
-  h2, h3 { break-after: avoid; }
+  h2, h3 { break-after: avoid; break-inside: avoid; }
   li, .about, .testimonial { break-inside: avoid; }
 
   .button {
@@ -520,7 +607,9 @@ h3 {
   .testimonial figcaption a::after,
   .social a::after {
     content: " (" attr(href) ")";
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
     font-size: 9pt;
+    font-weight: 400;
     overflow-wrap: anywhere;
   }
 
