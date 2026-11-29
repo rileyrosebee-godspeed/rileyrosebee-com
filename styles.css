@@ -396,6 +396,7 @@ h2 {
 
 #who-title .stroke { min-width: 104%; }
 #contact-title .stroke { min-width: 98%; height: 20px; }
+.visit .stroke path { stroke-dasharray: none; animation: none; }
 
 /* Draw each line as it comes into view. Without support, or with motion off, it is simply there.
    The dash is longer than any line on screen, measured in screen pixels. */
@@ -447,7 +448,29 @@ h2 {
 
 h2 span { display: block; white-space: nowrap; }
 
-/* Expertise: three, numbered. */
+/* The way to Marble: plain words over one pen stroke. */
+
+.visit {
+  display: inline-block;
+  max-width: 100%;
+  min-height: 44px;
+  margin-top: 24px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.visit:hover { text-decoration: none; }
+.visit:hover .stroke path { stroke-width: 3.5; }
+.visit > span { display: block; width: fit-content; max-width: 100%; }
+
+/* About: three short lines. */
+
+.about span { display: block; }
+.about span + span { margin-top: 8px; }
+
+/* Expertise: five, numbered. */
 
 .expertise { counter-reset: item; }
 
@@ -458,7 +481,7 @@ h2 span { display: block; white-space: nowrap; }
   column-gap: 12px;
 }
 
-.expertise li + li { margin-top: 48px; }
+.expertise li + li { margin-top: 40px; }
 
 .expertise li::before {
   content: counter(item, decimal-leading-zero);
@@ -498,6 +521,13 @@ h3 {
 
 .record li { max-width: 40em; }
 .record li + li { margin-top: 16px; }
+
+/* Marble leads. */
+.record .lead {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
 
 /* Inline links get a taller hit area without moving the lines around them. */
 .record a { padding-block: 12px; }
@@ -584,6 +614,12 @@ h3 {
 }
 
 /* Footer link */
+
+.footer-nav {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 24px;
+}
 
 .footer-nav a {
   display: inline-flex;
@@ -857,6 +893,9 @@ h3 {
   h3 { font-size: 12pt; }
   .expertise li + li { margin-top: 8pt; }
   .statement { font-size: 18pt; }
+  .visit { margin-top: 8pt; font-size: 12pt; }
+  .visit > span::after { content: " (https://marbletech.us/)"; font-size: 9pt; font-weight: 400; }
+  .record .lead { font-size: 12pt; }
   .plain { margin-top: 8pt; }
   .record li + li { margin-top: 6pt; }
   .expertise p { margin-top: 2pt; font-size: 10pt; }
