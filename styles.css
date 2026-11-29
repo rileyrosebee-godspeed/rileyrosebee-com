@@ -1,4 +1,4 @@
-/* Black, white, one gray, one hairline. */
+/* Black, white, one gray, one hairline. One switch to invert them. */
 
 :root {
   color-scheme: light dark;
@@ -15,6 +15,24 @@
     --fg: #fff;
     --muted: #d9d9d9;
     --line: #595959;
+  }
+}
+
+:root:has(#invert:checked) {
+  color-scheme: dark;
+  --bg: #000;
+  --fg: #fff;
+  --muted: #d9d9d9;
+  --line: #595959;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:has(#invert:checked) {
+    color-scheme: light;
+    --bg: #fff;
+    --fg: #000;
+    --muted: #595959;
+    --line: #d9d9d9;
   }
 }
 
@@ -85,35 +103,66 @@ main:focus { outline: none; }
 
 .site-header {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  column-gap: 32px;
-  row-gap: 8px;
+  gap: 16px;
   padding-block: 16px;
 }
 
-.site-header a {
+.wordmark {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  min-width: 44px;
-}
-
-.wordmark {
   font-weight: 700;
   letter-spacing: -0.01em;
   text-decoration: none;
 }
 
-nav ul {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 24px;
+/* The switch is a real checkbox, drawn square. No script needed. */
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
   font-size: 1rem;
+  cursor: pointer;
 }
 
-nav a { white-space: nowrap; }
+.switch input {
+  -webkit-appearance: none;
+  appearance: none;
+  position: relative;
+  width: 48px;
+  height: 28px;
+  margin: 0;
+  border: 2px solid var(--fg);
+  border-radius: 0;
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.switch input::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 16px;
+  height: 16px;
+  background: var(--fg);
+}
+
+.switch input:checked::before { left: 24px; }
+
+.switch input:focus-visible {
+  outline: 3px solid var(--fg);
+  outline-offset: 3px;
+}
+
+/* Without :has() the switch cannot work, so it is not shown. */
+@supports not selector(:has(*)) {
+  .switch { display: none; }
+}
 
 /* Hero */
 
@@ -184,31 +233,9 @@ h2 {
 
 /* Expertise */
 
-.expertise { counter-reset: item; }
-
-.expertise li {
-  counter-increment: item;
+.expertise {
   display: grid;
-  grid-template-columns: 3rem minmax(0, 1fr);
-  column-gap: 16px;
-  padding-block: 24px;
-  border-top: 1px solid var(--line);
-}
-
-.expertise li:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-
-.expertise li:last-child { padding-bottom: 0; }
-
-.expertise li::before {
-  content: counter(item, decimal-leading-zero);
-  grid-row: 1 / span 2;
-  font-size: 1rem;
-  line-height: 1.8;
-  font-variant-numeric: tabular-nums;
-  color: var(--muted);
+  gap: 32px 48px;
 }
 
 h3 {
@@ -218,8 +245,8 @@ h3 {
 }
 
 .expertise p {
-  max-width: 36em;
-  margin-top: 8px;
+  max-width: 28em;
+  margin-top: 4px;
   font-size: 1rem;
   color: var(--muted);
 }
@@ -245,17 +272,8 @@ h3 {
 
 /* Track record */
 
-.record li {
-  padding-block: 16px;
-  border-top: 1px solid var(--line);
-}
-
-.record li:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-
-.record li:last-child { padding-bottom: 0; }
+.record li { max-width: 40em; }
+.record li + li { margin-top: 16px; }
 
 /* Inline links get a taller hit area without moving the lines around them. */
 .record a { padding-block: 12px; }
@@ -330,25 +348,12 @@ h3 {
 
 .not-found { padding-block: 64px 96px; }
 
-/* Narrow screens: the nav becomes a two by two grid. */
+/* Narrow screens */
 
 @media (max-width: 599px) {
-  nav { width: 100%; }
-
-  nav ul {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    column-gap: 16px;
-  }
-
   .hero { padding-block: 48px 32px; }
   .section { padding-block: 32px; }
   h2 { margin-bottom: 24px; }
-
-  .expertise li {
-    grid-template-columns: 2rem minmax(0, 1fr);
-    column-gap: 12px;
-  }
 
   .button { width: 100%; }
   .button-large { padding-inline: 12px; }
@@ -356,6 +361,7 @@ h3 {
 
 @media (min-width: 600px) {
   .hero { padding-block: 96px 48px; }
+  .expertise { grid-template-columns: 1fr 1fr; }
 }
 
 /* On the narrowest phones, "Real momentum." needs a hair less size to hold one line. */
@@ -367,7 +373,8 @@ h3 {
 /* Print: black on white, even when the screen is dark. */
 
 @media print {
-  :root {
+  :root,
+  :root:has(#invert:checked) {
     --bg: #fff;
     --fg: #000;
     --muted: #595959;
@@ -375,15 +382,14 @@ h3 {
   }
 
   body { font-size: 10.5pt; line-height: 1.5; }
-  .skip, nav { display: none; }
+  .skip, .switch { display: none; }
   .wrap { max-width: none; padding-inline: 0; }
   .section::before, .site-footer::before { right: 0; left: 0; }
   .hero, .section, .site-footer, .not-found { padding-block: 12pt; }
   h2 { margin-bottom: 10pt; font-size: 15pt; }
   h3 { font-size: 12pt; }
-  .expertise li, .record li { padding-block: 6pt; }
-  .expertise li:first-child, .record li:first-child { padding-top: 0; }
-  .expertise li:last-child, .record li:last-child { padding-bottom: 0; }
+  .expertise { grid-template-columns: 1fr 1fr; gap: 10pt 18pt; }
+  .record li + li { margin-top: 6pt; }
   .expertise p { margin-top: 2pt; font-size: 10pt; }
   .plain, .closing { margin-top: 10pt; }
   .record a { padding-block: 0; }

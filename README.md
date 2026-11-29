@@ -1,6 +1,7 @@
 # rileyrosebee.com
 
 One page. Plain HTML and CSS. No JavaScript, no build step, no third-party requests.
+The Invert switch is a CSS-only checkbox. It does not remember the choice after a reload.
 Open `index.html` to view it.
 
 | File | Purpose |
