@@ -1,12 +1,27 @@
 # rileyrosebee.com
 
-One page. Plain HTML and CSS, one small script for colors, no build step, no third-party requests.
+Plain HTML and CSS, small scripts for colors and the phone line, no build step, no third-party requests.
 The page is black on white by default. The paint palette offers sun, moon and "make your own".
 Sun and moon work without JavaScript. `theme.js` adds custom colors and remembers the choice on the visitor's device.
 It sends nothing anywhere. Pairs with contrast below 3:1 are not applied, so the page cannot be made unreadable.
 
 **When you change `styles.css` or `theme.js`,** raise its `?v=` number in both `index.html` and `404.html`.
 Browsers keep the old stylesheet for hours, so without this step visitors can see a broken page.
+
+## Phone number
+
+The home page contact section shows a phone line. The delivered HTML has no phone number and no call link.
+`/contact.js`, loaded only on the home page, assembles the number from character codes after the first
+pointer, touch, key or scroll event. Without JavaScript, visitors get an email link instead.
+
+This deters automated harvesting. It does not stop a determined person who reads the script, or a bot that runs
+JavaScript and interacts with the page. A scroll can also come from the browser itself, for example when someone
+opens `/#contact` directly. Nothing about who sees the number is logged, stored or sent.
+
+**To change it,** edit the `parts` arrays in `contact.js`. Each entry is the character code of one digit
+(48 for zero through 57 for nine), ten digits in all, without the country code. Do not type the number in plain text
+anywhere in this repository, including comments and commit messages. This repository and its history are public.
+`_headers` makes browsers recheck `contact.js` on every visit, so it needs no `?v=` number.
 
 ## Whiteboard
 
