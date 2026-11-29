@@ -164,17 +164,40 @@ main:focus { outline: none; }
   .switch { display: none; }
 }
 
-/* Hero */
+/* Hero. The headline sits in a square frame. The last word gets out. */
 
-.hero { padding-block: 64px 48px; }
+.hero { padding-block: 32px 48px; }
+
+.hero h1 { container-type: inline-size; }
 
 h1 {
-  font-size: clamp(2.75rem, 8vw, 6rem);
+  font-size: clamp(2.5rem, 8vw, 5.75rem);
   line-height: 1.04;
   letter-spacing: -0.03em;
 }
 
-h1 span { display: block; }
+.inside {
+  display: block;
+  border: 3px solid var(--fg);
+  padding: 0.5em 0.4em 0.55em;
+}
+
+.inside span { display: block; }
+
+/* Size the headline to its frame. The spare room covers wider fallback fonts. */
+@supports (width: 1cqi) {
+  .inside, .out { font-size: calc((100cqi - 6px) / 9); }
+  .out { font-size: calc((100cqi - 6px) / 6.8); }
+}
+
+.out {
+  display: block;
+  width: fit-content;
+  margin: 0.2em 0.1em 0 auto;
+  font-size: 1.3em;
+  line-height: 1;
+  transform: rotate(-7deg);
+}
 
 .subhead {
   max-width: 32em;
@@ -226,17 +249,16 @@ h1 span { display: block; }
 
 h2 {
   margin-bottom: 32px;
-  font-size: 1.75rem;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
+  font-size: 1.25rem;
+  line-height: 1.44;
+  letter-spacing: -0.01em;
 }
+
+h2 span { display: block; }
 
 /* Expertise */
 
-.expertise {
-  display: grid;
-  gap: 32px 48px;
-}
+.expertise li + li { margin-top: 32px; }
 
 h3 {
   font-size: 1.25rem;
@@ -245,29 +267,10 @@ h3 {
 }
 
 .expertise p {
-  max-width: 28em;
+  max-width: 32em;
   margin-top: 4px;
   font-size: 1rem;
   color: var(--muted);
-}
-
-/* Who I work with */
-
-.statement {
-  max-width: 12em;
-  font-size: clamp(2rem, 5.5vw, 3.5rem);
-  font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.025em;
-  text-wrap: balance;
-}
-
-.plain { margin-top: 32px; }
-.plain li + li { margin-top: 8px; }
-
-.closing {
-  margin-top: 32px;
-  font-weight: 700;
 }
 
 /* Track record */
@@ -312,9 +315,23 @@ h3 {
 
 /* About */
 
-.about { max-width: 34em; }
+.about { max-width: 32em; }
 
-/* Contact */
+/* Contact closes the page at full voice. */
+
+.contact h2 {
+  margin-bottom: 24px;
+  font-size: clamp(2.75rem, 8vw, 5.75rem);
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+}
+
+.invite {
+  max-width: 30em;
+  margin-bottom: 40px;
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
 
 .button-large {
   min-height: 64px;
@@ -351,7 +368,7 @@ h3 {
 /* Narrow screens */
 
 @media (max-width: 599px) {
-  .hero { padding-block: 48px 32px; }
+  .hero { padding-block: 16px 32px; }
   .section { padding-block: 32px; }
   h2 { margin-bottom: 24px; }
 
@@ -360,14 +377,19 @@ h3 {
 }
 
 @media (min-width: 600px) {
-  .hero { padding-block: 96px 48px; }
-  .expertise { grid-template-columns: 1fr 1fr; }
+  .hero { padding-block: 48px; }
 }
 
-/* On the narrowest phones, "Real momentum." needs a hair less size to hold one line. */
-@media (max-width: 379px) {
-  h1 { font-size: 2.65rem; }
-  .statement { font-size: 1.75rem; }
+/* Wider screens: a quiet label on the left, the substance on the right. */
+@media (min-width: 760px) {
+  .section:not(.contact) {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    column-gap: 48px;
+    align-items: start;
+  }
+
+  .section:not(.contact) h2 { margin-bottom: 0; }
 }
 
 /* Print: black on white, even when the screen is dark. */
@@ -386,17 +408,22 @@ h3 {
   .wrap { max-width: none; padding-inline: 0; }
   .section::before, .site-footer::before { right: 0; left: 0; }
   .hero, .section, .site-footer, .not-found { padding-block: 12pt; }
-  h2 { margin-bottom: 10pt; font-size: 15pt; }
+  h2 { margin-bottom: 10pt; font-size: 13pt; }
   h3 { font-size: 12pt; }
-  .expertise { grid-template-columns: 1fr 1fr; gap: 10pt 18pt; }
+  .expertise li + li { margin-top: 8pt; }
   .record li + li { margin-top: 6pt; }
   .expertise p { margin-top: 2pt; font-size: 10pt; }
-  .plain, .closing { margin-top: 10pt; }
   .record a { padding-block: 0; }
   .testimonial blockquote { font-size: 13pt; }
   .testimonial figcaption { margin-top: 10pt; }
   h1 { font-size: 36pt; }
-  .statement { font-size: 22pt; }
+  .inside { border-width: 2pt; font-size: 28pt; }
+  .out { font-size: 36pt; }
+  h2 span { display: inline; }
+  .subhead { margin-top: 12pt; font-size: 12pt; }
+  .about { max-width: none; }
+  .contact h2 { font-size: 24pt; }
+  .invite { margin-bottom: 10pt; font-size: 12pt; }
   h2, h3 { break-after: avoid; }
   li, .about, .testimonial { break-inside: avoid; }
 
