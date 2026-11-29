@@ -558,6 +558,206 @@ h3 {
   color: var(--muted);
 }
 
+/* Footer link */
+
+.footer-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  color: inherit;
+}
+
+/* Whiteboard page. The board is always white, like a real one. The marker inks
+   are the only built-in colors on the site. */
+
+[hidden] { display: none !important; }
+
+.board-intro { padding-block: 8px 24px; }
+
+.back a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.board-title {
+  margin-top: 8px;
+  font-family: var(--hand);
+  font-size: clamp(2.75rem, 12vw, 5.5rem);
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1.2;
+}
+
+.board-intro .subhead { margin-top: 8px; }
+.board-message { margin-top: 24px; }
+
+.board-wrap {
+  width: 100%;
+  max-width: 1196px;
+  margin-inline: auto;
+  padding: 0 clamp(1rem, 4vw, 3rem) 48px;
+}
+
+.board {
+  border: 2px solid #000;
+  outline: 1px solid var(--line);
+  outline-offset: 4px;
+  background: #fff;
+  color: #000;
+}
+
+.board canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  background: #fff;
+  cursor: crosshair;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.tray {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 8px;
+  border-top: 2px solid #000;
+}
+
+.tool-set {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.tray button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 2px solid #fff;
+  border-radius: 0;
+  background: #fff;
+  color: #000;
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.tray button:hover { border-color: #d9d9d9; }
+
+.tray button[aria-pressed="true"],
+.tray button[data-armed] {
+  border-color: #000;
+  background: #000;
+  color: #fff;
+}
+
+.tray button[aria-disabled="true"] {
+  color: #595959;
+  text-decoration: line-through;
+  cursor: default;
+}
+
+.tray button:focus-visible {
+  outline: 3px solid #000;
+  outline-offset: 2px;
+}
+
+/* Each marker is a dot of its own ink. The chosen one gets a square frame. */
+.tray .marker { padding: 0; }
+
+.tray .marker[aria-pressed="true"] {
+  border-color: #000;
+  background: #fff;
+}
+
+.marker span {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+
+.marker-black span { background: #000; }
+.marker-blue span { background: #1d4ed8; }
+.marker-red span { background: #c4161c; }
+.marker-green span { background: #12753a; }
+
+.send {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.send .button {
+  margin-top: 0;
+  font-family: inherit;
+  font-size: 1.125rem;
+  cursor: pointer;
+}
+
+.send .button-outline {
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.send .button-outline:hover,
+.send .button-outline:focus-visible {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.send .button:focus-visible {
+  outline: 3px solid var(--fg);
+  outline-offset: 3px;
+}
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 12px;
+  font-size: 1rem;
+  color: var(--muted);
+}
+
+.steps .next {
+  color: var(--fg);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.3em;
+}
+
+.board-help {
+  max-width: 40em;
+  margin-top: 16px;
+  font-size: 1rem;
+  color: var(--muted);
+}
+
+@media (max-width: 599px) {
+  .send .button { width: 100%; }
+
+  .tool-set:last-child {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    width: 100%;
+  }
+
+  .tool-set:last-child button { padding-inline: 2px; }
+}
+
 /* 404 */
 
 .not-found { padding-block: 64px 96px; }
@@ -608,7 +808,7 @@ h3 {
   }
 
   body { font-size: 10.5pt; line-height: 1.5; }
-  .skip, .palette { display: none; }
+  .skip, .palette, .footer-nav, .back, .tray, .send, .board-help { display: none; }
   .wrap { max-width: none; padding-inline: 0; }
   .section::before, .site-footer::before { right: 0; left: 0; }
   .hero, .section, .site-footer, .not-found { padding-block: 12pt; }

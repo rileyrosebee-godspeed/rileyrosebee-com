@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Whiteboard | Riley Rosebee</title>
+  <meta name="description" content="Draw on Riley Rosebee's whiteboard. Sketch an idea, save the picture and email it. Your drawing stays on your device.">
+  <meta name="color-scheme" content="light">
+  <link rel="canonical" href="https://rileyrosebee.com/whiteboard/">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/shadows-into-light-two-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css?v=7">
+  <script src="/theme.js?v=6"></script>
+  <script src="/whiteboard/board.js?v=1" defer></script>
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://rileyrosebee.com/whiteboard/">
+  <meta property="og:site_name" content="Riley Rosebee">
+  <meta property="og:title" content="Whiteboard | Riley Rosebee">
+  <meta property="og:description" content="Sketch an idea, save it, send it my way.">
+  <meta property="og:image" content="https://rileyrosebee.com/og-image.png?v=3">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Riley Rosebee. For bright people who want to think outside the box.">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Whiteboard | Riley Rosebee">
+  <meta name="twitter:description" content="Sketch an idea, save it, send it my way.">
+  <meta name="twitter:image" content="https://rileyrosebee.com/og-image.png?v=3">
+  <meta name="twitter:image:alt" content="Riley Rosebee. For bright people who want to think outside the box.">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="wrap site-header">
+    <a class="wordmark" href="/">Riley Rosebee</a>
+    <details class="palette">
+      <summary>
+        <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false">
+          <path d="M12 3C6.8 3 2.8 6.8 2.8 11.8S6.9 21 12.2 21c1.5 0 2.2-.9 2.2-1.9 0-1.3-1.1-1.6-1.1-2.9 0-1.1.9-1.9 2.1-1.9h2.1c2.4 0 3.8-1.5 3.8-3.7C21.3 6.200 17.200 3 12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+          <circle cx="7.2" cy="11.6" r="1.4" fill="currentColor"/>
+          <circle cx="9.6" cy="7.6" r="1.4" fill="currentColor"/>
+          <circle cx="14.4" cy="7.4" r="1.4" fill="currentColor"/>
+          <circle cx="17.2" cy="10.6" r="1.4" fill="currentColor"/>
+        </svg>
+        <span class="sr">Colors</span>
+      </summary>
+      <div class="panel">
+        <fieldset>
+          <legend class="sr">Choose colors</legend>
+          <label class="tile">
+            <input type="radio" name="theme" id="theme-sun" value="sun" checked>
+            <span class="face"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+              <circle cx="12" cy="12" r="4.5" fill="currentColor"/>
+              <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.2 2.2M16.9 16.9l2.2 2.2M4.9 19.1l2.2-2.2M16.9 7.1l2.2-2.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/>
+            </svg></span>
+            <span class="sr">Sun: black on white</span>
+          </label>
+          <label class="tile">
+            <input type="radio" name="theme" id="theme-moon" value="moon">
+            <span class="face"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+              <path d="M20.5 14.5A9 9 0 0 1 9.5 3.5a9 9 0 1 0 11 11z" fill="currentColor"/>
+            </svg></span>
+            <span class="sr">Moon: white on black</span>
+          </label>
+          <label class="tile" id="own-tile" hidden>
+            <input type="radio" name="theme" id="theme-own" value="own">
+            <span class="face"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
+              <path d="M12 4v16M4 12h16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+            </svg></span>
+            <span class="sr">Make your own</span>
+          </label>
+        </fieldset>
+        <div class="own">
+          <label>Text <input type="color" id="own-text" value="#000000"></label>
+          <label>Background <input type="color" id="own-background" value="#ffffff"></label>
+          <p id="own-note" role="status"></p>
+        </div>
+      </div>
+    </details>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <div class="wrap board-intro">
+      <p class="back"><a href="/">Back home</a></p>
+      <h1 class="board-title">Draw something.</h1>
+      <p class="subhead">Sketch an idea, save it, send it my way.</p>
+      <noscript><p class="board-message">The whiteboard needs JavaScript. <a href="/#contact" target="_blank" rel="noopener" data-email>Email Riley</a> instead.</p></noscript>
+      <p class="board-message" id="board-unsupported" hidden>This browser cannot run the whiteboard. <a href="/#contact" target="_blank" rel="noopener" data-email>Email Riley</a> instead.</p>
+    </div>
+
+    <div class="board-wrap" id="board-app" hidden>
+      <div class="board">
+        <canvas id="board" role="img" aria-label="Whiteboard drawing area" aria-describedby="board-help"></canvas>
+        <div class="tray" role="group" aria-label="Whiteboard tools">
+          <div class="tool-set" role="group" aria-label="Marker color">
+            <button type="button" class="marker marker-black" data-color="black" aria-pressed="true" aria-label="Black marker"><span></span></button>
+            <button type="button" class="marker marker-blue" data-color="blue" aria-pressed="false" aria-label="Blue marker"><span></span></button>
+            <button type="button" class="marker marker-red" data-color="red" aria-pressed="false" aria-label="Red marker"><span></span></button>
+            <button type="button" class="marker marker-green" data-color="green" aria-pressed="false" aria-label="Green marker"><span></span></button>
+          </div>
+          <div class="tool-set" role="group" aria-label="Line width">
+            <button type="button" data-size="thin" aria-pressed="false">Thin</button>
+            <button type="button" data-size="medium" aria-pressed="true">Medium</button>
+            <button type="button" data-size="thick" aria-pressed="false">Thick</button>
+          </div>
+          <div class="tool-set">
+              <button type="button" id="eraser" aria-pressed="false">Eraser</button>
+              <button type="button" id="undo" aria-disabled="true" aria-keyshortcuts="Control+Z Meta+Z">Undo</button>
+              <button type="button" id="redo" aria-disabled="true" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z">Redo</button>
+              <button type="button" id="clear" aria-disabled="true">Clear</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="send">
+        <button type="button" class="button" id="save">Save picture</button>
+        <a class="button button-outline" id="email" href="/#contact" target="_blank" rel="noopener" data-email>Email Riley</a>
+        <ol class="steps">
+          <li class="next" id="step-save">1. Save picture.</li>
+          <li id="step-email">2. Tap Email Riley.</li>
+          <li>3. Attach the picture.</li>
+        </ol>
+      </div>
+      <p class="board-help" id="board-help">Draw with a mouse, finger or pen. Drawing needs a pointer. Every button also works from the keyboard.</p>
+      <p class="sr" id="board-status" role="status"></p>
+    </div>
+  </main>
+
+  <footer class="wrap site-footer">
+    <p>© 2026 Riley Rosebee. <span class="nowrap">Roaring Fork Valley, Colorado.</span></p>
+    <p class="footer-nav"><a href="/whiteboard/" aria-current="page">Whiteboard</a></p>
+  </footer>
+</body>
+</html>
