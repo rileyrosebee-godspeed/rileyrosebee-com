@@ -40,6 +40,9 @@ QUIC is the transport under HTTP/3, so turning HTTP/3 off keeps browsers on HTTP
 The `.pages.dev` address is Cloudflare's own domain and may still offer HTTP/3.
 Open `index.html` to view it.
 
+The home page, in order: hero, three areas of expertise (AI training, words and marketing, electrification and the
+aerial economy), who I work with, track record, kind words, about and contact.
+
 | File | Purpose |
 | --- | --- |
 | `index.html`, `styles.css` | The site |
@@ -194,4 +197,4 @@ curl -sI "https://www.rileyrosebee.us/a/b?x=1"
 * The others end at `https://rileyrosebee.com/a/b?x=1` through `301` redirects. An `http` request may
   take two hops. To follow them, use `curl -sIL`. The final `404` is expected for that made-up path.
 
-Finally, open the site on your phone. Click every link once, including both email buttons.
+Finally, open the site on your phone. Click every link once, including the email button.
