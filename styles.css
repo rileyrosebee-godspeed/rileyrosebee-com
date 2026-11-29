@@ -1105,11 +1105,60 @@ h2.tray-title {
   color: var(--muted);
 }
 
-.books { margin-top: 40px; }
-.record.books li { max-width: 40em; }
-.record.books li + li { margin-top: 24px; }
-.books .book { font-weight: 700; }
-.about-book { color: var(--muted); font-size: 1rem; }
+/* The shelf: covers in their own colors, two across on phones, four on wide screens. */
+
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 40px 24px;
+  margin-top: 48px;
+}
+
+.shelf .book {
+  display: block;
+  text-decoration: none;
+}
+
+/* Every cover stands on the same baseline in a frame of the same shape. */
+.cover {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  aspect-ratio: 2 / 3;
+}
+
+.cover img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  outline: 1px solid var(--line);
+}
+
+.book-title {
+  display: block;
+  margin-top: 16px;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.shelf .book:hover .book-title { text-decoration-thickness: 2px; }
+.author, .about-book { margin-top: 4px; font-size: 1rem; line-height: 1.45; }
+.about-book { color: var(--muted); }
+
+@media (min-width: 600px) {
+  .shelf { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (min-width: 760px) {
+  .shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 56px 32px; }
+}
 
 /* 404 */
 
@@ -1173,8 +1222,9 @@ h2.tray-title {
   .section::before, .site-footer::before { right: 0; left: 0; }
   .hero, .section, .site-footer, .not-found, .subpage { padding-block: 12pt; }
   .page-title { font-size: 30pt; }
-  .books { margin-top: 12pt; }
-  .record.books li + li { margin-top: 6pt; }
+  .shelf { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12pt; margin-top: 12pt; }
+  .shelf li { break-inside: avoid; }
+  .book-title, .author, .about-book { margin-top: 3pt; font-size: 9pt; }
   h2, .section:not(.contact) h2 { margin-bottom: 8pt; font-size: 20pt; transform: none; }
   .stroke, #contact-title .stroke { height: 9pt; }
   .stroke path { stroke-width: 1.5; stroke-dasharray: none; animation: none; }

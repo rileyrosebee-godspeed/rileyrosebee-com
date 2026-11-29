@@ -25,7 +25,12 @@ raise `.svg?v=1` in `board.js`.
 
 ## Library
 
-`/library/` lists books.
+`/library/` lists books with their covers.
+
+**Covers** are self-hosted in `library/covers/`, resized to 300 pixels wide with photo data removed.
+Sources: Open Library (six books), Penguin Random House (The Technological Republic) and Ed Seykota's own site
+(Govopoly). Cover art belongs to its publishers and authors. It is shown only to identify each book, and no
+permission has been obtained. Remove a cover promptly if its owner asks. Never use images taken from Amazon.
 
 ### Amazon affiliate tag
 
@@ -41,7 +46,7 @@ To change it, run this from the project folder, with the new tag in place of `NE
 * **Amazon's rule for new accounts:** Associates must make a minimum number of qualifying sales within 180 days of
   approval, or Amazon closes the account. Check the current terms in Associates Central.
 * Every affiliate link keeps `rel="sponsored nofollow noopener"` and `target="_blank"`. No shorteners, redirects,
-  extra tracking parameters, Amazon logos, cover images, prices, ratings or price claims.
+  extra tracking parameters, Amazon logos, Amazon images, prices, ratings or price claims.
 * Affiliate links belong on `/library/` only.
 
 ## Handwriting
