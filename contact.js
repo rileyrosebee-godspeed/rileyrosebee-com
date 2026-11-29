@@ -12,7 +12,7 @@
     link.textContent = shown;
     link.setAttribute("href", "tel:+" + 1 + n);
     link.setAttribute("aria-label", "Call Riley Rosebee, " + shown);
-    line.textContent = "Prefer to talk? Call ";
+    line.textContent = "Call Me ";
     line.append(link, ".");
     line.hidden = false;
   }

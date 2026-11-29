@@ -607,8 +607,8 @@ h3 {
 .phone-slot::before { grid-area: 1 / 1; }
 
 .phone-slot::before {
-  content: "Prefer to talk? Call 000\2011 000\2011 0000.";
-  content: "Prefer to talk? Call 000\2011 000\2011 0000." / "";
+  content: "Call Me 000\2011 000\2011 0000.";
+  content: "Call Me 000\2011 000\2011 0000." / "";
   visibility: hidden;
 }
 
