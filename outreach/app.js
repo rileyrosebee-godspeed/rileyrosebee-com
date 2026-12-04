@@ -584,12 +584,81 @@
   function setTab(t) {
     tab = t;
     document.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-current", String(b.dataset.tab === t)));
-    for (const n of ["queue", "follow", "all"]) $("#view-" + n).hidden = n !== t;
+    for (const n of ["queue", "follow", "all", "map"]) $("#view-" + n).hidden = n !== t;
+    if (t === "map") renderMap();
     document.body.classList.toggle("deck-mode", t === "queue" && mode === "cards");
     window.scrollTo({ top: 0 });
     if (t === "queue" && mode === "cards") goTo(cur, false);
   }
   document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => { closeMenu(); setTab(b.dataset.tab); }));
+
+  // ---------- route map ----------
+  // Public place names and coordinates only (OpenStreetMap, 2026-12-04). Stops come from the signed-in data.
+  const ORIGIN = { name: "Glenwood Springs", lat: 39.5466, lng: -107.3247 };
+  const TOWNS = [ORIGIN, { name: "Carbondale", lat: 39.4006, lng: -107.2112 }, { name: "Basalt", lat: 39.3689, lng: -107.0328 }];
+  const PARK = { name: "Park near Rio Grande Place", short: "P", lat: 39.1916, lng: -106.8169, addr: "Rio Grande Place, Aspen, CO 81611" };
+  const SVGNS = "http://www.w3.org/2000/svg";
+  const sv = (tag, attrs = {}, text) => { const n = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); if (text !== undefined) n.textContent = text; return n; };
+  const routeStops = () => data.businesses.filter((b) => b.active && !b.hold && b.route && typeof b.lat === "number").sort((a, c) => a.route - c.route);
+  const isDowntown = (b) => Math.abs(b.lng - PARK.lng) < 0.01 && Math.abs(b.lat - PARK.lat) < 0.01;
+  function drawMap(host, pts, lineOrder, opts) {
+    const W = 360, H = opts.h, pad = opts.pad;
+    const lat0 = pts.reduce((a, p) => a + p.lat, 0) / pts.length, k = Math.cos(lat0 * Math.PI / 180);
+    const xs = pts.map((p) => p.lng * k), ys = pts.map((p) => p.lat);
+    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+    const sc = Math.min((W - 2 * pad) / ((maxX - minX) || 1e-6), (H - 2 * pad) / ((maxY - minY) || 1e-6));
+    const ox = (W - (maxX - minX) * sc) / 2, oy = (H - (maxY - minY) * sc) / 2;
+    const P = (p) => [ox + (p.lng * k - minX) * sc, H - (oy + (p.lat - minY) * sc)];
+    const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, class: "map", role: "img", "aria-label": opts.label });
+    svg.append(sv("rect", { x: 0, y: 0, width: W, height: H, fill: "#f4f6f8", rx: 12 }));
+    svg.append(sv("polyline", { points: lineOrder.map((p) => P(p).join(",")).join(" "), fill: "none", stroke: "#1f6feb", "stroke-width": 4, "stroke-linejoin": "round", "stroke-linecap": "round", "stroke-dasharray": opts.dash || "none" }));
+    for (const p of pts) {
+      const [x, y] = P(p);
+      const g = sv("g", p.id ? { class: "mpin", tabindex: 0, role: "button", "aria-label": `Open ${p.name}` } : {});
+      const r = opts.r || 15;
+      if (p.mark) { g.append(sv("circle", { cx: x, cy: y, r, fill: p.kind === "park" ? "#fff" : "#000", stroke: "#000", "stroke-width": 2.5 })); g.append(sv("text", { x, y: y + 6, "text-anchor": "middle", "font-size": 17, "font-weight": 800, fill: p.kind === "park" ? "#000" : "#fff" }, p.mark)); }
+      else g.append(sv("circle", { cx: x, cy: y, r: 6, fill: "#555" }));
+      if (p.label) {
+        const right = p.side ? p.side === "right" : x < W * 0.62;
+        const lx = right ? x + r + 6 : x - r - 6, ly = y + (p.dy || 0) + 5;
+        const tx = sv("text", { x: lx, y: ly, "text-anchor": right ? "start" : "end", "font-size": 15, "font-weight": 700, fill: "#111", stroke: "#f4f6f8", "stroke-width": 4, "paint-order": "stroke" }, p.label);
+        g.append(tx);
+      }
+      if (p.id) { const go = () => { setTab("queue"); openInDeck(p.id); }; g.addEventListener("click", go); g.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); }); }
+      svg.append(g);
+    }
+    host.replaceChildren(svg);
+  }
+  const short = (n) => n.length > 16 ? n.split(" ").slice(0, 2).join(" ") : n;
+  function renderMap() {
+    const stops = routeStops();
+    if (!stops.length) { $("#map-drive").replaceChildren(el("p", { class: "empty" }, "No stops with a location yet.")); return; }
+    const out = stops.filter((b) => !isDowntown(b)), town = stops.filter(isDowntown);
+    const pin = (b) => ({ ...b, mark: String(b.route), label: `${b.route}. ${short(b.name)}`, id: b.id });
+    // Out-of-town stops sit close to downtown at this scale: label them left and below, downtown left and above.
+    const drivePts = [...TOWNS.map((t) => ({ ...t, label: t.name })), ...out.map((b) => ({ ...pin(b), side: "left", dy: 26 })),
+      { ...PARK, mark: "P", kind: "park", label: "Downtown Aspen", side: "left", dy: -24 }];
+    drawMap($("#map-drive"), drivePts, drivePts, { h: 300, pad: 40, r: 11, label: "Drive from Glenwood Springs on Highway 82" });
+    // Downtown stops are a block apart: numbers only on the map, names in the list below.
+    const walkPts = [{ ...PARK, mark: "P", kind: "park", label: "Park" }, ...town.map((b) => ({ ...pin(b), label: "" }))];
+    drawMap($("#map-walk"), walkPts, walkPts, { h: 460, pad: 34, r: 15, dash: "2 9", label: "Walking loop downtown Aspen, stops numbered in route order" });
+    const q = (a) => encodeURIComponent(a);
+    $("#drive-link").href = "https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=" + q("Glenwood Springs, CO") +
+      (out.length ? "&waypoints=" + out.map((b) => q(b.address)).join("%7C") : "") + "&destination=" + q(PARK.addr);
+    const tl = town.length ? town : stops;
+    $("#walk-link").href = "https://www.google.com/maps/dir/?api=1&travelmode=walking&origin=" + q(PARK.addr) +
+      (tl.length > 1 ? "&waypoints=" + tl.slice(0, -1).map((b) => q(b.address)).join("%7C") : "") + "&destination=" + q(tl[tl.length - 1].address);
+    const rl = $("#route-list"); rl.replaceChildren();
+    stops.forEach((b) => rl.append(el("li", {}, el("button", { type: "button", class: "qopen", onclick: () => { setTab("queue"); openInDeck(b.id); } },
+      el("span", { class: "name" }, `${b.route}. ${b.name}`),
+      el("span", { class: "sub" }, [b.address, b.state.status !== "To visit" ? b.state.status : ""].filter(Boolean).join(". "))))));
+  }
+  $("#use-route").addEventListener("click", () => {
+    const r = routeStops().map((b) => b.id); const rs = new Set(r);
+    setOrder([...r, ...orderIds().filter((id) => !rs.has(id))]);
+    save(POS, { id: r[0] || "", idx: 0 }); setTab("queue"); setMode("cards"); render(); goTo(0, false); toast("Cards now follow the route");
+  });
+  $("#map-back").addEventListener("click", () => { setTab("queue"); setMode("cards"); });
 
   // ---------- log sheet ----------
   const sheet = $("#sheet");

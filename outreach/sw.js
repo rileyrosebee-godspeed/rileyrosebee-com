@@ -2,9 +2,9 @@
 // Keeps the page shell (no private data) for no-signal use. Audit PDFs are kept
 // in a separate cache on this device only, and cleared on sign-out.
 // All other /outreach/api/ requests go straight to the network, never cached here.
-const SHELL = "outreach-shell-v3";
+const SHELL = "outreach-shell-v4";
 const PDF = "outreach-pdf";
-const ASSETS = ["/outreach/", "/outreach/app.css?v=3", "/outreach/app.js?v=3", "/outreach/manifest.webmanifest",
+const ASSETS = ["/outreach/", "/outreach/app.css?v=4", "/outreach/app.js?v=4", "/outreach/manifest.webmanifest",
   "/outreach/icon.svg", "/outreach/icon-180.png", "/outreach/icon-192.png", "/outreach/icon-512.png"];
 
 self.addEventListener("install", (e) => {

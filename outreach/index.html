@@ -15,8 +15,8 @@
   <link rel="icon" href="/outreach/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/outreach/icon-180.png">
   <link rel="manifest" href="/outreach/manifest.webmanifest">
-  <link rel="stylesheet" href="/outreach/app.css?v=3">
-  <script src="/outreach/app.js?v=3" defer></script>
+  <link rel="stylesheet" href="/outreach/app.css?v=4">
+  <script src="/outreach/app.js?v=4" defer></script>
 </head>
 <body>
   <main id="login" class="login" hidden>
@@ -32,6 +32,7 @@
     <header class="top">
       <div class="top-row">
         <p class="next-up" id="next-up" aria-live="polite"></p>
+        <button type="button" class="mapbtn" id="map-btn" data-tab="map">Map</button>
         <details class="menu" id="menu">
           <summary aria-label="Menu">Menu</summary>
           <div class="menu-list" role="menu">
@@ -89,6 +90,20 @@
       </div>
     </section>
 
+    <section id="view-map" class="view mapview" aria-label="Route map" hidden>
+      <h2 class="group-h">Drive from Glenwood Springs</h2>
+      <div id="map-drive" class="mapbox"></div>
+      <a class="btn primary big maplink" id="drive-link" target="_blank" rel="noopener noreferrer">Driving directions in Google Maps</a>
+      <h2 class="group-h">Walk downtown Aspen</h2>
+      <div id="map-walk" class="mapbox"></div>
+      <p class="note">Numbers match the stops listed below. Tap a number to open its card.</p>
+      <a class="btn primary big maplink" id="walk-link" target="_blank" rel="noopener noreferrer">Walking route in Google Maps</a>
+      <h2 class="group-h">Stops in route order</h2>
+      <ol id="route-list" class="route-list"></ol>
+      <button type="button" class="btn big" id="use-route">Use this order for my cards</button>
+      <p class="note">Map lines are simplified, not exact roads or streets. Use the Google Maps buttons for turn by turn.</p>
+      <button type="button" class="btn ghost big" id="map-back">Back to cards</button>
+    </section>
     <section id="view-follow" class="view" aria-label="Follow-ups" hidden></section>
     <section id="view-all" class="view" aria-label="All businesses" hidden>
       <div class="filters">

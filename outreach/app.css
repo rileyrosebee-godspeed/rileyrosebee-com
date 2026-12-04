@@ -233,3 +233,13 @@ ol.why .look { display: inline-block; font-size: 17px; line-height: 1.35; paddin
 .slide a.addr.big, #menu > summary { min-height: var(--tap); }
 #menu > summary { display: flex; align-items: center; }
 .act.pdf { min-height: 56px; }
+
+/* v4: route map */
+.mapbtn { min-height: var(--tap); padding: 0 16px; margin-left: auto; margin-right: 8px; border: 2px solid var(--fg); border-radius: var(--radius); background: var(--fg); color: var(--bg); font-weight: 800; font-size: 18px; cursor: pointer; }
+.mapview { padding-bottom: 40px; }
+.mapbox { margin: 8px 0 10px; }
+svg.map { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+.mpin { cursor: pointer; }
+.maplink { display: flex; align-items: center; justify-content: center; text-decoration: none; margin-bottom: 8px; }
+.route-list { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 8px; }
+.route-list .qopen { width: 100%; }
