@@ -15,8 +15,8 @@
   <link rel="icon" href="/outreach/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/outreach/icon-180.png">
   <link rel="manifest" href="/outreach/manifest.webmanifest">
-  <link rel="stylesheet" href="/outreach/app.css?v=2">
-  <script src="/outreach/app.js?v=2" defer></script>
+  <link rel="stylesheet" href="/outreach/app.css?v=3">
+  <script src="/outreach/app.js?v=3" defer></script>
 </head>
 <body>
   <main id="login" class="login" hidden>
@@ -35,6 +35,11 @@
         <details class="menu" id="menu">
           <summary aria-label="Menu">Menu</summary>
           <div class="menu-list" role="menu">
+            <button role="menuitem" type="button" id="mode-cards">Cards</button>
+            <button role="menuitem" type="button" id="mode-list">List, Done and Later</button>
+            <button role="menuitem" type="button" data-tab="follow">Follow-ups</button>
+            <button role="menuitem" type="button" data-tab="all">All businesses</button>
+            <button role="menuitem" type="button" id="near" aria-pressed="false">Sort by near me: Off</button>
             <a role="menuitem" href="/outreach/api/export" id="m-export">Export CSV</a>
             <button role="menuitem" type="button" id="m-add">Add a business</button>
             <button role="menuitem" type="button" id="m-card">Field card</button>
@@ -47,24 +52,11 @@
         <span class="sync" id="sync" role="status" hidden></span>
       </div>
       <div class="bar" aria-hidden="true"><span id="bar-fill"></span></div>
-      <nav class="tabs" role="tablist" aria-label="Views">
-        <button role="tab" type="button" data-tab="queue" aria-selected="true">Queue</button>
-        <button role="tab" type="button" data-tab="follow" aria-selected="false">Follow-ups</button>
-        <button role="tab" type="button" data-tab="all" aria-selected="false">All</button>
-      </nav>
     </header>
 
     <div id="banner" class="banner" role="status" hidden></div>
 
     <section id="view-queue" class="qview" aria-label="Queue">
-      <div class="qbar">
-        <div class="seg" role="group" aria-label="View">
-          <button type="button" id="mode-cards" aria-pressed="true">Cards</button>
-          <button type="button" id="mode-list" aria-pressed="false">List view</button>
-        </div>
-        <button type="button" class="near" id="near" aria-pressed="false" aria-label="Sort by near me">Near me: Off</button>
-      </div>
-
       <div id="deck-wrap" class="deck-wrap">
         <div class="pos-row">
           <p class="pos" id="pos"></p>
@@ -86,6 +78,10 @@
       <div id="list-wrap" class="view" hidden>
         <p class="hint" id="list-hint"></p>
         <ol id="qlist" class="qlist"></ol>
+        <details class="later" id="later">
+          <summary>Later (<span id="later-n">0</span>)</summary>
+          <div id="later-list"></div>
+        </details>
         <h2 class="group-h">Done</h2>
         <div id="done-list"></div>
         <h2 class="group-h">Today</h2>

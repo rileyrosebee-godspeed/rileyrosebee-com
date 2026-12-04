@@ -7,7 +7,6 @@
   const $ = (s, r = document) => r.querySelector(s);
   const OUTBOX = "outreach.outbox.v1";
   const DRAFT = "outreach.draft.";
-  const CHECKS = "outreach.checks.v1";
   const CACHE = "outreach.cache.v2";
   const POS = "outreach.pos.v2";
   const MODE = "outreach.mode.v2";
@@ -15,7 +14,7 @@
   const TZ = "America/Denver";
   let data = { businesses: [], statuses: [], outcomes: [], fieldcard: null, queue: null };
   let tab = "queue";
-  let mode = localStorage.getItem(MODE) === "list" ? "list" : "cards";
+  let mode = "cards"; // the deck is always the first screen
   let near = localStorage.getItem(NEAR) === "1";
   let here = null; // current location: memory only, never stored or sent
   let deckIds = [];
@@ -25,6 +24,8 @@
   let sheetFromDeck = false;
   let offlineMode = false; // true while showing the copy saved on this phone
 
+  const menu = $("#menu");
+  const closeMenu = () => (menu.open = false);
   // ---------- helpers ----------
   const el = (tag, attrs = {}, ...kids) => {
     const n = document.createElement(tag);
@@ -90,7 +91,10 @@
   // ---------- data ----------
   const byId = (id) => data.businesses.find((b) => b.id === id);
   const live = () => data.businesses.filter((b) => !b.hold);
-  const isActive = (b) => !b.hold && b.state.status === "To visit";
+  // The active queue is only the final short list (plus anything added in the app).
+  const inList = (b) => !b.hold && (b.active || b.added);
+  const isActive = (b) => inList(b) && b.state.status === "To visit";
+  const isLater = (b) => !b.hold && !inList(b) && b.state.status === "To visit";
 
   // Priority order: Riley's saved order, then anything new in seed rank order.
   function orderIds() {
@@ -192,7 +196,7 @@
   window.addEventListener("offline", () => syncPill(true));
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible" || $("#app").hidden) return;
-    flushOutbox().then(reconnect); if (near) locate(false); updateOpenLabels();
+    flushOutbox().then(reconnect); if (near) locate(false);
   });
 
   function localVisit(b, v) {
@@ -205,67 +209,32 @@
     b.state.followUp = v.followUp ? { date: v.followUp, action: v.next, done: false } : null;
   }
 
-  // ---------- open now ----------
-  function openLabel(b) {
-    const spec = b.hoursSpec;
-    if (!spec) return null;
-    const p = parts(new Date(), { weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false });
-    const wd = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(p.weekday);
-    const min = (p.hour === "24" ? 0 : Number(p.hour)) * 60 + Number(p.minute);
-    for (const [o, c] of spec[String(wd)] || []) {
-      if (min >= o && min < c) {
-        if (o === 0 && c >= 1440) return ["Open now", "open"];
-        return c - min <= 60 ? ["Closes soon", "soon"] : ["Open now", "open"];
-      }
-    }
-    return ["Closed", "closed"];
-  }
-  function hoursText(b) {
-    const h = b.hours || "";
-    if (!b.hoursSpec && !/confirm by phone/i.test(h)) return (h ? h.replace(/\.?\s*$/, ". ") : "") + "Confirm by phone.";
-    return h || "Confirm by phone.";
-  }
-  function hoursBlock(b) {
-    const l = openLabel(b);
-    return el("div", { class: "hours-line" }, el("span", {}, hoursText(b)),
-      l ? el("span", { class: "ol " + l[1], "data-ol": b.id }, l[0]) : "");
-  }
-  function updateOpenLabels() {
-    document.querySelectorAll("[data-ol]").forEach((n) => {
-      const b = byId(n.dataset.ol); const l = b && openLabel(b);
-      if (l) { n.textContent = l[0]; n.className = "ol " + l[1]; }
-    });
-  }
-  setInterval(updateOpenLabels, 60000);
   setInterval(() => { if (offlineMode) reconnect(); }, 30000);
 
   // ---------- shared card pieces ----------
   function sec(label, ...content) { return el("div", { class: "sec" }, label ? el("span", { class: "k" }, label) : "", ...content); }
 
   function actions(b) {
-    const items = [];
-    const sites = b.sites || [];
-    if (sites.length === 1) items.push(el("a", { class: "act primary", href: sites[0].url, ...ext }, "Website", el("small", {}, sites[0].label)));
-    else if (sites.length > 1) sites.forEach((s) => items.push(el("a", { class: "act primary wide", href: s.url, ...ext }, s.label)));
-    else items.push(el("span", { class: "act none" }, "No website found"),
-      el("a", { class: "act", href: b.listingUrl || b.mapsUrl || "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(b.name + " " + (b.town || "")), ...ext }, "Google listing"));
-    items.push(b.directionsUrl ? el("a", { class: "act", href: b.directionsUrl, ...ext }, "Directions")
-      : el("span", { class: "act none" }, "No address. Confirm by phone."));
+    const site = (b.sites || [])[0];
     const tel = (b.phone || "").replace(/[^0-9+]/g, "");
-    items.push(tel.length >= 10 ? el("a", { class: "act", href: "tel:" + tel }, "Call", el("small", {}, b.phone)) : el("span", { class: "act none" }, "No phone listed"));
-    items.push(b.hasPdf ? el("a", { class: "act", href: API + "pdf/" + encodeURIComponent(b.id), ...ext, onclick: (e) => openPdf(e, b) }, "Audit PDF")
-      : el("span", { class: "act none" }, "No audit"));
-    const box = el("div", { class: "acts" + (sites.length === 1 ? " four" : "") }, ...items);
-    return el("div", {}, box, b.siteNote ? el("p", { class: "note" }, b.siteNote) : "");
+    const row = el("div", { class: "acts three" },
+      site ? el("a", { class: "act primary", href: site.url, ...ext }, "Website")
+        : el("a", { class: "act", href: b.listingUrl || "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(b.name + " " + (b.town || "")), ...ext }, "No site", el("small", {}, "Google listing")),
+      b.directionsUrl ? el("a", { class: "act", href: b.directionsUrl, ...ext }, "Directions") : el("span", { class: "act none" }, "No address"),
+      tel.length >= 10 ? el("a", { class: "act", href: "tel:" + tel }, "Call") : el("span", { class: "act none" }, "No phone"));
+    const pdf = b.hasPdf ? el("a", { class: "act pdf", href: API + "pdf/" + encodeURIComponent(b.id), ...ext, onclick: (e) => openPdf(e, b) }, "Audit PDF")
+      : el("span", { class: "act none pdf" }, "No audit");
+    return el("div", {}, row, pdf);
   }
 
-  function checklist(b) {
-    const c = load(CHECKS, {})[b.id] || {};
-    const setCheck = (k) => (e) => { const all = load(CHECKS, {}); all[b.id] = { ...(all[b.id] || {}), [k]: e.target.checked }; save(CHECKS, all); };
-    return sec("Before you go",
-      el("label", { class: "check" }, el("input", { type: "checkbox", checked: !!c.printed, onchange: setCheck("printed") }), "Audit printed"),
-      el("label", { class: "check" }, el("input", { type: "checkbox", checked: !!c.card, onchange: setCheck("card") }), "Card included"));
+  function whyBlock(b) {
+    const ends = b.looseEnds || [];
+    if (!ends.length) return b.finding ? sec("Why they need you", el("p", { class: "say" }, b.finding)) : "";
+    return sec("Why they need you", el("ol", { class: "why" }, ...ends.map((x) => el("li", {},
+      el("p", { class: "plain" }, x.plain),
+      x.url ? el("a", { class: "look", href: x.url, ...ext }, "Look: " + x.look) : el("p", { class: "look" }, "Look: " + x.look)))));
   }
+  const askText = (b) => b.askFor || "Ask for the owner or manager.";
 
   function history(b) {
     const hist = b.state.visits || [];
@@ -297,21 +266,12 @@
     const m = miles(b);
     return el("article", { class: "slide", "data-id": b.id, "aria-label": `${b.name}, ${n} of ${total}` },
       el("div", { class: "s-head" }, el("div", {}, el("h2", { class: "s-name" }, b.name), el("p", { class: "s-town" }, b.town || ""))),
-      el("div", { class: "s-meta" }, chip(b.state.status), near && here ? el("span", { class: "prio" }, `Priority ${priorityOf(b.id)}`) : "",
-        near && m !== null ? el("span", { class: "dist" }, milesLabel(m)) : ""),
-      addressBlock(b),
-      el("div", { class: "ask" }, el("span", { class: "k" }, "Who to ask for"), el("p", {}, b.ask || "Ask for the owner or manager.")),
-      sec("Hours", hoursBlock(b)),
+      near && m !== null ? el("p", { class: "note" }, el("span", { class: "dist" }, milesLabel(m)), " away") : "",
+      b.directionsUrl ? el("a", { class: "addr big", href: b.directionsUrl, ...ext }, b.address) : el("p", { class: "addr big" }, b.address || "Address: confirm by phone"),
+      el("div", { class: "ask" }, el("span", { class: "k" }, "Who to ask for"), el("p", {}, askText(b))),
       actions(b),
+      whyBlock(b),
       b.opener ? sec("Say this", el("p", { class: "say" }, b.opener)) : "",
-      b.finding ? sec("Best thing to mention", el("p", { class: "say" }, b.finding)) : "",
-      checklist(b),
-      sec("Order",
-        el("div", { class: "reorder" },
-          el("button", { type: "button", class: "btn primary wide", onclick: () => doNext(b) }, "Do this one next"),
-          el("button", { type: "button", class: "btn", onclick: () => moveTo(b, "top") }, "Move to top"),
-          el("button", { type: "button", class: "btn", onclick: () => moveTo(b, "bottom") }, "Move to bottom"))),
-      statusSelect(b),
       history(b));
   }
 
@@ -333,7 +293,7 @@
   }
   function posText() {
     const total = deckIds.length;
-    $("#pos").textContent = total ? `${near && here ? "Nearest" : "Priority"} ${cur + 1} of ${total}` : "Queue is empty";
+    $("#pos").textContent = total ? `${cur + 1} of ${total}` : "Queue is empty";
     $("#pos-fill").style.width = total ? `${((cur + 1) / total) * 100}%` : "0";
     $("#f-back").disabled = cur <= 0;
     $("#f-next").disabled = cur >= total - 1;
@@ -451,13 +411,17 @@
         el("button", { type: "button", class: "handle", "aria-label": "Drag to reorder " + b.name, disabled: near, onpointerdown: (e) => startDrag(e, li) }, "Move"),
         el("button", { type: "button", class: "qopen", onclick: () => openInDeck(b.id) },
           el("span", { class: "name" }, `${i + 1}. ${b.name}`),
-          el("span", { class: "sub" }, [b.town, near && m !== null ? milesLabel(m) : "", openLabel(b)?.[0] || ""].filter(Boolean).join(", "))),
+          el("span", { class: "sub" }, [b.town, near && m !== null ? milesLabel(m) : ""].filter(Boolean).join(", "))),
         el("button", { type: "button", class: "updown", "data-d": "-1", "aria-label": "Move " + b.name + " up", disabled: near || i === 0, onclick: () => moveActive(b.id, -1) }, "Up"),
         el("button", { type: "button", class: "updown", "data-d": "1", "aria-label": "Move " + b.name + " down", disabled: near || i === list.length - 1, onclick: () => moveActive(b.id, 1) }, "Down"));
       ol.append(li);
     });
     if (!list.length) ol.append(el("li", { class: "empty" }, "Everyone in the queue is done."));
-    const done = orderIds().map(byId).filter((b) => b && !b.hold && !isActive(b));
+    const done = orderIds().map(byId).filter((b) => b && !b.hold && b.state.status !== "To visit");
+    const later = orderIds().map(byId).filter((b) => b && isLater(b));
+    const ll = $("#later-list"); ll.replaceChildren();
+    later.forEach((b) => ll.append(card(b, "later-")));
+    $("#later-n").textContent = String(later.length);
     const dl = $("#done-list"); dl.replaceChildren();
     done.forEach((b) => dl.append(card(b, "done-")));
     if (!done.length) dl.append(el("p", { class: "empty" }, "Nothing done yet."));
@@ -499,12 +463,12 @@
   }
   function cardBody(b) {
     return el("div", { class: "body" },
-      addressBlock(b),
-      el("div", { class: "ask" }, el("span", { class: "k" }, "Who to ask for"), el("p", {}, b.ask || "Ask for the owner or manager.")),
-      sec("Hours", hoursBlock(b)),
+      b.laterNote ? el("p", { class: "note" }, el("strong", {}, "Later: "), b.laterNote) : "",
+      b.directionsUrl ? el("a", { class: "addr", href: b.directionsUrl, ...ext }, b.address) : el("p", {}, b.address || "Address: confirm by phone"),
+      el("div", { class: "ask" }, el("span", { class: "k" }, "Who to ask for"), el("p", {}, askText(b))),
       actions(b),
+      whyBlock(b),
       b.opener ? sec("Say this", el("p", { class: "say" }, b.opener)) : "",
-      b.finding ? sec("Best thing to mention", b.finding) : "",
       statusSelect(b),
       el("div", { class: "sec" }, el("button", { type: "button", class: "btn primary big", onclick: () => openSheet(b, false) }, "Log a visit")),
       history(b),
@@ -514,13 +478,14 @@
   // ---------- rendering ----------
   function render() {
     const act = activeOrder();
-    const done = live().length - act.length;
+    const inQ = live().filter(inList).length;
+    const done = inQ - act.length;
     const nu = $("#next-up"); nu.replaceChildren();
     if (act.length) nu.append("Next up: ", el("strong", {}, act[0].name)); else nu.append(el("strong", {}, "All done"));
     $("#progress-text").textContent = `${done} done, ${act.length} to go`;
-    $("#bar-fill").style.width = live().length ? `${(done / live().length) * 100}%` : "0";
+    $("#bar-fill").style.width = inQ ? `${(done / inQ) * 100}%` : "0";
     $("#near").setAttribute("aria-pressed", String(near));
-    $("#near").textContent = near ? "Near me: On" : "Near me: Off";
+    $("#near").textContent = near ? "Sort by near me: On" : "Sort by near me: Off";
     renderDeck(); renderList(); renderFollow(); renderAll(); syncPill();
   }
 
@@ -598,6 +563,7 @@
     }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 120000 });
   }
   $("#near").addEventListener("click", () => {
+    closeMenu(); setTab("queue");
     near = !near; localStorage.setItem(NEAR, near ? "1" : "0");
     if (near) { banner(""); locate(true); } else { here = null; save(POS, { id: "", idx: 0 }); }
     render(); toast(near ? "Near me on" : "Near me off. Using your order.");
@@ -613,17 +579,17 @@
     document.body.classList.toggle("deck-mode", tab === "queue" && m === "cards");
     if (m === "cards") renderDeck(); else { renderList(); window.scrollTo({ top: 0 }); }
   }
-  $("#mode-cards").addEventListener("click", () => setMode("cards"));
-  $("#mode-list").addEventListener("click", () => setMode("list"));
+  $("#mode-cards").addEventListener("click", () => { closeMenu(); setTab("queue"); setMode("cards"); });
+  $("#mode-list").addEventListener("click", () => { closeMenu(); setTab("queue"); setMode("list"); });
   function setTab(t) {
     tab = t;
-    document.querySelectorAll(".tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === t)));
+    document.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-current", String(b.dataset.tab === t)));
     for (const n of ["queue", "follow", "all"]) $("#view-" + n).hidden = n !== t;
     document.body.classList.toggle("deck-mode", t === "queue" && mode === "cards");
     window.scrollTo({ top: 0 });
     if (t === "queue" && mode === "cards") goTo(cur, false);
   }
-  document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
+  document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => { closeMenu(); setTab(b.dataset.tab); }));
 
   // ---------- log sheet ----------
   const sheet = $("#sheet");
@@ -706,8 +672,6 @@
   function clearPdfCache() { if (window.caches) caches.delete("outreach-pdf").catch(() => {}); }
 
   // ---------- menu, field card ----------
-  const menu = $("#menu");
-  const closeMenu = () => (menu.open = false);
   document.addEventListener("click", (e) => { if (!menu.contains(e.target)) closeMenu(); });
   $("#m-export").addEventListener("click", closeMenu);
   $("#m-add").addEventListener("click", () => { closeMenu(); setTab("all"); $("#a-name").focus(); $("#add-form").scrollIntoView({ block: "start" }); });
