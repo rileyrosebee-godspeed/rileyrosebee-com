@@ -3,7 +3,8 @@
 // Data lives in the KV namespace bound as CRM:
 //   biz:<id>   static business fields (written by the seed script)
 //   pdf:<id>   audit PDF bytes (written by the seed script)
-//   meta:*     field card and route order (written by the seed script)
+//   meta:*     field card and starting priority order (written by the seed script)
+//   queue:order Riley's own priority order (written only by the app)
 //   added:<id> businesses added in the app
 //   state:<id> status, visit history, follow-up (written only by the app)
 //   sess:<id>  live sessions;  rl:<ip>  failed login counter
@@ -19,7 +20,7 @@ const enc = new TextEncoder();
 
 const baseHeaders = {
   "X-Robots-Tag": "noindex, nofollow, noarchive",
-  "Cache-Control": "no-store",
+  "Cache-Control": "private, no-store",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "no-referrer",
 };
@@ -181,8 +182,17 @@ export async function onRequest(context) {
   if (path === "me" && method === "GET") return json({ ok: true });
 
   if (path === "data" && method === "GET") {
-    const [businesses, fieldcard] = await Promise.all([loadAll(env), getJSON(env, "meta:fieldcard", null)]);
-    return json({ businesses, fieldcard, statuses: STATUSES, outcomes: OUTCOMES });
+    const [businesses, fieldcard, queue] = await Promise.all([loadAll(env), getJSON(env, "meta:fieldcard", null),
+      getJSON(env, "queue:order", null)]);
+    return json({ businesses, fieldcard, queue, statuses: STATUSES, outcomes: OUTCOMES });
+  }
+
+  if (path === "order" && method === "POST") {
+    const b = await request.json().catch(() => ({}));
+    if (!Array.isArray(b.ids) || b.ids.length > 500) return json({ error: "Bad order." }, 400);
+    const ids = [...new Set(b.ids.filter((x) => typeof x === "string").map(slug).filter(Boolean))];
+    await env.CRM.put("queue:order", JSON.stringify(ids));
+    return json({ ok: true, queue: ids });
   }
 
   if (path.startsWith("pdf/") && method === "GET") {
@@ -212,6 +222,8 @@ export async function onRequest(context) {
       interest: ["Cold", "Warm", "Hot"].includes(v.interest) ? v.interest : "",
       followUp: isDate(v.followUp) ? v.followUp : "",
       next: clean(v.next, 300),
+      // Minutes since the previous visit logged that day, stamped by the phone.
+      gapMin: Number.isInteger(v.gapMin) && v.gapMin >= 0 && v.gapMin <= 1440 ? v.gapMin : null,
     };
     const st = await readState(env, id);
     if (!st.visits.some((x) => x.id === visit.id)) {
@@ -260,7 +272,7 @@ export async function onRequest(context) {
       mapsUrl: address ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(address) : "",
       phone: clean(b.phone, 40) || "Confirm by phone",
       hours: "Confirm by phone", arrive: "", walkIn: true, ask: "Ask for the owner or manager.",
-      opener: "", finding: clean(b.notes, 500), day: 0, dayTitle: "Added later", order: 0,
+      opener: "", finding: clean(b.notes, 500), sites: [], rank: 999,
     };
     await env.CRM.put("added:" + id, JSON.stringify(biz));
     return json({ ok: true, business: biz });
@@ -275,11 +287,13 @@ export async function onRequest(context) {
   }
 
   if (path === "export" && method === "GET") {
-    const all = await loadAll(env);
+    const [all, queue] = await Promise.all([loadAll(env), getJSON(env, "queue:order", null)]);
+    const order = queue || (await getJSON(env, "meta:order", []));
     const rows = [["date", "business", "stop order", "visited (y/n)", "who I spoke with", "reaction",
       "audit left (y/n)", "follow-up date", "notes", "status"]];
     for (const b of all) {
-      const stop = b.day ? (b.day === 9 ? `Email or mail ${b.order}` : `Day ${b.day} stop ${b.order}`) : "Added";
+      const at = order.indexOf(b.id);
+      const stop = at >= 0 ? `Priority ${at + 1}` : (b.added ? "Added" : "");
       const visits = b.state.visits || [];
       if (!visits.length) rows.push(["", b.name, stop, "n", "", "", "n", b.state.followUp?.date || "", "", b.state.status]);
       for (const v of visits) {

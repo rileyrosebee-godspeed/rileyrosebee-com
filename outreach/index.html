@@ -7,10 +7,16 @@
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="light">
   <meta name="theme-color" content="#ffffff">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Outreach">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>Outreach</title>
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/outreach/app.css?v=1">
-  <script src="/outreach/app.js?v=1" defer></script>
+  <link rel="icon" href="/outreach/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/outreach/icon-180.png">
+  <link rel="manifest" href="/outreach/manifest.webmanifest">
+  <link rel="stylesheet" href="/outreach/app.css?v=2">
+  <script src="/outreach/app.js?v=2" defer></script>
 </head>
 <body>
   <main id="login" class="login" hidden>
@@ -25,7 +31,7 @@
   <div id="app" hidden>
     <header class="top">
       <div class="top-row">
-        <h1>Outreach</h1>
+        <p class="next-up" id="next-up" aria-live="polite"></p>
         <details class="menu" id="menu">
           <summary aria-label="Menu">Menu</summary>
           <div class="menu-list" role="menu">
@@ -36,10 +42,13 @@
           </div>
         </details>
       </div>
-      <p class="progress-text" id="progress-text" aria-live="polite"></p>
+      <div class="stat-row">
+        <p class="progress-text" id="progress-text"></p>
+        <span class="sync" id="sync" role="status" hidden></span>
+      </div>
       <div class="bar" aria-hidden="true"><span id="bar-fill"></span></div>
       <nav class="tabs" role="tablist" aria-label="Views">
-        <button role="tab" type="button" data-tab="route" aria-selected="true">Route</button>
+        <button role="tab" type="button" data-tab="queue" aria-selected="true">Queue</button>
         <button role="tab" type="button" data-tab="follow" aria-selected="false">Follow-ups</button>
         <button role="tab" type="button" data-tab="all" aria-selected="false">All</button>
       </nav>
@@ -47,7 +56,43 @@
 
     <div id="banner" class="banner" role="status" hidden></div>
 
-    <section id="view-route" class="view" aria-label="Route"></section>
+    <section id="view-queue" class="qview" aria-label="Queue">
+      <div class="qbar">
+        <div class="seg" role="group" aria-label="View">
+          <button type="button" id="mode-cards" aria-pressed="true">Cards</button>
+          <button type="button" id="mode-list" aria-pressed="false">List view</button>
+        </div>
+        <button type="button" class="near" id="near" aria-pressed="false" aria-label="Sort by near me">Near me: Off</button>
+      </div>
+
+      <div id="deck-wrap" class="deck-wrap">
+        <div class="pos-row">
+          <p class="pos" id="pos"></p>
+          <div class="pos-bar" aria-hidden="true"><span id="pos-fill"></span></div>
+        </div>
+        <div id="deck" class="deck" aria-roledescription="carousel"></div>
+        <div class="deck-foot">
+          <div class="foot-row">
+            <button type="button" class="btn primary" id="f-log">Log visit</button>
+            <button type="button" class="btn" id="f-skip">Skip for now</button>
+          </div>
+          <div class="foot-row">
+            <button type="button" class="btn ghost" id="f-back" aria-label="Back to the previous stop">&#8592; Back</button>
+            <button type="button" class="btn ghost" id="f-next" aria-label="Next stop">Next &#8594;</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="list-wrap" class="view" hidden>
+        <p class="hint" id="list-hint"></p>
+        <ol id="qlist" class="qlist"></ol>
+        <h2 class="group-h">Done</h2>
+        <div id="done-list"></div>
+        <h2 class="group-h">Today</h2>
+        <div id="today" class="today"></div>
+      </div>
+    </section>
+
     <section id="view-follow" class="view" aria-label="Follow-ups" hidden></section>
     <section id="view-all" class="view" aria-label="All businesses" hidden>
       <div class="filters">
@@ -109,6 +154,14 @@
       <button type="button" class="btn ghost" id="fc-close">Close</button>
     </div>
     <div id="fc-body" class="fc"></div>
+  </dialog>
+
+  <dialog id="pdf-dialog" class="pdfview" aria-labelledby="pdf-title">
+    <div class="sheet-head">
+      <h2 id="pdf-title">Audit</h2>
+      <button type="button" class="btn primary" id="pdf-close">Close</button>
+    </div>
+    <iframe id="pdf-frame" title="Audit PDF"></iframe>
   </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
