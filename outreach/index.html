@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#ffffff">
+  <title>Outreach</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/outreach/app.css?v=1">
+  <script src="/outreach/app.js?v=1" defer></script>
+</head>
+<body>
+  <main id="login" class="login" hidden>
+    <form id="login-form" class="login-box" novalidate>
+      <label for="pw">Password</label>
+      <input id="pw" name="password" type="password" autocomplete="current-password" required>
+      <button type="submit" class="btn primary">Sign in</button>
+      <p id="login-msg" class="msg" role="alert"></p>
+    </form>
+  </main>
+
+  <div id="app" hidden>
+    <header class="top">
+      <div class="top-row">
+        <h1>Outreach</h1>
+        <details class="menu" id="menu">
+          <summary aria-label="Menu">Menu</summary>
+          <div class="menu-list" role="menu">
+            <a role="menuitem" href="/outreach/api/export" id="m-export">Export CSV</a>
+            <button role="menuitem" type="button" id="m-add">Add a business</button>
+            <button role="menuitem" type="button" id="m-card">Field card</button>
+            <button role="menuitem" type="button" id="m-logout">Log out</button>
+          </div>
+        </details>
+      </div>
+      <p class="progress-text" id="progress-text" aria-live="polite"></p>
+      <div class="bar" aria-hidden="true"><span id="bar-fill"></span></div>
+      <nav class="tabs" role="tablist" aria-label="Views">
+        <button role="tab" type="button" data-tab="route" aria-selected="true">Route</button>
+        <button role="tab" type="button" data-tab="follow" aria-selected="false">Follow-ups</button>
+        <button role="tab" type="button" data-tab="all" aria-selected="false">All</button>
+      </nav>
+    </header>
+
+    <div id="banner" class="banner" role="status" hidden></div>
+
+    <section id="view-route" class="view" aria-label="Route"></section>
+    <section id="view-follow" class="view" aria-label="Follow-ups" hidden></section>
+    <section id="view-all" class="view" aria-label="All businesses" hidden>
+      <div class="filters">
+        <label class="sr" for="q">Search</label>
+        <input id="q" type="search" placeholder="Search" autocomplete="off">
+        <label class="sr" for="fstatus">Status</label>
+        <select id="fstatus"><option value="">All statuses</option></select>
+      </div>
+      <div id="all-list"></div>
+      <details class="hold" id="hold">
+        <summary>On hold, not ready to send</summary>
+        <div id="hold-list"></div>
+      </details>
+      <form id="add-form" class="add" novalidate>
+        <h2>Add a business</h2>
+        <label for="a-name">Business name</label><input id="a-name" required autocomplete="off">
+        <label for="a-town">Town</label><input id="a-town" autocomplete="off">
+        <label for="a-address">Address</label><input id="a-address" autocomplete="off">
+        <label for="a-phone">Phone</label><input id="a-phone" type="tel" autocomplete="off">
+        <label for="a-notes">Why it caught your eye</label><textarea id="a-notes" rows="3"></textarea>
+        <button type="submit" class="btn primary">Add business</button>
+      </form>
+    </section>
+  </div>
+
+  <dialog id="sheet" class="sheet" aria-labelledby="sheet-title">
+    <form id="log-form" novalidate>
+      <div class="sheet-head">
+        <h2 id="sheet-title">Log this visit</h2>
+        <button type="button" class="btn ghost" id="sheet-close">Close</button>
+      </div>
+      <p class="sheet-biz" id="sheet-biz"></p>
+      <fieldset class="choices" id="outcomes"><legend>Outcome</legend></fieldset>
+      <label for="l-who">Who I spoke with</label>
+      <input id="l-who" placeholder="Name and role" autocomplete="off">
+      <label for="l-notes">Their reaction and notes</label>
+      <textarea id="l-notes" rows="5"></textarea>
+      <label for="l-contact">Their email or phone, if they gave one</label>
+      <input id="l-contact" autocomplete="off">
+      <fieldset class="choices three" id="interest"><legend>Interest</legend></fieldset>
+      <label for="l-follow">Follow up on</label>
+      <input id="l-follow" type="date">
+      <div class="quick" id="quick">
+        <button type="button" data-days="1">Tomorrow</button>
+        <button type="button" data-days="3">In 3 days</button>
+        <button type="button" data-days="7">Next week</button>
+        <button type="button" data-days="0">No follow-up</button>
+      </div>
+      <label for="l-next">Next action</label>
+      <input id="l-next" placeholder="Email Friday with the audit link" autocomplete="off">
+      <p id="log-msg" class="msg" role="alert"></p>
+      <button type="submit" class="btn primary big">Save</button>
+    </form>
+  </dialog>
+
+  <dialog id="card-dialog" class="sheet" aria-labelledby="fc-title">
+    <div class="sheet-head">
+      <h2 id="fc-title">Field card</h2>
+      <button type="button" class="btn ghost" id="fc-close">Close</button>
+    </div>
+    <div id="fc-body" class="fc"></div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,8 @@
+name = "rileyrosebee-com"
+pages_build_output_dir = "."
+compatibility_date = "2026-11-29"
+
+# Private outreach CRM data. No data lives in this repo; it is all in KV.
+[[kv_namespaces]]
+binding = "CRM"
+id = "2272a6053d3f42c8afb0d92d6ae86803"

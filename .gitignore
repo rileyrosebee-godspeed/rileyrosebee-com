@@ -1,1 +1,6 @@
 .DS_Store
+# Private CRM: never commit
+.dev.vars
+.wrangler/
+crm-data/
+reference-private/

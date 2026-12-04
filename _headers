@@ -30,3 +30,8 @@
 
 /library/
   Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/outreach/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+  Cache-Control: no-store, no-transform
+  Referrer-Policy: no-referrer
