@@ -487,6 +487,7 @@
     $("#near").setAttribute("aria-pressed", String(near));
     $("#near").textContent = near ? "Sort by near me: On" : "Sort by near me: Off";
     renderDeck(); renderList(); renderFollow(); renderAll(); syncPill();
+    if (tab === "home") renderHome();
   }
 
   function renderFollow() {
@@ -584,7 +585,8 @@
   function setTab(t) {
     tab = t;
     document.querySelectorAll("[data-tab]").forEach((b) => b.setAttribute("aria-current", String(b.dataset.tab === t)));
-    for (const n of ["queue", "follow", "all", "map"]) $("#view-" + n).hidden = n !== t;
+    for (const n of ["home", "stop", "queue", "follow", "all", "map"]) $("#view-" + n).hidden = n !== t;
+    if (t === "home") renderHome();
     if (t === "map") renderMap();
     document.body.classList.toggle("deck-mode", t === "queue" && mode === "cards");
     window.scrollTo({ top: 0 });
@@ -660,6 +662,41 @@
   });
   $("#map-back").addEventListener("click", () => { setTab("queue"); setMode("cards"); });
 
+  // ---------- home: map and the six stops ----------
+  let stopFor = null;
+  const homeChip = (b) => (b.state.status === "To visit" ? chip("To visit") : el("span", { class: "chip s-visited" }, "Visited"));
+  function renderHome() {
+    const img = $("#map-img");
+    if (!img.getAttribute("src")) img.src = API + "map";
+    const ol = $("#stop-list"); ol.replaceChildren();
+    routeStops().forEach((b) => ol.append(el("li", {}, el("button", { type: "button", class: "stop-row", onclick: () => openStop(b) },
+      el("span", { class: "num" }, String(b.route)), el("span", { class: "nm" }, b.name), homeChip(b)))));
+    if (!ol.children.length) ol.append(el("li", { class: "empty" }, "No stops yet."));
+  }
+  $("#map-img").addEventListener("error", () => { $("#map-img").alt = "Map not saved on this phone yet. Open it once with signal."; });
+  $("#map-open").addEventListener("click", () => { $("#map-full").src = API + "map"; $("#map-dialog").showModal(); });
+  $("#map-close").addEventListener("click", () => $("#map-dialog").close());
+  function openStop(b) {
+    stopFor = b;
+    $("#stop-top").replaceChildren(
+      el("h2", { class: "s-name" }, b.name), el("p", { class: "s-town" }, b.town || ""),
+      b.directionsUrl ? el("a", { class: "addr big", href: b.directionsUrl, ...ext }, b.address) : el("p", { class: "addr big" }, b.address || "Address: confirm by phone"),
+      el("div", { class: "ask" }, el("span", { class: "k" }, "Who to ask for"), el("p", {}, askText(b))),
+      actions(b), history(b));
+    // The existing log form, shown in place instead of in the sheet.
+    buildChoices(); sheetFor = b; sheetFromDeck = false;
+    const d = load(DRAFT + b.id, {});
+    pick = { outcome: d.outcome || "", interest: d.interest || "" };
+    fields.forEach((f) => ($("#" + f).value = d[f] || ""));
+    $("#outcomes").querySelectorAll(".choice").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === pick.outcome)));
+    $("#interest").querySelectorAll(".choice").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === pick.interest)));
+    $("#log-msg").textContent = "";
+    $("#stop-form-host").append($("#log-form"));
+    setTab("stop");
+  }
+  function backHome() { stopFor = null; $("#sheet").append($("#log-form")); setTab("home"); }
+  $("#stop-back").addEventListener("click", backHome);
+
   // ---------- log sheet ----------
   const sheet = $("#sheet");
   let pick = { outcome: "", interest: "" };
@@ -724,6 +761,7 @@
     if (sheetFromDeck && isActive(b)) { // still in the queue (closed, try again): animate the slide
       const i = deckIds.indexOf(b.id); render(); goTo(i, false); requestAnimationFrame(() => goTo(i + 1));
     } else render();
+    if (stopFor) backHome();
     const ok = await Promise.race([flushOutbox(), new Promise((r) => setTimeout(() => r(false), 3000))]);
     toast(ok ? "Saved" : "Saved on this phone, will sync");
   });
@@ -776,7 +814,7 @@
 
   // ---------- boot ----------
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/outreach/sw.js", { scope: "/outreach/" }).catch(() => {});
-  setMode(mode); setTab("queue");
+  setMode(mode); setTab("home");
   api("me").then(() => start()).catch((err) => {
     const cached = load(CACHE, null);
     if (err instanceof Offline && cached && cached.data) start(cached.data);

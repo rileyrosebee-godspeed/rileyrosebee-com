@@ -195,6 +195,12 @@ export async function onRequest(context) {
     return json({ ok: true, queue: ids });
   }
 
+  if (path === "map" && method === "GET") {
+    const bytes = await env.CRM.get("asset:map", "arrayBuffer");
+    if (!bytes) return json({ error: "No map on file." }, 404);
+    return new Response(bytes, { headers: { ...baseHeaders, "Content-Type": "image/png" } });
+  }
+
   if (path.startsWith("pdf/") && method === "GET") {
     const id = slug(path.slice(4));
     const bytes = await env.CRM.get("pdf:" + id, "arrayBuffer");

@@ -243,3 +243,19 @@ svg.map { display: block; width: 100%; height: auto; border: 1px solid var(--lin
 .maplink { display: flex; align-items: center; justify-content: center; text-decoration: none; margin-bottom: 8px; }
 .route-list { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 8px; }
 .route-list .qopen { width: 100%; }
+
+/* v5: map home */
+.app-title { margin: 0; font-size: 26px; }
+.home img#map-img { display: block; width: 100%; height: auto; border: 2px solid var(--fg); border-radius: 12px; }
+.mapimg-btn { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; margin-top: 12px; }
+.stop-list { list-style: none; padding: 0; margin: 12px 0 40px; display: grid; gap: 10px; }
+.stop-row { width: 100%; min-height: 64px; display: grid; grid-template-columns: 48px 1fr auto; align-items: center; gap: 12px; padding: 8px 12px; border: 2px solid var(--fg); border-radius: var(--radius); background: var(--bg); color: var(--fg); text-align: left; cursor: pointer; }
+.stop-row .num { width: 44px; height: 44px; border-radius: 50%; background: #1f6feb; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 22px; }
+.stop-row .nm { font-size: 20px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.chip.s-visited { background: #dff5e6; color: #0f4d24; border: 2px solid #0f4d24; }
+.stop .back { width: 100%; margin: 12px 0; }
+.stop #log-form .btn.big { width: 100%; }
+dialog.mapfull { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; }
+.mapfull .sheet-head { padding: 8px 12px; }
+.mapzoom { overflow: auto; height: calc(100dvh - 72px); touch-action: pan-x pan-y pinch-zoom; }
+.mapzoom img { display: block; width: 200%; height: auto; max-width: none; }

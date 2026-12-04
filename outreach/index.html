@@ -15,8 +15,8 @@
   <link rel="icon" href="/outreach/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/outreach/icon-180.png">
   <link rel="manifest" href="/outreach/manifest.webmanifest">
-  <link rel="stylesheet" href="/outreach/app.css?v=4">
-  <script src="/outreach/app.js?v=4" defer></script>
+  <link rel="stylesheet" href="/outreach/app.css?v=5">
+  <script src="/outreach/app.js?v=5" defer></script>
 </head>
 <body>
   <main id="login" class="login" hidden>
@@ -31,33 +31,49 @@
   <div id="app" hidden>
     <header class="top">
       <div class="top-row">
-        <p class="next-up" id="next-up" aria-live="polite"></p>
-        <button type="button" class="mapbtn" id="map-btn" data-tab="map">Map</button>
+        <h1 class="app-title">Outreach</h1>
+        <p class="next-up" id="next-up" aria-live="polite" hidden></p>
+        <button type="button" class="mapbtn" id="map-btn" data-tab="map" hidden>Map</button>
         <details class="menu" id="menu">
           <summary aria-label="Menu">Menu</summary>
           <div class="menu-list" role="menu">
-            <button role="menuitem" type="button" id="mode-cards">Cards</button>
-            <button role="menuitem" type="button" id="mode-list">List, Done and Later</button>
-            <button role="menuitem" type="button" data-tab="follow">Follow-ups</button>
-            <button role="menuitem" type="button" data-tab="all">All businesses</button>
-            <button role="menuitem" type="button" id="near" aria-pressed="false">Sort by near me: Off</button>
-            <a role="menuitem" href="/outreach/api/export" id="m-export">Export CSV</a>
-            <button role="menuitem" type="button" id="m-add">Add a business</button>
-            <button role="menuitem" type="button" id="m-card">Field card</button>
+            <button role="menuitem" type="button" id="mode-cards" hidden>Cards</button>
+            <button role="menuitem" type="button" id="mode-list" hidden>List, Done and Later</button>
+            <button role="menuitem" type="button" data-tab="follow" hidden>Follow-ups</button>
+            <button role="menuitem" type="button" data-tab="all" hidden>All businesses</button>
+            <button role="menuitem" type="button" id="near" hidden aria-pressed="false">Sort by near me: Off</button>
+            <a role="menuitem" href="/outreach/api/export" id="m-export" hidden>Export CSV</a>
+            <button role="menuitem" type="button" id="m-add" hidden>Add a business</button>
+            <button role="menuitem" type="button" id="m-card" hidden>Field card</button>
             <button role="menuitem" type="button" id="m-logout">Log out</button>
           </div>
         </details>
       </div>
-      <div class="stat-row">
+      <div class="stat-row" hidden>
         <p class="progress-text" id="progress-text"></p>
         <span class="sync" id="sync" role="status" hidden></span>
       </div>
-      <div class="bar" aria-hidden="true"><span id="bar-fill"></span></div>
+      <div class="bar" aria-hidden="true" hidden><span id="bar-fill"></span></div>
     </header>
 
     <div id="banner" class="banner" role="status" hidden></div>
 
-    <section id="view-queue" class="qview" aria-label="Queue">
+    <section id="view-home" class="view home" aria-label="Route map and stops">
+      <button type="button" class="mapimg-btn" id="map-open" aria-label="Open the map full screen">
+        <img id="map-img" alt="Map of the six stops in route order" width="3300" height="2550">
+      </button>
+      <p class="note">Tap the map to open it full screen.</p>
+      <ol id="stop-list" class="stop-list"></ol>
+    </section>
+
+    <section id="view-stop" class="view stop" aria-label="Stop" hidden>
+      <button type="button" class="btn big back" id="stop-back">&#8592; Back to map and list</button>
+      <div id="stop-top"></div>
+      <h2 class="group-h">Log visit</h2>
+      <div id="stop-form-host"></div>
+    </section>
+
+    <section id="view-queue" class="qview" aria-label="Queue" hidden>
       <div id="deck-wrap" class="deck-wrap">
         <div class="pos-row">
           <p class="pos" id="pos"></p>
@@ -173,6 +189,11 @@
       <button type="button" class="btn primary" id="pdf-close">Close</button>
     </div>
     <iframe id="pdf-frame" title="Audit PDF"></iframe>
+  </dialog>
+
+  <dialog id="map-dialog" class="mapfull" aria-label="Map full screen">
+    <div class="sheet-head"><h2>Route map</h2><button type="button" class="btn primary" id="map-close">Close</button></div>
+    <div class="mapzoom"><img id="map-full" alt="Map of the six stops in route order"></div>
   </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
