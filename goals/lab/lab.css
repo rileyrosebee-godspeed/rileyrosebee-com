@@ -1,0 +1,50 @@
+/* Lab shell. Builds on goals.css (same type and spacing). Warm paper, five rainbow domain colors, purple accent. */
+:root { --paper: #fbf8f3; --ink: #1d1f3a; --accent: #8E4EC6; --accent-dark: #6B34A0; }
+body.lab { background: var(--paper); color: var(--ink); }
+.lab a { color: var(--ink); }
+.lab-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; max-width: 1100px; margin: 0 auto; padding: 14px clamp(1rem, 4vw, 2.5rem) 4px; }
+.lab-head h1 { font-family: var(--hand); font-weight: 400; font-size: clamp(2rem, 6vw, 3rem); line-height: 1.1; }
+.lab-head .kicker { font-size: 1.25rem; color: var(--muted); margin: 0; }
+.lab-back { font-size: 1rem; min-height: 44px; display: inline-flex; align-items: center; }
+.lab-badge { margin-left: auto; font-size: 0.8125rem; border: 2px solid var(--accent-dark); color: var(--accent-dark); padding: 2px 10px; border-radius: 99px; }
+.lab-main { max-width: 1100px; margin: 0 auto; padding: 8px clamp(1rem, 4vw, 2.5rem) 56px; outline: none; }
+.lab-controls { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin-bottom: 10px; }
+.lab-scrub { display: flex; align-items: center; gap: 10px; flex: 1 1 320px; max-width: 560px; }
+.lab-scrub label { font-weight: 700; font-size: 0.9375rem; }
+.lab-scrub input[type=range] { flex: 1; accent-color: var(--accent); }
+.lab-scrub output { min-width: 6.5em; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.lab .btn, .lab .chip { border-color: var(--ink); color: var(--ink); background: transparent; border-radius: 10px; }
+.lab .btn:hover, .lab .chip:hover { background: var(--ink); color: var(--paper); }
+.lab .chip[aria-pressed=true], .lab .btn[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+.lab .btn.solid { background: var(--ink); color: var(--paper); }
+.lab :focus-visible { outline: 3px solid var(--accent-dark); outline-offset: 3px; }
+.lab-stage { position: relative; width: 100%; touch-action: manipulation; }
+.lab-stage svg { display: block; width: 100%; height: auto; }
+.lab-legend { margin-top: 8px; }
+
+.lab-list { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 10px; }
+.lab-list summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; }
+.lab-list h3 { font-size: 1rem; margin-top: 12px; }
+.lab-list li { padding: 2px 0; font-size: 0.9375rem; }
+.lab-sheet { position: fixed; z-index: 40; background: #fff; color: var(--ink); border: 2px solid var(--ink); box-shadow: 0 10px 40px rgba(29,31,58,.25); padding: 16px 18px 18px; }
+.lab-sheet h2 { font-size: 1.25rem; margin: 6px 0 2px; }
+.lab-sheet dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; margin: 10px 0; font-size: 0.9375rem; }
+.lab-sheet dt { font-weight: 700; } .lab-sheet dd { margin: 0; }
+.sheet-dom { color: var(--muted); font-size: 0.9375rem; }
+@media (max-width: 760px) { .lab-sheet { left: 0; right: 0; bottom: 0; border-radius: 16px 16px 0 0; border-width: 2px 0 0; max-height: 55vh; overflow: auto; } }
+@media (min-width: 761px) { .lab-sheet { right: 20px; top: 90px; width: 320px; border-radius: 14px; } }
+@media (prefers-reduced-motion: no-preference) { .lab-sheet:not([hidden]) { animation: sheetin .25s ease-out; } @keyframes sheetin { from { opacity: 0; transform: translateY(12px); } } }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* shared mark behavior */
+.lab-stage .mark { cursor: pointer; outline: none; }
+.lab-stage .mark:focus-visible .ring-focus { stroke: var(--accent-dark); stroke-width: 3; }
+.lab-stage .dim { opacity: .16; transition: opacity .3s; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+.key-glyph { font-size: 1.1em; line-height: 1; }
+.lab .legend-row { gap: 6px 20px; }
+.lab .legend-row { max-width: 760px; margin-inline: auto; }
+.lab-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; font-size: .875rem; color: var(--muted); }
+.lab-key .lk { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.lab .flower { overflow: hidden; }
+.lab-main { overflow-x: clip; }
+.lab .legend-row { text-align: center; }
