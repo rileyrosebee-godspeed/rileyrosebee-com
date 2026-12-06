@@ -142,7 +142,7 @@ function placeMarks(goals) {
       if (g.bridge) { const rr = r - 5; m.append(s("path", { d: `M${x} ${yy - rr}A${rr} ${rr} 0 0 0 ${x} ${yy + rr}Z`, fill: g.dom.fill }), s("path", { d: `M${x} ${yy - rr}A${rr} ${rr} 0 0 1 ${x} ${yy + rr}Z`, fill: g.bridgeDom.fill })); }
       else m.append(s("circle", { cx: x, cy: yy, r: Math.max(2, r - 5), fill: g.dom.fill }));
       const nameBoxes = placeMarks.nb;
-      if (g.tier === 0) { const lbl = g.name.length > 22 ? g.name.slice(0, 21) + "…" : g.name; const bw = lbl.length * 6.2, bx = x - bw / 2, by = yy - r - 18; if (nameBoxes.every((b) => bx > b.x + b.w + 4 || bx + bw < b.x - 4 || Math.abs(by - b.y) > 14)) { nameBoxes.push({ x: bx, w: bw, y: by }); m.append(s("text", { x, y: yy - r - 6, class: "buoy-name", "text-anchor": "middle" }, lbl)); } }
+      if (g.tier === 0) { const lbl = g.name.length > 22 ? g.name.slice(0, 22).replace(/\s+\S*$/, "") : g.name; const bw = lbl.length * 6.2, bx = x - bw / 2, by = yy - r - 18; if (nameBoxes.every((b) => bx > b.x + b.w + 4 || bx + bw < b.x - 4 || Math.abs(by - b.y) > 14)) { nameBoxes.push({ x: bx, w: bw, y: by }); m.append(s("text", { x, y: yy - r - 6, class: "buoy-name", "text-anchor": "middle", "aria-hidden": "true" }, lbl)); } }
     }
     if (idx < model.days.length - 1 && day > cursorDay) m.classList.add("notyet");
     m.addEventListener("click", () => sheet.open(g.id, m));
@@ -164,7 +164,7 @@ function placeMarks(goals) {
 }
 function drawShore() {
   const yrs = shoreGoals.map((g) => g.due.slice(0, 4)).sort(), span = yrs.length ? `${yrs[0]} to ${yrs[yrs.length - 1]}` : "";
-  const sh = s("g", { class: "mark shore", tabindex: 0, role: "button", "aria-label": `Far shore, ${shoreGoals.length} goals due ${span}. Open the list.` });
+  const sh = s("g", { class: "mark shore", tabindex: 0, role: "button" });
   sh.append(s("rect", { x: SHORE0, y: 60, width: W - SHORE0 - 6, height: 400, rx: 18, class: "shore-box ring-focus" }));
   sh.append(T(SHORE0 + 78, 92, "Far shore", "shore-title", "middle"), T(SHORE0 + 78, 111, span || "nothing yet", "tick", "middle"));
   doms.forEach((d, i) => {

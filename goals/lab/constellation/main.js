@@ -19,7 +19,7 @@ const hint = h("p", { class: "hint" }, "Drag to move. Pinch or scroll to zoom. D
 const zoomer = h("div", { class: "zoomer" },
   h("button", { type: "button", "aria-label": "Zoom in", onclick: () => zoomBy(1.6) }, "+"),
   h("button", { type: "button", "aria-label": "Zoom out", onclick: () => zoomBy(1 / 1.6) }, "−"),
-  h("button", { type: "button", class: "wide", "aria-label": "Show everything", onclick: () => flyTo(null) }, "All"));
+  h("button", { type: "button", class: "wide", "aria-label": "All, show everything", onclick: () => flyTo(null) }, "All"));
 sky.append(hint, zoomer); stage.append(sky);
 
 // Faint background star field, deterministic.
@@ -138,8 +138,8 @@ function draw() {
     const c = CENTERS[d.id], o = OUT[d.id], a = Math.round(model.domainAvg(goals, d.id));
     cores.append(s("g", { "data-domain": d.id, transform: `translate(${c.x} ${c.y})`, "aria-hidden": "true" },
       s("circle", { r: 40, fill: d.fill, opacity: 0.08 }), s("circle", { r: 14, fill: d.fill, opacity: 0.2 }), s("circle", { r: 4.5, fill: "#fff3c4", opacity: 0.9 })));
-    const nm = s("g", { class: "cname", "data-domain": d.id, transform: `translate(${o.x} ${o.y})`, role: "button", tabindex: 0, "aria-label": `${d.label}, average ${a} percent. Press Enter to zoom to this area.` },
-      s("text", { class: "cn", "text-anchor": "middle", y: 0 }, s("tspan", { fill: d.fill }, d.glyph), ` ${d.label}`),
+    const nm = s("g", { class: "cname", "data-domain": d.id, transform: `translate(${o.x} ${o.y})`, role: "button", tabindex: 0 },
+      s("text", { class: "cn", "text-anchor": "middle", y: 0 }, s("tspan", { fill: d.fill, "aria-hidden": "true" }, d.glyph), ` ${d.label}`),
       s("text", { class: "csub cn", "text-anchor": "middle", y: 0, "font-size": 13 }, ""));
     nm.querySelector(".csub").setAttribute("class", "csub");
     nm.querySelector(".csub").textContent = `${a}% lit`;
