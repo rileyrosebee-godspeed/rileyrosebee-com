@@ -1,7 +1,7 @@
 // The dashboard shell: top bar, Today panel, the flower, Next Move, Scoreboard, the 13 week quilt, overlays and the mobile sheet.
 // It reads state through ctx.getS() and writes only through the ctx functions, so every save goes down the same paths as before.
 import { h, addDays, daysBetween, shortDate, longDate, dayOfWeek, reducedMotion } from "./util.js?v=2";
-import { createFlower, svg, colorOf } from "./flower.js?v=6";
+import { createFlower, svg, colorOf } from "./flower.js?v=7";
 import { paceStat } from "./growth.js?v=3";
 
 const dcolor = (S, id) => colorOf(S.domains.find((d) => d.id === id));
@@ -302,7 +302,7 @@ export function createDash(ctx) {
     const cells = [];
     const grid = h("div", { class: "qgrid", role: "group", tabindex: "0", "aria-label": "Last 13 weeks of check-ins. Use the arrow keys to pick a day." });
     for (let r = 0; r < 7; r++) {
-      const row = h("div", { class: "qrow", role: "row" });
+      const row = h("div", { class: "qrow" });
       for (let c = 0; c < weeks; c++) {
         const day = addDays(start, c * 7 + r);
         if (day > s.today) { row.append(h("span", { class: "qc future", "aria-hidden": "true" })); continue; }
@@ -427,7 +427,8 @@ export function createDash(ctx) {
     const num = m.kind === "new" ? "new" : m.kind === "none" ? "0" : `${m.pct > 0 ? "+" : ""}${m.pct}%`;
     const arrow = m.kind === "up" ? NS_ARROW.up : m.kind === "down" ? NS_ARROW.down : NS_ARROW.flat;
     flower.setCenter(done / 3);
-    flower.setHub({ number: `${m.kind === "up" || m.kind === "down" ? arrow + " " : ""}${num}`, ring: done / 3, label: `Momentum ${num}. Today's check-in ${done} of 3. Open check-in.` });
+    const shown = `${m.kind === "up" || m.kind === "down" ? arrow + " " : ""}${num}`;
+    flower.setHub({ number: shown, ring: done / 3, label: `${shown} momentum. Today's check-in ${done} of 3. Open check-in.` });
   }
   function draw() {
     const s = S();

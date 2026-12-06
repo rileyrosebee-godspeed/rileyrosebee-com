@@ -114,7 +114,7 @@ export function createFlower(container, opts) {
   hubBtn.append(hubProg, svg("circle", { cx: 0, cy: 0, r: HUB, class: "hub-disc" }));
   const hubNum = svg("text", { x: 0, y: 1, "text-anchor": "middle", class: "hub-num" });
   const hubName = svg("text", { x: 0, y: 15, "text-anchor": "middle", class: "hub-name" });
-  hubName.textContent = centerLabel;
+  hubName.textContent = centerLabel; hubName.setAttribute("aria-hidden", "true");
   hubBtn.append(hubNum, hubName);
   gHub.append(hubBtn);
   if (dashboard) { hubBtn.addEventListener("click", () => onHub()); hubBtn.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onHub(); } }); }
