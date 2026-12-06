@@ -473,7 +473,7 @@ let changeOpen = false;
 function renderAlign() {
   const sec = els.align;
   if (sec.contains(document.activeElement) && document.activeElement.matches("textarea, input[type=text]")) return;
-  sec.replaceChildren(header("align", "Align", "Busy is not aligned. Pick three."));
+  sec.replaceChildren(header("align", "Align", "Three live goals. The rest can wait."));
   const live = focusGoals();
   const cards = h("div", { class: "focus-cards" });
   if (!live.length) cards.append(h("p", { class: "muted" }, "No live goals this week. Pick up to three."));
@@ -710,7 +710,7 @@ let linkOpen = null, wibgDelete = null;
 function fillWibg() {
   if (!free(P.wibg)) return;
   const card = h("section", { class: "card accent wibg", "aria-label": "Wouldn't it be great" });
-  const input = h("input", { type: "text", id: "wibg-in", maxlength: 300, placeholder: "...I woke up in the Aspen nest.", autocomplete: "off", enterkeyhint: "done", inputmode: "text", "aria-label": "Wouldn't it be great if" });
+  const input = h("input", { type: "text", id: "wibg-in", maxlength: 300, placeholder: "...I woke up in a house by the water.", autocomplete: "off", enterkeyhint: "done", inputmode: "text", "aria-label": "Wouldn't it be great if" });
   const msg = h("span", { class: "dr-msg", role: "status" });
   input.addEventListener("keydown", async (e) => {
     if (e.key !== "Enter") return;
