@@ -2,15 +2,15 @@
 import { api, ApiError } from "./api.js";
 import { h, saved, reducedMotion } from "./util.js?v=2";
 
-const DISCLOSURE = "AI guide. Not Susanne Conrad or Lightyear staff.";
 const OFFLINE = "The guide needs its key before it can talk.";
 const DOWN = "The guide is unavailable right now. Try again.";
 const OPENERS = {
   morning: "Look at today with me. Help me pick my one money move and my one craft move.",
   review: "Walk me through my weekly review, one question at a time.",
   offtrack: "I'm off course. Help me recover the thread without pushing harder.",
+  choice: "I'm reacting to something. Help me find the choice.",
 };
-const MODE_LABEL = { morning: "Morning", review: "Sunday review", offtrack: "Off course", talk: "Talk" };
+const MODE_LABEL = { morning: "Morning", review: "Sunday review", choice: "Choice point", offtrack: "Off course", talk: "Talk" };
 
 // Pull the two screen conventions out of a reply. While streaming, hide a half-written tag.
 export function parseReply(raw, streaming = false) {
@@ -51,10 +51,11 @@ export function createGuide({ useThis }) {
   const histBtn = h("button", { type: "button", class: "btn small", id: "g-hist", "aria-expanded": "false" }, "History");
   const closeBtn = h("button", { type: "button", class: "btn small", id: "g-close" }, "Close");
   const nameEl = h("h2", { id: "g-title" }, "Guide");
+  const discEl = h("p", { class: "g-disc" }, "AI guide.");
   const tagEl = h("p", { class: "muted g-tag" });
   const head = h("div", { class: "g-head" },
     h("div", { class: "g-top" }, h("div", {}, nameEl, tagEl), closeBtn),
-    h("p", { class: "g-disc" }, DISCLOSURE),
+    discEl,
     h("div", { class: "g-bar" }, newBtn, histBtn),
     h("div", { class: "field check g-share" }, jt, h("label", { for: "g-journal" }, "Share my journal with the guide")), sees);
   const offline = h("p", { class: "g-offline", hidden: true }, OFFLINE);
@@ -83,10 +84,49 @@ export function createGuide({ useThis }) {
         }
         if (p.quick.length) box.append(h("div", { class: "chiprow g-quick" }, p.quick.map((q) => h("button", { type: "button", class: "chip", onclick: () => send(q) }, q))));
       }
+      if (!(streaming && i === msgs.length - 1) && m.content) box.append(metaRow(m, i));
       log.append(box);
     });
     log.scrollTop = log.scrollHeight;
     chipsBox.hidden = msgs.length > 0 || view !== "chat" || !info?.online;
+  }
+
+  /* ---- sources toggle and founder feedback ---- */
+  function metaRow(m, i) {
+    const row = h("div", { class: "g-meta" });
+    if (m.sources && m.sources.length) {
+      const list = h("ul", { class: "g-sources", hidden: !m.showSources }, m.sources.map((s) => h("li", {}, `${s.title}, ${s.label}`)));
+      const t = h("button", { type: "button", class: "linklike g-src-toggle", "aria-expanded": String(!!m.showSources) }, "Sources");
+      t.addEventListener("click", () => { m.showSources = !m.showSources; list.hidden = !m.showSources; t.setAttribute("aria-expanded", String(!!m.showSources)); });
+      row.append(t, list);
+    }
+    if (info?.role === "demo" && threadId) row.append(feedbackRow(m));
+    return row;
+  }
+  function feedbackRow(m) {
+    const box = h("div", { class: "g-fb" });
+    const say = h("span", { class: "g-fbsaved", role: "status" });
+    const post = async (rating, note) => {
+      try {
+        await api("POST", "feedback", { threadId, rating, note: note || "", reply: m.content.trim() });
+        m.fb = "saved"; box.replaceChildren(h("span", { class: "g-fbsaved", role: "status" }, "Thank you. Saved."));
+      } catch { say.textContent = "Couldn't save. Try again."; }
+    };
+    if (m.fb === "saved") { box.append(h("span", { class: "g-fbsaved", role: "status" }, "Thank you. Saved.")); return box; }
+    const right = h("button", { type: "button", class: "linklike g-fbbtn" }, "Sounds right");
+    const nq = h("button", { type: "button", class: "linklike g-fbbtn" }, "Not quite");
+    right.addEventListener("click", () => post("right"));
+    const form = h("div", { class: "g-fbform", hidden: !m.fbOpen });
+    const note = h("input", { type: "text", maxlength: 1000, placeholder: "What would you say instead?", "aria-label": "What would you say instead?", value: m.fbNote || "", autocomplete: "off" });
+    const go = h("button", { type: "button", class: "btn small" }, "Send");
+    note.addEventListener("input", () => { m.fbNote = note.value; });
+    note.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); post("not_quite", note.value); } });
+    go.addEventListener("click", () => post("not_quite", note.value));
+    form.append(note, go);
+    nq.setAttribute("aria-expanded", String(!!m.fbOpen));
+    nq.addEventListener("click", () => { m.fbOpen = !m.fbOpen; form.hidden = !m.fbOpen; nq.setAttribute("aria-expanded", String(!!m.fbOpen)); if (m.fbOpen) note.focus(); });
+    box.append(right, nq, say, form);
+    return box;
   }
 
   function setOnline(on) {
@@ -99,6 +139,8 @@ export function createGuide({ useThis }) {
   async function loadInfo() {
     try { info = await api("GET", "coach/info"); } catch { info = { name: "Guide", tagline: "An AI leadership guide.", online: false }; }
     nameEl.textContent = info.name; tagEl.textContent = info.tagline;
+    if (info.ui && info.ui.disclosure) discEl.textContent = info.ui.disclosure;
+    const cp = chipsBox.querySelector('[data-mode="choice"]'); if (cp) cp.hidden = !info.choicePoint;
     document.title = document.title; // title is unchanged on purpose
     setOnline(info.online);
   }
@@ -124,6 +166,7 @@ export function createGuide({ useThis }) {
     if (res.status === 401) { window.dispatchEvent(new Event("goals:locked")); return; }
     if (!res.ok) { let e = DOWN; try { const j = await res.json(); if (res.status === 429 && j.error) e = j.error; } catch { /* keep default */ } fail(e); return; }
     threadId = res.headers.get("X-Thread-Id") || threadId;
+    try { msgs[msgs.length - 1].sources = JSON.parse(res.headers.get("X-Sources") || "[]"); } catch { /* none */ }
     const reader = res.body.getReader(), dec = new TextDecoder();
     let buf = "";
     try {
@@ -173,6 +216,26 @@ export function createGuide({ useThis }) {
     view = "history"; log.hidden = true; histBox.hidden = false; histBtn.setAttribute("aria-expanded", "true"); chipsBox.hidden = true; composer.hidden = true;
     await drawHistory();
   });
+  let fbOnly = false;
+  async function drawFeedback() {
+    if (info?.role !== "owner") return null;
+    const wrap = h("section", { class: "g-fblist", "aria-label": "Founder feedback" }, h("h3", {}, "Founder feedback"));
+    const only = h("button", { type: "button", class: "btn small", "aria-pressed": String(fbOnly) }, "Not quite only");
+    only.addEventListener("click", async () => { fbOnly = !fbOnly; await drawHistory(); });
+    wrap.append(only);
+    let list = [];
+    try { list = (await api("GET", "feedback" + (fbOnly ? "?filter=not_quite" : ""))).feedback; } catch { wrap.append(h("p", {}, DOWN)); return wrap; }
+    if (!list.length) { wrap.append(h("p", { class: "muted" }, "Nothing yet.")); return wrap; }
+    const cut = (t, n) => (t.length > n ? t.slice(0, n) + "..." : t);
+    wrap.append(h("ul", { class: "g-fbitems" }, list.map((f) => {
+      const pro = h("button", { type: "button", class: "btn small", disabled: !!f.promoted }, f.promoted ? "Promoted" : "Promote to style example");
+      pro.addEventListener("click", async () => { try { await api("POST", `feedback/${f.id}/promote`, {}); pro.textContent = "Promoted"; pro.disabled = true; } catch { /* keep */ } });
+      return h("li", {}, h("strong", {}, f.rating === "right" ? "Sounds right" : "Not quite"), "  ", h("span", { class: "muted" }, f.created_at.slice(0, 10)),
+        f.note ? h("p", {}, "Instead: ", f.note) : null, f.user_message ? h("p", { class: "muted" }, "Asked: ", cut(f.user_message, 140)) : null,
+        h("p", { class: "muted" }, "Guide said: ", cut(f.reply, 220)), f.rating === "not_quite" ? pro : null);
+    })));
+    return wrap;
+  }
   async function drawHistory(confirmAll = false) {
     let list = [];
     try { list = (await api("GET", "coach/threads")).threads; } catch { histBox.replaceChildren(h("p", {}, DOWN)); return; }
@@ -185,7 +248,8 @@ export function createGuide({ useThis }) {
         ? h("p", { class: "confirm" }, "Forget everything the guide has said? ",
           h("button", { type: "button", class: "btn small danger", id: "g-forget-yes", onclick: async () => { try { await api("DELETE", "coach/threads"); } catch { /* keep */ } newThread(); view = "history"; histBox.hidden = false; log.hidden = true; composer.hidden = true; chipsBox.hidden = true; drawHistory(); } }, "Yes, forget"),
           h("button", { type: "button", class: "btn small", onclick: () => drawHistory() }, "Keep"))
-        : h("button", { type: "button", class: "btn small danger", id: "g-forget", onclick: () => drawHistory(true) }, "Forget everything")) : null);
+        : h("button", { type: "button", class: "btn small danger", id: "g-forget", onclick: () => drawHistory(true) }, "Forget everything")) : null,
+      await drawFeedback());
   }
   async function openThread(id) {
     try { const r = await api("GET", `coach/threads/${id}`); threadId = id; mode = r.thread.mode; msgs = r.messages; } catch { return; }

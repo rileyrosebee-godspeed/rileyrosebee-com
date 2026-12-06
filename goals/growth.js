@@ -1,6 +1,6 @@
 // Growth: time-lapse flower driven by snapshots, and the compounding curve. Hand-written SVG.
 import { h, addDays, daysBetween, shortDate, reducedMotion } from "./util.js?v=2";
-import { createFlower, svg } from "./flower.js?v=2";
+import { createFlower, svg } from "./flower.js?v=3";
 
 export function renderGrowth(host, S, ctx) {
   host.replaceChildren();
@@ -22,7 +22,7 @@ function timelapse(S, ctx, stopTimers) {
   const first = snaps.length ? snaps[0].day : S.today;
   const total = Math.max(0, daysBetween(first, S.today));
   const figure = h("div", { class: "flower-wrap lapse-flower" });
-  const flower = createFlower(figure, { prefix: "g-", domains: S.domains, interactive: false, labelText: "Goal flower over time" });
+  const flower = createFlower(figure, { prefix: "g-", domains: S.domains, interactive: false, labelText: "Goal flower over time", centerLabel: S.name ? S.name.split(" ")[0] : "" });
   const dateOut = h("output", { class: "lapse-date", "aria-live": "off" });
   const range = h("input", { type: "range", min: 0, max: total, step: 1, value: total, "aria-label": "Date", id: "lapse-range" });
   const play = h("button", { type: "button", class: "btn", "aria-pressed": "false" }, "Play");
