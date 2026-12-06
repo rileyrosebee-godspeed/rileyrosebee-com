@@ -171,7 +171,9 @@ function legend() {
   };
   return h("ul", { class: "legend-row", "aria-label": "How to read the flower" },
     h("li", {}, dot("core"), "Core now"), h("li", {}, dot("sup"), "Supporting"), h("li", {}, dot("stand"), "Standalone"),
-    h("li", {}, dot("flag"), "Review"), h("li", {}, "Further from the center is further away in time."));
+    h("li", {}, dot("flag"), "Review"), h("li", {}, "The ring around a dot fills with progress. A check means done."),
+    h("li", {}, "The color inside each petal grows with that area's average progress."),
+    h("li", {}, "Further from the center is further away in time."));
 }
 
 // One past "wouldn't it be great", chosen by the date so it holds all day.
