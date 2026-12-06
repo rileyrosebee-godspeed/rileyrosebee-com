@@ -122,7 +122,7 @@ const KNOWN = ["wealth", "craft", "connection", "home", "body"];
 
 function polar(a, r) { return [CX + r * Math.cos(rad(a)), CY + r * Math.sin(rad(a))]; }
 
-export function createFlower(container, { prefix = "f-", domains: domainsIn, interactive = true, onOpen = () => {}, labelText = "Goal flower" }) {
+export function createFlower(container, { prefix = "f-", domains: domainsIn, interactive = true, onOpen = () => {}, labelText = "Goal flower", centerLabel = "" }) {
   let domains = domainsIn;
   const root = svg("svg", { viewBox: "0 0 680 640", role: "group", "aria-label": labelText, class: "flower" });
   root.append(patternDefs(prefix));
@@ -166,7 +166,7 @@ export function createFlower(container, { prefix = "f-", domains: domainsIn, int
   }
   center.append(svg("circle", { cx: CX, cy: CY, r: 44, fill: "#fff", stroke: ACCENT.fill, "stroke-width": 2 }));
   const hello = svg("text", { x: CX, y: CY + 8, "text-anchor": "middle", class: "center-label" });
-  hello.textContent = "Riley";
+  hello.textContent = centerLabel;
   center.append(hello);
 
   // Labels come from the database. Long ones wrap to two lines.

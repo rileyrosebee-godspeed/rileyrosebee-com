@@ -13,5 +13,5 @@ CREATE TABLE wibg (
   created_at TEXT NOT NULL
 );
 -- Two practices that complete themselves when five gratitude lines exist. Generic app config, not personal data.
-INSERT OR IGNORE INTO practices (id, domain, text, active, sort) VALUES ('p-grat-am', 'home', 'Morning gratitudes', 1, 10);
-INSERT OR IGNORE INTO practices (id, domain, text, active, sort) VALUES ('p-grat-pm', 'home', 'Evening gratitudes', 1, 11);
+INSERT OR IGNORE INTO practices (id, domain, text, active, sort) SELECT 'p-grat-am', 'home', 'Morning gratitudes', 1, 10 WHERE EXISTS (SELECT 1 FROM domains WHERE id = 'home');
+INSERT OR IGNORE INTO practices (id, domain, text, active, sort) SELECT 'p-grat-pm', 'home', 'Evening gratitudes', 1, 11 WHERE EXISTS (SELECT 1 FROM domains WHERE id = 'home');

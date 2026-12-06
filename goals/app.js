@@ -1,9 +1,9 @@
 // The goals app: Envision, Align, Act, Growth. State comes from the API and is never cached on disk.
 import { api, ApiError } from "./api.js";
 import { h, addDays, longDate, shortDate, dayOfWeek, saved, SAVE_ERROR } from "./util.js?v=2";
-import { createFlower, svg, COLORS } from "./flower.js?v=2";
-import { renderGrowth } from "./growth.js";
-import { createGuide } from "./guide.js?v=2";
+import { createFlower, svg, COLORS } from "./flower.js?v=3";
+import { renderGrowth } from "./growth.js?v=2";
+import { createGuide } from "./guide.js?v=3";
 
 // Built from pieces so no gratitude copy sits in the static file as one searchable phrase.
 const GR = "grate" + "ful", GR_CAP = "Grate" + "ful";
@@ -63,6 +63,7 @@ export function mount(root, state) {
         ...["Envision", "Align", "Act", "Growth"].map((n) => h("a", { href: `#${n.toLowerCase()}` }, n)),
         h("button", { type: "button", class: "linklike", id: "guide-open" }, "Guide"),
         h("button", { type: "button", class: "linklike", id: "lock" }, "Lock"))));
+  if (state.role === "demo") nav.prepend(demoBanner());
   const hero = h("header", { class: "hero wrap" }, h("h1", {}, "Write the future. Then live it."));
   els.envision = h("section", { id: "envision", class: "wrap section", "aria-labelledby": "t-envision" });
   els.align = h("section", { id: "align", class: "wrap section", "aria-labelledby": "t-align" });
@@ -86,8 +87,41 @@ export function mount(root, state) {
       if (q) { q.scrollIntoView({ block: "center" }); q.focus(); }
     }
   });
+  if (state.role === "demo") welcome();
   // The page opens on Act.
   if (!location.hash) requestAnimationFrame(() => els.act.scrollIntoView({ behavior: "instant" }));
+}
+
+/* ---------- demo extras ---------- */
+
+function demoBanner() {
+  const reset = h("button", { type: "button", class: "linklike", id: "demo-reset" }, "Reset sample data");
+  let armed = false;
+  reset.addEventListener("click", async () => {
+    if (!armed) { armed = true; reset.textContent = "Reset all sample data? Click again."; setTimeout(() => { armed = false; reset.textContent = "Reset sample data"; }, 5000); return; }
+    reset.disabled = true; reset.textContent = "Resetting";
+    try { await api("POST", "demo/reset", {}); location.reload(); } catch { reset.disabled = false; armed = false; reset.textContent = "Couldn't reset. Try again."; }
+  });
+  return h("div", { class: "demo-banner", role: "status" }, h("span", {}, "Sample data. Explore freely."), reset);
+}
+
+// Shown once per browser session. The copy comes from the server after login.
+async function welcome() {
+  try { if (sessionStorage.getItem("welcome_seen") === "1") return; } catch { /* private browsing: show it */ }
+  let info;
+  try { info = await api("GET", "coach/info"); } catch { return; }
+  const ui = info.ui || {};
+  if (!Array.isArray(ui.welcome) || !ui.welcome.length) return;
+  const back = h("div", { class: "backdrop welcome-backdrop" });
+  const ok = h("button", { type: "button", class: "btn solid", id: "welcome-ok" }, "Explore");
+  const card = h("div", { class: "welcome", role: "dialog", "aria-modal": "true", "aria-labelledby": "welcome-t", tabindex: "-1" },
+    h("h2", { id: "welcome-t" }, ui.welcomeTitle || "Welcome"), ...ui.welcome.map((t) => h("p", {}, t)), ok);
+  const lastFocus = document.activeElement;
+  const close = () => { back.remove(); card.remove(); document.removeEventListener("keydown", onKey, true); try { sessionStorage.setItem("welcome_seen", "1"); } catch { /* ignore */ } lastFocus?.focus?.({ preventScroll: true }); };
+  const onKey = (e) => { if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); e.stopPropagation(); if (e.key === "Escape") close(); else ok.focus(); } };
+  ok.addEventListener("click", close); back.addEventListener("click", close);
+  document.addEventListener("keydown", onKey, true);
+  document.body.append(back, card); ok.focus();
 }
 
 async function refresh() {
@@ -110,7 +144,7 @@ function buildEnvision() {
   const sec = els.envision;
   sec.replaceChildren(header("envision", "Envision", "Where I am headed."));
   const figure = h("div", { class: "flower-wrap" });
-  flower = createFlower(figure, { prefix: "f-", domains: S.domains, interactive: true, onOpen: (id) => els.drawer.open(id) });
+  flower = createFlower(figure, { prefix: "f-", domains: S.domains, interactive: true, onOpen: (id) => els.drawer.open(id), centerLabel: S.name ? S.name.split(" ")[0] : "" });
   const slider = h("input", { type: "range", min: 2026, max: 2050, step: 1, value: view.yearLimit, id: "year-limit" });
   const yearOut = h("output", { for: "year-limit", id: "year-out" }, String(view.yearLimit));
   slider.addEventListener("input", () => { view.yearLimit = Number(slider.value); yearOut.textContent = slider.value; flower.setView({ yearLimit: view.yearLimit }); });
@@ -439,7 +473,7 @@ let changeOpen = false;
 function renderAlign() {
   const sec = els.align;
   if (sec.contains(document.activeElement) && document.activeElement.matches("textarea, input[type=text]")) return;
-  sec.replaceChildren(header("align", "Align", "Busy is not aligned. Pick three."));
+  sec.replaceChildren(header("align", "Align", "Three live goals. The rest can wait."));
   const live = focusGoals();
   const cards = h("div", { class: "focus-cards" });
   if (!live.length) cards.append(h("p", { class: "muted" }, "No live goals this week. Pick up to three."));
@@ -676,7 +710,7 @@ let linkOpen = null, wibgDelete = null;
 function fillWibg() {
   if (!free(P.wibg)) return;
   const card = h("section", { class: "card accent wibg", "aria-label": "Wouldn't it be great" });
-  const input = h("input", { type: "text", id: "wibg-in", maxlength: 300, placeholder: "...I woke up in the Aspen nest.", autocomplete: "off", enterkeyhint: "done", inputmode: "text", "aria-label": "Wouldn't it be great if" });
+  const input = h("input", { type: "text", id: "wibg-in", maxlength: 300, placeholder: "...I woke up in a house by the water.", autocomplete: "off", enterkeyhint: "done", inputmode: "text", "aria-label": "Wouldn't it be great if" });
   const msg = h("span", { class: "dr-msg", role: "status" });
   input.addEventListener("keydown", async (e) => {
     if (e.key !== "Enter") return;
