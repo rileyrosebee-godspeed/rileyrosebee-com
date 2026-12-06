@@ -6,3 +6,11 @@ compatibility_date = "2026-11-29"
 [[kv_namespaces]]
 binding = "CRM"
 id = "2272a6053d3f42c8afb0d92d6ae86803"
+
+# Goals page. Schema is in migrations/, personal data is only in D1.
+# Secrets (set with wrangler pages secret put): GOALS_PASSWORD, SESSION_SECRET.
+[[d1_databases]]
+binding = "DB"
+database_name = "rileyrosebee-goals"
+database_id = "8e335d1d-5211-47b3-8ce2-27e740d9bad5"
+migrations_dir = "migrations"
