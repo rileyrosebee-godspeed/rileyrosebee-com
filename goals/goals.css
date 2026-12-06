@@ -338,7 +338,7 @@ progress::-moz-progress-bar { background: var(--fg); }
 /* ================= Dashboard: one screen, no document scroll ================= */
 html.dashmode, html.dashmode body { height: 100dvh; overflow: hidden; }
 html.dashmode body { font-size: 1rem; line-height: 1.45; }
-.dash { display: grid; grid-template-rows: 56px minmax(0, 1fr); height: 100dvh; overflow: hidden; background: var(--bg); position: relative; }
+div.dash { display: grid; grid-template-rows: 56px minmax(0, 1fr); height: 100dvh; overflow: hidden; background: var(--bg); position: relative; }
 .dtop { display: flex; align-items: center; gap: 14px; padding: 0 16px; border-bottom: 1px solid var(--line); position: relative; z-index: 12; background: var(--bg); }
 .dbrand { font-weight: 800; font-size: 1.25rem; letter-spacing: 0.01em; }
 .dchip { flex: 1; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 0.9375rem; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--soft); max-width: 420px; margin-inline: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -517,7 +517,7 @@ html.dashmode body { font-size: 1rem; line-height: 1.45; }
   .dtop .demo-banner { display: none; }
   .dnav { display: none; position: absolute; top: 56px; right: 8px; flex-direction: column; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 6px; z-index: 20; min-width: 160px; }
   .dtop.menu .dnav { display: flex; }
-  .dash { grid-template-rows: 56px 46dvh minmax(0, 1fr); }
+  div.dash { grid-template-rows: 56px 46dvh minmax(0, 1fr); }
   .dmain { display: block; grid-row: 2; min-height: 0; }
   .dleft, .dright { display: none; }
   .stage { height: 100%; padding: 2px 4px 4px; grid-template-rows: minmax(0, 1fr) auto auto auto; }
@@ -539,7 +539,6 @@ html.dashmode body { font-size: 1rem; line-height: 1.45; }
 }
 @media (max-height: 699px) and (min-width: 1024px) {
   html.dashmode body { font-size: 0.9375rem; }
-  .dquilt { display: none; }
   .mcell dd { font-size: 1.25rem; }
 }
 @media (hover: none) { .fchip, .ptog { min-height: 44px; } }
@@ -563,7 +562,6 @@ html.dashmode body { font-size: 1rem; line-height: 1.45; }
   .nrow2 { margin-top: 4px; }
   .dprimary { min-height: 40px; }
   .dbars { gap: 2px; margin-top: 4px; }
-  .dquilt { display: none; }
   .tt { font-size: 1.0625rem; }
 }
 .flower.zoomed .plabel { display: none; }

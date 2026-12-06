@@ -1,7 +1,7 @@
 // The dashboard shell: top bar, Today panel, the flower, Next Move, Scoreboard, the 13 week quilt, overlays and the mobile sheet.
 // It reads state through ctx.getS() and writes only through the ctx functions, so every save goes down the same paths as before.
 import { h, addDays, daysBetween, shortDate, longDate, dayOfWeek, reducedMotion } from "./util.js?v=2";
-import { createFlower, svg, colorOf } from "./flower.js?v=10";
+import { createFlower, svg, colorOf } from "./flower.js?v=11";
 import { paceStat } from "./growth.js?v=3";
 
 const dcolor = (S, id) => colorOf(S.domains.find((d) => d.id === id));
@@ -89,6 +89,7 @@ export function createDash(ctx) {
       el.menuBtn = h("button", { type: "button", class: "dlink dmenu", "aria-expanded": "false", "aria-controls": "dnav" }, "Menu"),
       el.nav = h("nav", { class: "dnav", id: "dnav", "aria-label": "Sections" },
         h("button", { type: "button", class: "dlink", id: "guide-open" }, "Guide"),
+        h("button", { type: "button", class: "dlink", id: "programs-open" }, "Programs"),
         h("button", { type: "button", class: "dlink", id: "open-growth" }, "Growth"),
         h("button", { type: "button", class: "dlink", id: "open-review" }, "Review"),
         el.themeBtn = h("button", { type: "button", class: "dlink dtheme", id: "theme-toggle", "aria-label": "Switch theme" }, "Theme"),
@@ -131,7 +132,7 @@ export function createDash(ctx) {
     el.wibgLine = h("p", { class: "dwibg", hidden: true });
     const controls = h("div", { class: "dctl" }, el.showAll, el.structBtn, el.rail, el.railOut, el.filterChip, el.legendBtn);
     el.verdict = h("p", { class: "dverdict", role: "status" });
-    el.stage = h("section", { class: "stage", "aria-label": "Flower of goals" }, figure, el.verdict, el.emptyNote, controls, el.legend, el.about, el.sr);
+    el.stage = h("section", { class: "stage", "aria-label": "Flower of goals" }, el.verdict, figure, el.emptyNote, controls, el.legend, el.about, el.sr);
 
     // Right: Next move, Scoreboard, quilt
     el.next = h("section", { class: "card dcard", "aria-labelledby": "nx-t" });
@@ -152,7 +153,9 @@ export function createDash(ctx) {
 
     // Overlays
     el.ov = buildOverlay();
-    const root = h("div", { class: "dash" }, top, el.main, el.sheet);
+    el.aura = h("div", { class: "aura", "aria-hidden": "true" }, ...Array.from({ length: 6 }, () => h("i")));
+    el.strip = h("section", { class: "nstrip", "aria-label": "Next move" });
+    const root = h("div", { class: "dash" }, el.aura, top, el.main, el.strip, el.sheet);
     return root;
   }
 
@@ -164,7 +167,8 @@ export function createDash(ctx) {
     el.s1 = h("div", { class: "step", id: "step-1", tabindex: "-1" });
     el.s2 = h("div", { class: "step", id: "step-2", tabindex: "-1" });
     el.s3 = h("div", { class: "step", id: "step-3", tabindex: "-1" });
-    box.append(el.todayHead, el.s1, el.s2, el.s3);
+    el.prompt = h("p", { class: "tprompt", hidden: true });
+    box.append(el.todayHead, el.prompt, el.s1, el.s2, el.s3);
     return box;
   }
   function ringSvg(done) {
@@ -176,7 +180,21 @@ export function createDash(ctx) {
     return s;
   }
   let lastDone = null;
+  // A principle chosen in the Programs drawer becomes today's focus prompt. Stored on this device for today only.
+  function fillPrompt() {
+    let p = null; try { p = JSON.parse(lsGet(`goals_prompt_${S().today}`) || "null"); } catch { p = null; }
+    el.prompt.hidden = !p;
+    if (!p) { el.prompt.replaceChildren(); return; }
+    const x = h("button", { type: "button", class: "dlink small tpx", "aria-label": "Clear the focus prompt" }, "Clear");
+    x.addEventListener("click", () => { lsSet(`goals_prompt_${S().today}`, "null"); fillPrompt(); });
+    el.prompt.replaceChildren(h("span", { class: "tpk" }, "Focus prompt"), h("span", { class: "tpt" }, p.title + (p.use ? `: ${p.use}` : "")), x);
+  }
+  function setPrompt(p) {
+    lsSet(`goals_prompt_${S().today}`, JSON.stringify({ title: p.title, use: p.use || "" }));
+    fillPrompt(); openToday();
+  }
   function fillToday() {
+    fillPrompt();
     const s = S(), st = steps(), done = st.filter(Boolean).length;
     el.ringWrap.setAttribute("aria-label", `${done} of 3 steps done`);
     el.ringWrap.replaceChildren(ringSvg(done), h("span", { class: "rtext" }, `${done} of 3`));
@@ -260,7 +278,7 @@ export function createDash(ctx) {
   /* ---------- Right panel ---------- */
   function fillNext() {
     const s = S(), g = nextMove();
-    if (!g) { el.next.replaceChildren(h("h3", { class: "ct", id: "nx-t" }, "Next move"), h("p", { class: "empty" }, "No live goals yet. Add one under Review, Goals.")); return; }
+    if (!g) { el.next.replaceChildren(h("h3", { class: "ct", id: "nx-t" }, "Next move"), h("p", { class: "empty" }, "No live goals yet. Add one under Review, Goals.")); el.strip.replaceChildren(h("span", { class: "empty" }, "No live goals yet.")); return; }
     const d = ctx.domain(g.domain);
     const why = (g.notes || "").split("\n")[0].trim() || (d ? d.declaration : "");
     const days = daysBetween(s.today, g.due);
@@ -273,6 +291,12 @@ export function createDash(ctx) {
       h("p", { class: "nwhy" }, why),
       h("p", { class: "nmeta" }, `${d ? d.label : ""}. ${due}. ${g.progress}% done.`),
       h("div", { class: "nrow2" }, log, msg));
+    // The same move as a compact strip for small screens, so it never hides behind a tab.
+    const sLog = h("button", { type: "button", class: "dprimary", "aria-label": `Log a move on ${g.name}` }, "Log it");
+    sLog.addEventListener("click", async () => { sLog.disabled = true; const ok = await ctx.logMove(g); sMsg.textContent = ok ? "Logged." : "Couldn't save."; sLog.disabled = false; setTimeout(() => { if (sMsg.textContent === "Logged.") sMsg.textContent = ""; }, 1800); });
+    const sMsg = h("span", { class: "dr-msg sr", role: "status" });
+    const sName = h("button", { type: "button", class: "nname sname", onclick: () => ctx.openRoute(`goal/${g.id}`) }, g.name);
+    el.strip.replaceChildren(h("div", { class: "snext" }, h("span", { class: "ct" }, "Next move"), sName, h("span", { class: "nmeta" }, `${d ? d.label : ""}. ${due}.`)), sLog, sMsg);
   }
   function fillScore() {
     const m = momentum(), pace = paceStat(S(), view.focusDomain), str = streak(), reps = repsThisWeek();
@@ -296,7 +320,7 @@ export function createDash(ctx) {
       h("p", { class: "bloomline" }, bl == null ? "Bloom: not started" : `Bloom ${Math.round(bl)}%`, " ", h("button", { type: "button", class: "dlink small dq", id: "about-btn", "aria-expanded": "false", "aria-label": "About the geometry" }, "About")));
     const ab = el.score.querySelector("#about-btn"); if (ab) ab.addEventListener("click", () => toggleAbout());
   }
-  let quiltSel = null;
+  let quiltSel = null, quiltOpen = false;
   function fillQuilt() {
     const s = S(), weeks = 13;
     const start = addDays(s.weekStart, -7 * (weeks - 1));
@@ -325,7 +349,10 @@ export function createDash(ctx) {
     const act = active(), did = act.filter((p) => checked(p.id, sel)).length;
     const detail = h("p", { class: "qdetail", role: "status" }, `${longDate(sel)}: ${did} of ${act.length} practices, ${noteCount(sel)} ${noteCount(sel) === 1 ? "note" : "notes"}.`);
     const hasAny = s.checkins.some((c) => c.done);
-    el.quilt.replaceChildren(h("h3", { class: "ct", id: "ql-t" }, "Last 13 weeks"), hasAny ? grid : h("p", { class: "empty" }, "No check-ins yet. Tap the hub to start."), hasAny ? detail : null);
+    const qt = h("button", { type: "button", class: "dlink small qtoggle", "aria-expanded": String(quiltOpen), "aria-controls": "qbody" }, quiltOpen ? "Hide" : "Show");
+    qt.addEventListener("click", () => { quiltOpen = !quiltOpen; el.quilt.classList.toggle("open", quiltOpen); fillQuilt(); if (quiltOpen) el.quilt.querySelector(".qgrid")?.focus(); });
+    el.quilt.classList.toggle("open", quiltOpen);
+    el.quilt.replaceChildren(h("div", { class: "qhead" }, h("h3", { class: "ct", id: "ql-t" }, "Last 13 weeks"), qt), h("div", { class: "qbody", id: "qbody" }, hasAny ? grid : h("p", { class: "empty" }, "No check-ins yet. Tap the hub to start."), hasAny ? detail : null));
   }
 
   /* ---------- Overlays ---------- */
@@ -423,11 +450,14 @@ export function createDash(ctx) {
     const word = m.kind === "up" ? "momentum up" : m.kind === "down" ? "momentum down" : m.kind === "flat" ? "momentum steady" : m.kind === "new" ? "momentum new" : "no momentum yet";
     el.chip.textContent = `Week ${isoWeek(s.today)}: ${days} of 7 days, ${word}`;
   }
+  // The three second answer: am I ahead this week, and what is the next move.
   function fillVerdict() {
-    const dp = flower.domainProgress(), s = S();
-    const started = s.domains.filter((d) => dp[d.id] != null).sort((a, b) => dp[a.id] - dp[b.id]);
-    const g = nextMove();
-    el.verdict.textContent = (started.length ? `Weakest: ${started[0].label} ${dp[started[0].id]}%. ` : "") + (g ? `Next: ${g.name}.` : "Add a goal to start.");
+    const s = S(), pace = paceStat(s, view.focusDomain), g = nextMove(), days = daysThisWeek();
+    const kind = !pace ? "none" : pace.pct >= 0 ? "ahead" : "behind";
+    const head = !pace ? "Check in to start your week" : pace.pct >= 0 ? `Ahead of pace ${pace.pct === 0 ? "" : "+" + pace.pct + "%"}`.trim() : `Behind pace ${Math.abs(pace.pct)}%`;
+    el.verdict.className = `dverdict ${kind}`;
+    el.verdict.replaceChildren(h("span", { class: "vh" }, h("i", { class: "vdot", "aria-hidden": "true" }), head, h("span", { class: "vw" }, ` ${days} of 7 days`)),
+      h("span", { class: "vn" }, g ? ["Next move: ", h("b", {}, g.name)] : "Add a goal to start."));
   }
   function fillHub() {
     const m = momentum(), st = steps(), done = st.filter(Boolean).length;
@@ -444,6 +474,7 @@ export function createDash(ctx) {
   }
   function updateAll() {
     if (!flower) return;
+    el.aura.querySelectorAll("i").forEach((n, i) => n.style.setProperty("--c", S().domains[i] ? dcolor(S(), S().domains[i].id) : "transparent"));
     draw(); fillHub(); fillVerdict(); fillChip(); fillToday(); fillNext(); fillScore(); fillQuilt(); fillSr();
     const w = S().wibg;
     document.documentElement.dataset.empty = S().checkins.some((c) => c.done) ? "0" : "1";
@@ -494,7 +525,7 @@ export function createDash(ctx) {
     get flower() { return flower; },
     overlayEls: () => [el.ov.back, el.ov.box],
     openOverlay, closeOverlay, isOverlayOpen: () => !el.ov.box.hidden,
-    setFocus, openToday,
+    setFocus, openToday, setPrompt,
     fillSrOnly: fillSr,
   };
 }

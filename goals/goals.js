@@ -1,7 +1,12 @@
 // Boot: show the lock screen or, with a valid session, load the app. No goal data lives in this file.
 import { api, ApiError } from "./api.js";
 
-try { const q = new URLSearchParams(location.search).get("theme"); if (q === "light" || q === "dark") localStorage.setItem("goals_theme", q); document.documentElement.dataset.theme = localStorage.getItem("goals_theme") || "dark"; } catch { document.documentElement.dataset.theme = "dark"; }
+// Theme: daylight glass or night glass. First visit follows the system setting. The choice is remembered.
+try {
+  const q = new URLSearchParams(location.search).get("theme"); if (q === "light" || q === "dark") localStorage.setItem("goals_theme", q);
+  const saved = localStorage.getItem("goals_theme");
+  document.documentElement.dataset.theme = saved === "light" || saved === "dark" ? saved : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+} catch { document.documentElement.dataset.theme = "light"; }
 const login = document.getElementById("login");
 const form = document.getElementById("login-form");
 const msg = document.getElementById("login-msg");
@@ -14,7 +19,7 @@ async function start(state) {
   if (started) return;
   started = true;
   document.documentElement.classList.add("dashmode");
-  const mod = await import("./app.js?v=18");
+  const mod = await import("./app.js?v=19");
   mod.mount(app, state);
 }
 

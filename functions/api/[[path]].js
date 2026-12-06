@@ -111,12 +111,6 @@ async function domainIds(db) {
   const { results } = await db.prepare("SELECT id FROM domains ORDER BY sort").all();
   return results.map((r) => r.id);
 }
-function adjacent(ids, a, b) {
-  const i = ids.indexOf(a), j = ids.indexOf(b);
-  if (i < 0 || j < 0 || i === j) return false;
-  const d = Math.abs(i - j);
-  return d === 1 || d === ids.length - 1;
-}
 
 async function validateGoal(db, g, { partial = false } = {}) {
   const ids = await domainIds(db);
@@ -204,7 +198,7 @@ async function createGoal(db, body) {
   const v = await validateGoal(db, body);
   if (typeof v === "string") return bad(v);
   const ids = await domainIds(db);
-  if (v.bridge && !adjacent(ids, v.domain, v.bridge)) return bad("The bridge has to sit next to the domain.");
+  if (v.bridge && v.bridge === v.domain) return bad("The bridge has to be a different area.");
   const today = denverDate();
   const now = new Date().toISOString();
   const id = "g-" + b64url(crypto.getRandomValues(new Uint8Array(6)));
@@ -225,7 +219,7 @@ async function patchGoal(db, id, body) {
   if (typeof v === "string") return bad(v);
   const next = { ...cur, ...v };
   const ids = await domainIds(db);
-  if (next.bridge && !adjacent(ids, next.domain, next.bridge)) return bad("The bridge has to sit next to the domain.");
+  if (next.bridge && next.bridge === next.domain) return bad("The bridge has to be a different area.");
   if (v.status === "done" && !("progress" in v)) next.progress = 100;
   if (next.status !== "live") next.focus = 0;
   const today = denverDate();
@@ -442,6 +436,7 @@ export async function onRequest({ request, env, waitUntil }) {
     }
 
     if (parts[0] === "state" && method === "GET") return await getState(db, me);
+    if (parts[0] === "programs" && method === "GET") return await getPrograms(db, role);
 
     let body = {};
     if (mutating && method !== "DELETE") {
@@ -505,6 +500,16 @@ const FALLBACK = {
   profile: "The person prefers brief, direct replies, one step at a time.",
   core: "Leadership is making a future happen that otherwise would not. Envision, align, act. Alignment and recovery over hustle.",
 };
+
+// The programs drawer data. Lives in coach_config, so program and principle names never sit in static files.
+// The demo role gets public items only.
+async function getPrograms(db, role) {
+  const row = await db.prepare("SELECT value FROM coach_config WHERE key = 'programs'").first();
+  let data = {};
+  try { data = row && row.value ? JSON.parse(row.value) : {}; } catch { data = {}; }
+  const items = (Array.isArray(data.items) ? data.items : []).filter((x) => role !== "demo" || x.public === true);
+  return json({ intro: data.intro || "", footer: data.footer || "", items });
+}
 
 async function coachConfig(db, role) {
   const { results } = await db.prepare("SELECT key, value FROM coach_config").all();

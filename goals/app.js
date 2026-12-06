@@ -3,8 +3,9 @@ import { api, ApiError } from "./api.js";
 import { h, addDays, longDate, shortDate, dayOfWeek, saved, SAVE_ERROR } from "./util.js?v=2";
 import { svg, COLORS } from "./flower.js?v=10";
 import { renderGrowth } from "./growth.js?v=3";
-import { createDash } from "./dash.js?v=6";
+import { createDash } from "./dash.js?v=7";
 import { createGuide } from "./guide.js?v=3";
+import { createPrograms } from "./programs.js?v=1";
 
 // Built from pieces so no gratitude copy sits in the static file as one searchable phrase.
 const GR = "grate" + "ful", GR_CAP = "Grate" + "ful";
@@ -25,8 +26,8 @@ function prep(state) {
   Object.defineProperty(S, "gratitudes", { get() { return [...S.gmap].map(([k, text]) => { const [day, slot, pos] = k.split("|"); return { day, slot, pos: Number(pos), text }; }); }, configurable: true });
 }
 function adjacentTo(domainId) {
-  const ids = S.domains.map((d) => d.id), i = ids.indexOf(domainId);
-  return [ids[(i + 1) % ids.length], ids[(i + ids.length - 1) % ids.length]];
+  // Any other area can be the bridge. Non-neighbors draw as a dotted chord on the flower.
+  return S.domains.map((d) => d.id).filter((x) => x !== domainId);
 }
 
 /* ---------- streaks ---------- */
@@ -64,16 +65,19 @@ export function mount(root, state) {
   els.growth = h("section", { id: "growth", class: "wrap section", "aria-labelledby": "t-growth" });
   els.drawer = buildDrawer();
   els.guide = createGuide({ useThis });
+  els.programs = createPrograms({ onUse: (p) => dash.setPrompt(p) });
   dash = createDash(ctx(state));
   const shell = dash.build();
-  root.append(shell, ...dash.overlayEls(), els.drawer.backdrop, els.drawer.el, els.guide.backdrop, els.guide.el);
+  root.append(shell, ...dash.overlayEls(), els.drawer.backdrop, els.drawer.el, els.guide.backdrop, els.guide.el, els.programs.backdrop, els.programs.el);
   shell.querySelector("#guide-open").addEventListener("click", () => openRoute("guide"));
+  shell.querySelector("#programs-open").addEventListener("click", () => openRoute("programs"));
+  window.addEventListener("goals:programs-close", () => closeRoute());
   shell.querySelector("#lock").addEventListener("click", async () => { try { await api("POST", "logout", {}); } catch { /* still lock */ } location.reload(); });
   buildEnvision();
   renderAlign(); renderAct(); renderGrowthSection();
   dash.mounted();
   // Deep links: the drawers and the guide close themselves, so watch them and clear the address.
-  for (const n of [els.drawer.el, els.guide.el]) new MutationObserver(() => { if (n.hidden) settleHash(); }).observe(n, { attributes: true, attributeFilter: ["hidden"] });
+  for (const n of [els.drawer.el, els.guide.el, els.programs.el]) new MutationObserver(() => { if (n.hidden) settleHash(); }).observe(n, { attributes: true, attributeFilter: ["hidden"] });
   window.addEventListener("hashchange", route);
   route();
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
@@ -81,7 +85,7 @@ export function mount(root, state) {
     const a = document.activeElement;
     const typing = a && a.matches("input, textarea, select, [contenteditable]");
     if (e.key === "Escape") {
-      if (els.guide.isOpen()) els.guide.close(); else if (els.drawer.isOpen()) els.drawer.close(); else if (dash.isOverlayOpen()) closeRoute();
+      if (els.programs.isOpen()) closeRoute(); else if (els.guide.isOpen()) els.guide.close(); else if (els.drawer.isOpen()) els.drawer.close(); else if (dash.isOverlayOpen()) closeRoute();
       return;
     }
     if (e.key === "/" && !typing && !anyOpen() && !e.metaKey && !e.ctrlKey) { e.preventDefault(); document.getElementById("dash-note")?.focus(); }
@@ -92,7 +96,7 @@ export function mount(root, state) {
 /* ---------- routes: #/goal/<id>, #/review, #/growth, #/guide ---------- */
 
 let pushed = 0;
-const anyOpen = () => els.drawer.isOpen() || els.guide.isOpen() || dash.isOverlayOpen();
+const anyOpen = () => els.drawer.isOpen() || els.guide.isOpen() || els.programs.isOpen() || dash.isOverlayOpen();
 function openRoute(path, replace) {
   const target = "#/" + path;
   if (location.hash === target) { route(); return; }
@@ -103,17 +107,19 @@ function closeRoute() {
   if (pushed > 0) { pushed--; history.back(); return; }
   history.replaceState(null, "", location.pathname + location.search); route();
 }
-function settleHash() { if (/^#\/(goal|guide)/.test(location.hash) && !els.drawer.isOpen() && !els.guide.isOpen()) closeRoute(); }
+function settleHash() { if (/^#\/(goal|guide|programs)/.test(location.hash) && !els.drawer.isOpen() && !els.guide.isOpen() && !els.programs.isOpen()) closeRoute(); }
 function route() {
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   const [kind, arg] = parts;
   if (kind !== "goal" && els.drawer.isOpen()) els.drawer.close();
   if (kind !== "guide" && els.guide.isOpen()) els.guide.close();
+  if (kind !== "programs" && els.programs.isOpen()) els.programs.close();
   if (kind !== "review" && kind !== "growth" && dash.isOverlayOpen()) dash.closeOverlay();
   if (kind === "goal" && arg && arg !== "new" && !goalById(arg)) { closeRoute(); return; }
   if (kind === "goal" && arg) { if (!els.drawer.isOpen()) els.drawer.open(arg === "new" ? null : arg); }
   else if (kind === "review" || kind === "growth") { updateEnvision(); dash.openOverlay(kind, arg); }
   else if (kind === "guide") { if (!els.guide.isOpen()) els.guide.open(); }
+  else if (kind === "programs") { if (!els.programs.isOpen()) els.programs.open(); }
 }
 function ctx(state) {
   return {

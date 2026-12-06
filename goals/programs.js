@@ -1,0 +1,85 @@
+// The Programs drawer. All names, summaries and notes arrive from /api/programs, so no program, principle or founder text lives in this file.
+import { h } from "./util.js?v=2";
+import { api } from "./api.js";
+
+export function createPrograms({ onUse }) {
+  const backdrop = h("div", { class: "backdrop prog-backdrop", hidden: true });
+  const el = h("aside", { class: "prog", role: "dialog", "aria-modal": "true", "aria-labelledby": "prog-title", hidden: true, tabindex: "-1" });
+  const closeBtn = h("button", { type: "button", class: "dlink", id: "prog-close" }, "Close");
+  const body = h("div", { class: "prog-body" });
+  const foot = h("p", { class: "prog-foot", hidden: true });
+  el.append(h("div", { class: "prog-head" }, h("h2", { id: "prog-title" }, "Programs"), closeBtn), body, foot);
+  let data = null, lastFocus = null, loading = false;
+
+  function pathOf(item) {
+    const ol = h("ol", { class: "ppath", "aria-label": `${item.title}, steps in order` });
+    item.components.forEach((c, i) => ol.append(h("li", {}, h("span", { class: "pnode", "aria-hidden": "true" }, String(i + 1)), h("span", { class: "ptext" }, h("strong", {}, c.label), c.text ? h("span", {}, c.text) : null))));
+    return ol;
+  }
+  function card(item) {
+    const c = h("article", { class: "pcard" + (item.public === false ? " private" : ""), "aria-label": item.title },
+      h("div", { class: "pmeta" }, h("span", { class: "pkind" }, item.kind), item.public === false ? h("span", { class: "pkind own" }, "Owner only") : null),
+      h("h3", {}, item.title),
+      item.audience ? h("p", { class: "paud" }, item.audience) : null,
+      h("p", { class: "psum" }, item.summary || ""));
+    if (Array.isArray(item.components) && item.components.length) c.append(pathOf(item));
+    if (item.url) c.append(h("a", { class: "plink", href: item.url, target: "_blank", rel: "noopener noreferrer" }, "Public page", h("span", { class: "sr" }, " (opens in a new tab)")));
+    return c;
+  }
+  function feature(item) {
+    const list = item.principles || [];
+    const note = h("div", { class: "snote", role: "region", "aria-live": "polite", "aria-label": "Selected principle" }, h("p", { class: "muted" }, "Tap a circle to read a principle."));
+    const arc = h("div", { class: "sarc", role: "group", "aria-label": `${item.title}, ${list.length} principles` });
+    const orbs = list.map((p, i) => {
+      const t = list.length > 1 ? i / (list.length - 1) : 0;
+      const b = h("button", { type: "button", class: "orb", "aria-pressed": "false", "aria-label": `Principle ${p.n}, ${p.title}`, "data-n": p.n }, h("span", { "aria-hidden": "true" }, String(p.n)));
+      b.style.left = `${(4 + t * 92).toFixed(2)}%`;
+      b.style.top = `${(62 - 46 * Math.sin(Math.PI * t)).toFixed(2)}%`;
+      b.addEventListener("click", () => select(p, b));
+      return b;
+    });
+    arc.append(...orbs);
+    function select(p, b) {
+      orbs.forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+      const use = h("button", { type: "button", class: "dprimary", id: "use-today" }, "Use today");
+      use.addEventListener("click", () => { onUse({ n: p.n, title: p.title, use: p.use || "", note: p.note }); close(); });
+      note.replaceChildren(h("h4", {}, `Principle ${p.n}: ${p.title}`), h("p", {}, p.note), p.use ? h("p", { class: "suse" }, h("strong", {}, "Try this: "), p.use) : null, use);
+    }
+    return h("article", { class: "pcard feature", "aria-label": item.title },
+      h("div", { class: "pmeta" }, h("span", { class: "pkind" }, item.kind)),
+      h("h3", {}, item.title), h("p", { class: "paud" }, item.audience || ""), h("p", { class: "psum" }, item.summary || ""),
+      arc, note,
+      item.url ? h("a", { class: "plink", href: item.url, target: "_blank", rel: "noopener noreferrer" }, "Public page", h("span", { class: "sr" }, " (opens in a new tab)")) : null);
+  }
+  function render() {
+    const feat = data.items.find((x) => Array.isArray(x.principles) && x.principles.length);
+    const rest = data.items.filter((x) => x !== feat);
+    body.replaceChildren(
+      data.intro ? h("p", { class: "pintro" }, data.intro) : null,
+      feat ? feature(feat) : null,
+      h("div", { class: "pgrid" }, rest.map(card)));
+    foot.textContent = data.footer || ""; foot.hidden = !data.footer;
+  }
+  async function open() {
+    lastFocus = document.activeElement;
+    el.hidden = false; backdrop.hidden = false; document.body.classList.add("drawer-open");
+    if (!data && !loading) {
+      loading = true; body.replaceChildren(h("p", { class: "muted", role: "status" }, "Loading."));
+      try { data = await api("GET", "programs"); render(); }
+      catch { body.replaceChildren(h("p", { role: "status" }, "Couldn't load. Try again.")); }
+      loading = false;
+    }
+    (body.querySelector(".orb") || closeBtn).focus({ preventScroll: true });
+  }
+  function close() { el.hidden = true; backdrop.hidden = true; document.body.classList.remove("drawer-open"); lastFocus?.focus?.({ preventScroll: true }); }
+  closeBtn.addEventListener("click", () => window.dispatchEvent(new Event("goals:programs-close")));
+  backdrop.addEventListener("click", () => window.dispatchEvent(new Event("goals:programs-close")));
+  el.addEventListener("keydown", (e) => {
+    if (e.key !== "Tab") return;
+    const f = [...el.querySelectorAll("button, a[href]")].filter((x) => !x.disabled && x.offsetParent !== null);
+    if (!f.length) return;
+    if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+  });
+  return { el, backdrop, open, close, isOpen: () => !el.hidden };
+}

@@ -38,12 +38,23 @@ export function createFlower(container, opts) {
   const root = svg("svg", { viewBox: `${VB.x} ${VB.y} ${VB.w} ${VB.h}`, role: "group", "aria-label": labelText, class: "flower" + (dashboard ? " dash" : "") });
   const defs = patternDefs(prefix);
   root.append(defs);
+  // Glass: each domain circle is a sphere with a brighter rim. The hub is an orb with a soft highlight.
+  const glowGrad = [];
+  for (let i = 0; i < 6; i++) {
+    const g = svg("radialGradient", { id: `${prefix}gl-${i}`, cx: "50%", cy: "50%", r: "50%" });
+    const st = [["0%", 0.1], ["70%", 0.2], ["94%", 0.4], ["100%", 0.5]].map(([o, a]) => svg("stop", { offset: o, "stop-opacity": a }));
+    g.append(...st); defs.append(g); glowGrad.push(st);
+  }
+  const orb = svg("radialGradient", { id: `${prefix}orb`, cx: "34%", cy: "26%", r: "85%" });
+  orb.append(svg("stop", { offset: "0%", class: "ob0" }), svg("stop", { offset: "55%", class: "ob1" }), svg("stop", { offset: "100%", class: "ob2" }));
+  defs.append(orb);
   const world = svg("g", { class: "world" });
   const gLat = svg("g", { class: "lattice", "aria-hidden": "true" });
   const gFill = svg("g", { class: "fills" }), gLens = svg("g", { class: "lenses", "aria-hidden": "true" });
   const gBloom = svg("g", { class: "blooms", "aria-hidden": "true" }), gStruct = svg("g", { class: "struct", "aria-hidden": "true" });
+  const gFx = svg("g", { class: "fx", "aria-hidden": "true" });
   const gLink = svg("g", { class: "links", "aria-hidden": "true" }), gDots = svg("g", { class: "dots" }), gLab = svg("g", { class: "labels" }), gHub = svg("g", { class: "hub" });
-  world.append(gLat, gFill, gLens, gBloom, gStruct, gLink, gLab, gDots, gHub);
+  world.append(gLat, gFill, gLens, gBloom, gStruct, gFx, gLink, gLab, gDots, gHub);
   root.append(world);
   container.append(root);
   const card = document.createElement("div");
@@ -92,7 +103,7 @@ export function createFlower(container, opts) {
   for (let i = 0; i < 6; i++) {
     const a = geo.a0 + 60 * i, rr = 3.33 * R, x = Math.cos((a * Math.PI) / 180) * rr, y = Math.sin((a * Math.PI) / 180) * rr;
     const lg = svg("g", { class: "plabel", "data-slot": i });
-    const rect = svg("rect", { class: "lhit", x: x - 55, y: y - 24, width: 110, height: 48, fill: "transparent" });
+    const rect = svg("rect", { class: "lhit", x: x - 75, y: y - 24, width: 150, height: 48, fill: "transparent" });
     const text = svg("text", { x: f2(x), y: f2(y - 3), "text-anchor": "middle", class: "petal-label" });
     lg.append(rect, text);
     if (dashboard) {
@@ -111,13 +122,31 @@ export function createFlower(container, opts) {
   hubBtn.append(svg("circle", { cx: 0, cy: 0, r: RING + 6, fill: "transparent", class: "hubhit" }));
   hubBtn.append(svg("circle", { cx: 0, cy: 0, r: RING, class: "hub-track" }));
   const hubProg = svg("circle", { cx: 0, cy: 0, r: RING, class: "hub-prog", "stroke-dasharray": `0 ${f2(ringC)}`, transform: "rotate(-90)" });
-  hubBtn.append(hubProg, svg("circle", { cx: 0, cy: 0, r: HUB, class: "hub-disc" }));
-  const hubNum = svg("text", { x: 0, y: 1, "text-anchor": "middle", class: "hub-num" });
-  const hubName = svg("text", { x: 0, y: 15, "text-anchor": "middle", class: "hub-name" });
+  hubBtn.append(svg("circle", { cx: 0, cy: 0, r: HUB, class: "hub-disc", fill: `url(#${prefix}orb)` }), svg("ellipse", { cx: -HUB * 0.18, cy: -HUB * 0.52, rx: HUB * 0.52, ry: HUB * 0.26, class: "hub-glare" }), hubProg);
+  const hubNum = svg("text", { x: 0, y: 5, "text-anchor": "middle", class: "hub-num" });
+  const hubName = svg("text", { x: 0, y: 20, "text-anchor": "middle", class: "hub-name" });
   hubName.textContent = centerLabel; hubName.setAttribute("aria-hidden", "true");
   hubBtn.append(hubNum, hubName);
   gHub.append(hubBtn);
   if (dashboard) { hubBtn.addEventListener("click", () => onHub()); hubBtn.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onHub(); } }); }
+
+  // ---- abundance motion: a ring that leaves the hub every 9 seconds and a sparse field of motes drifting outward.
+  // Transform and opacity only. Paused when the tab is hidden. Not built at all for reduced motion. ----
+  if (dashboard && !reduce()) {
+    const edge = geo.outer.r;
+    const halo = svg("circle", { cx: 0, cy: 0, r: HUB + 4, class: "halo", "vector-effect": "non-scaling-stroke" });
+    halo.style.setProperty("--grow", String(f2((edge * 0.98) / (HUB + 4))));
+    gFx.append(halo);
+    const GA = Math.PI * (3 - Math.sqrt(5));
+    for (let k = 0; k < 16; k++) {
+      const a = k * GA, r0 = R * (0.9 + (k % 5) * 0.22), r1 = edge * (0.92 + (k % 3) * 0.05);
+      const m = svg("circle", { cx: f2(Math.cos(a) * r0), cy: f2(Math.sin(a) * r0), r: 0.9 + (k % 3) * 0.5, class: "mote" });
+      m.style.setProperty("--dx", `${f2(Math.cos(a) * (r1 - r0))}px`); m.style.setProperty("--dy", `${f2(Math.sin(a) * (r1 - r0))}px`);
+      m.style.setProperty("--d", `${26 + (k * 7) % 17}s`); m.style.setProperty("--dl", `${-((k * 11) % 40)}s`);
+      gFx.append(m);
+    }
+    document.addEventListener("visibilitychange", () => root.classList.toggle("fx-paused", document.hidden));
+  }
 
   // ---- state ----
   let model = { goals: [], todayIso: "", focusDomain: null, showAll: true, yearLimit: 2050, checkin: 0 };
@@ -156,6 +185,8 @@ export function createFlower(container, opts) {
       const e = fillEls[i], empty = !d;
       const c = colorOf(d);
       for (const el of [e.grp, bloomNear[i], bloomFar[i]]) el.style.setProperty("--c", c);
+      e.grp.style.setProperty("--gl", `url(#${prefix}gl-${i})`);
+      glowGrad[i].forEach((st) => st.style.setProperty("stop-color", c));
       e.grp.classList.toggle("empty", empty);
       const pat = d && d.pattern ? d.pattern : PATTERNS[i];
       for (const el of [e.ap, e.bp]) el.setAttribute("fill", `url(#${prefix}h-${PATTERNS.includes(pat) ? pat : PATTERNS[i]})`);
@@ -233,23 +264,34 @@ export function createFlower(container, opts) {
     if (g.tier === 0) return true;
     return !!model.todayIso && g.due <= addIso(model.todayIso, 90);
   }
-  const zoomTarget = () => {
+  // Fit the focused area, with its goals and padding, inside the visible frame. Marks are never cropped.
+  const zoomTarget = (pts = []) => {
     const foc = model.focusDomain; if (!foc) return { z: 1, x: 0, y: 0 };
     const i = slots().findIndex((d) => d && d.id === foc); if (i < 0) return { z: 1, x: 0, y: 0 };
-    const a = ((geo.a0 + 60 * i) * Math.PI) / 180, w = container.clientWidth || 600;
-    const z = w < 520 ? 1.9 : 1.45;
-    return { z, x: Math.cos(a) * 1.55 * R, y: Math.sin(a) * 1.55 * R };
+    const w = container.clientWidth || 600, h = container.clientHeight || 600, s0 = scalePx();
+    const visW = w / s0, visH = h / s0;
+    const cs = [geo.circles[1 + i], geo.circles[7 + i]];
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const c of cs) { x0 = Math.min(x0, c.x - c.r); x1 = Math.max(x1, c.x + c.r); y0 = Math.min(y0, c.y - c.r); y1 = Math.max(y1, c.y + c.r); }
+    for (const p of pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    let z = 1.4;
+    for (let k = 0; k < 3; k++) { const pad = 34 / (s0 * z); z = Math.max(1, Math.min(2.6, Math.min(visW / (x1 - x0 + 2 * pad), visH / (y1 - y0 + 2 * pad)))); }
+    // visible center in world units is (0, 7) because the view box is centered there
+    return { z, x: cx - 0 / z, y: cy - 7 / z };
   };
 
   function drawDots() {
     const prevFocus = document.activeElement && root.contains(document.activeElement) ? document.activeElement.dataset.id : null;
     gDots.replaceChildren(); gLink.replaceChildren();
-    const zt = zoomTarget(); zoom = zt.z;
-    const sc = scalePx() * zoom, u = (px) => px / sc;
     const order = slots().map((d) => (d ? d.id : null));
     shownGoals = model.goals.filter(isShown);
     const idsInOrder = order.map((x, i) => x || `__empty${i}`);
-    pos = layoutGoals(shownGoals, geo, idsInOrder, { pxPerUnit: sc, minPx: 22 });
+    let zt = zoomTarget();
+    pos = layoutGoals(shownGoals, geo, idsInOrder, { pxPerUnit: scalePx() * zt.z, minPx: 22 });
+    if (model.focusDomain) { zt = zoomTarget(Object.values(pos)); pos = layoutGoals(shownGoals, geo, idsInOrder, { pxPerUnit: scalePx() * zt.z, minPx: 22 }); zt = zoomTarget(Object.values(pos)); }
+    zoom = zt.z;
+    const sc = scalePx() * zoom, u = (px) => px / sc;
     for (const g of shownGoals) {
       const p = pos[g.id]; if (!p) continue;
       const late = Number(g.due.slice(0, 4)) > model.yearLimit;
