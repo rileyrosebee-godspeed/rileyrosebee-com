@@ -302,3 +302,7 @@ input[type=text], input[type=date], input[type=password], select, textarea { bac
 :root[data-theme="light"] .prog { background: linear-gradient(145deg, rgba(255,255,255,0.7), rgba(255,255,255,0.35)); }
 @media (max-width: 1023px) { div.dash { grid-template-rows: 56px minmax(0, 56dvh) auto minmax(0, 1fr); } .vh { font-size: 1.625rem; } }
 .prog-foot { color: var(--fg); background: var(--glass-2); }
+/* Round three: label plates only where needed, a softer drawer footer */
+.flower .lhit { fill-opacity: 0; }
+.prog-foot { background: transparent; }
+:root[data-theme="dark"] .flower .lhit { fill-opacity: 0.2; }
