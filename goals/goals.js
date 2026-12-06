@@ -1,7 +1,7 @@
 // Boot: show the lock screen or, with a valid session, load the app. No goal data lives in this file.
 import { api, ApiError } from "./api.js";
 
-try { document.documentElement.dataset.theme = localStorage.getItem("goals_theme") || "dark"; } catch { document.documentElement.dataset.theme = "dark"; }
+try { const q = new URLSearchParams(location.search).get("theme"); if (q === "light" || q === "dark") localStorage.setItem("goals_theme", q); document.documentElement.dataset.theme = localStorage.getItem("goals_theme") || "dark"; } catch { document.documentElement.dataset.theme = "dark"; }
 const login = document.getElementById("login");
 const form = document.getElementById("login-form");
 const msg = document.getElementById("login-msg");

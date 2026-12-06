@@ -383,7 +383,7 @@ html.dashmode body { font-size: 1rem; line-height: 1.45; }
 .mcell dt { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
 .mcell dd { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; margin: 0; }
 .mcell.ahead dd { color: var(--ahead); }
-.msub { font-size: 0.6875rem; color: var(--muted); line-height: 1.25; }
+.mcell dd .msub { display: block; font-size: 0.6875rem; font-weight: 400; color: var(--muted); line-height: 1.25; }
 .dbars { display: grid; gap: 3px; margin-top: 8px; }
 .dbars li { display: grid; grid-template-columns: 82px 1fr 64px; align-items: center; gap: 8px; font-size: 0.75rem; }
 .dbars li.dim { opacity: 0.4; }
@@ -564,3 +564,4 @@ html.dashmode body { font-size: 1rem; line-height: 1.45; }
   .dquilt { display: none; }
   .tt { font-size: 1.0625rem; }
 }
+.flower.zoomed .plabel { display: none; }

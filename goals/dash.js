@@ -62,7 +62,12 @@ export function createDash(ctx) {
   const isoWeek = (iso) => { const [y, m, d] = iso.split("-").map(Number); const t = new Date(Date.UTC(y, m - 1, d)); const dn = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - dn + 3); const f = new Date(Date.UTC(t.getUTCFullYear(), 0, 4)); return 1 + Math.round(((t - f) / 86400000 - 3 + ((f.getUTCDay() + 6) % 7)) / 7); };
   const focusGoalId = () => lsGet(`goals_focus_${S().today}`);
   // Check-in steps for today: 1 focus picked (this device), 2 practices at the 80 percent line, 3 a gratitude or win logged.
-  function steps() { return [!!focusGoalId(), dayQualifies(S().today), noteCount(S().today) > 0]; }
+  // The practice step counts as done at three practices (or all of them if there are fewer). That is a check-in. The streak uses the stricter 80 percent rule.
+  const CHECKIN_MIN = 3;
+  function steps() {
+    const list = practiceList().filter((p) => !AUTO[p.id]), n = list.filter((p) => checked(p.id, S().today)).length;
+    return [!!focusGoalId(), list.length > 0 && n >= Math.min(CHECKIN_MIN, list.length), noteCount(S().today) > 0];
+  }
   const goalsInView = () => S().goals.filter((g) => !view.focusDomain || g.domain === view.focusDomain || g.bridge === view.focusDomain);
 
   // The one goal to move next: this week's live focus goals first, else the nearest core goal. Skips done and parked.
@@ -272,7 +277,7 @@ export function createDash(ctx) {
     const m = momentum(), pace = paceStat(S(), view.focusDomain), str = streak(), reps = repsThisWeek();
     const mTxt = m.kind === "new" ? "new" : m.kind === "none" ? "none yet" : `${m.pct > 0 ? "+" : ""}${m.pct}%`;
     const pTxt = pace ? `${pace.pct >= 0 ? "ahead" : "behind"} ${Math.abs(pace.pct)}%` : "not enough days";
-    const cell = (label, val, sub, cls = "") => h("div", { class: "mcell" + (cls ? " " + cls : "") }, h("dt", {}, label), h("dd", {}, val), sub ? h("span", { class: "msub" }, sub) : null);
+    const cell = (label, val, sub, cls = "") => h("div", { class: "mcell" + (cls ? " " + cls : "") }, h("dt", {}, label), h("dd", {}, val, sub ? h("span", { class: "msub" }, sub) : null));
     const dp = flower ? flower.domainProgress() : {};
     const bl = flower ? flower.overall() : null;
     el.score.replaceChildren(h("h3", { class: "ct", id: "sc-t" }, "Scoreboard"),
