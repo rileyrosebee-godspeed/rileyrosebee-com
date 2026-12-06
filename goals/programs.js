@@ -33,8 +33,9 @@ export function createPrograms({ onUse }) {
     const orbs = list.map((p, i) => {
       const t = list.length > 1 ? i / (list.length - 1) : 0;
       const b = h("button", { type: "button", class: "orb", "aria-pressed": "false", "aria-label": `Principle ${p.n}, ${p.title}`, "data-n": p.n }, h("span", { "aria-hidden": "true" }, String(p.n)));
-      b.style.left = `${(4 + t * 92).toFixed(2)}%`;
-      b.style.top = `${(62 - 46 * Math.sin(Math.PI * t)).toFixed(2)}%`;
+      const narrow = window.innerWidth < 560;   // nine 44px orbs cannot sit side by side on a phone, so they zigzag along the arc
+      b.style.left = `${(5 + t * 90).toFixed(2)}%`;
+      b.style.top = narrow ? `${(i % 2 ? 78 : 30) - 14 * Math.sin(Math.PI * t)}%` : `${(62 - 46 * Math.sin(Math.PI * t)).toFixed(2)}%`;
       b.addEventListener("click", () => select(p, b));
       return b;
     });

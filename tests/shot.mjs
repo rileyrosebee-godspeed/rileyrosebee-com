@@ -11,7 +11,7 @@ for (const [w, h, theme] of list) {
   p.on("console", (m) => { if (m.type() === "error") errs.push(m.text()); }); p.on("pageerror", (e) => errs.push(String(e)));
   await p.addInitScript((t) => { try { localStorage.setItem("goals_theme", t); localStorage.setItem("goals_legend_seen", "1"); sessionStorage.setItem("welcome_seen", "1"); } catch {} }, theme);
   await p.goto(base + "/goals/"); await p.fill("#pw", process.env.DEMO_PASSWORD); await p.click("button[type=submit]");
-  await p.waitForSelector(".dash", { timeout: 8000 }); await p.waitForTimeout(3600);
+  await p.waitForSelector(".dash", { timeout: 8000 }); await p.mouse.move(2, 2); await p.waitForTimeout(3600);
   const dims = await p.evaluate(() => ({ sh: document.documentElement.scrollHeight, ih: innerHeight, sw: document.documentElement.scrollWidth, iw: innerWidth }));
   await p.screenshot({ path: `${out}/dash-${w}x${h}-${theme}.png` });
   const ov = await p.evaluate(() => [...document.querySelectorAll('.dleft,.dright,.sbody')].filter((e) => e.offsetParent).map((e) => [e.className, e.scrollHeight, e.clientHeight]));

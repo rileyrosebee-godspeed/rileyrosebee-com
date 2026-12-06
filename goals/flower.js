@@ -42,7 +42,7 @@ export function createFlower(container, opts) {
   const glowGrad = [];
   for (let i = 0; i < 6; i++) {
     const g = svg("radialGradient", { id: `${prefix}gl-${i}`, cx: "50%", cy: "50%", r: "50%" });
-    const st = [["0%", 0.1], ["70%", 0.2], ["94%", 0.4], ["100%", 0.5]].map(([o, a]) => svg("stop", { offset: o, "stop-opacity": a }));
+    const st = [["0%", 0.07], ["70%", 0.15], ["94%", 0.34], ["100%", 0.46]].map(([o, a]) => svg("stop", { offset: o, "stop-opacity": a }));
     g.append(...st); defs.append(g); glowGrad.push(st);
   }
   const orb = svg("radialGradient", { id: `${prefix}orb`, cx: "34%", cy: "26%", r: "85%" });
@@ -103,7 +103,7 @@ export function createFlower(container, opts) {
   for (let i = 0; i < 6; i++) {
     const a = geo.a0 + 60 * i, rr = 3.33 * R, x = Math.cos((a * Math.PI) / 180) * rr, y = Math.sin((a * Math.PI) / 180) * rr;
     const lg = svg("g", { class: "plabel", "data-slot": i });
-    const rect = svg("rect", { class: "lhit", x: x - 75, y: y - 24, width: 150, height: 48, fill: "transparent" });
+    const rect = svg("rect", { class: "lhit", x: x - 85, y: y - 26, width: 170, height: 52 });
     const text = svg("text", { x: f2(x), y: f2(y - 3), "text-anchor": "middle", class: "petal-label" });
     lg.append(rect, text);
     if (dashboard) {

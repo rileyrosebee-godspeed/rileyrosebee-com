@@ -406,7 +406,7 @@ export function createDash(ctx) {
     const mine = d ? S().goals.filter((g) => g.domain === d.id).length : 1;
     el.emptyNote.hidden = !(d && !mine);
     if (d && !mine) el.emptyNote.textContent = `${d.label}: Nothing here yet. Add the first goal.`;
-    if (d) { el.filterChip.textContent = `${d.label}  ×`; el.filterChip.setAttribute("aria-label", `Clear focus on ${d.label}`); }
+    if (d) { const pc = flower.domainProgress()[d.id]; el.filterChip.textContent = `${d.label}${pc == null ? "" : " " + pc + "%"}  ×`; el.filterChip.setAttribute("aria-label", `Clear focus on ${d.label}`); }
     draw();
   }
   function toggleAbout(on) {
@@ -448,7 +448,7 @@ export function createDash(ctx) {
   function fillChip() {
     const s = S(), m = momentum(), days = daysThisWeek();
     const word = m.kind === "up" ? "momentum up" : m.kind === "down" ? "momentum down" : m.kind === "flat" ? "momentum steady" : m.kind === "new" ? "momentum new" : "no momentum yet";
-    el.chip.textContent = `Week ${isoWeek(s.today)}: ${days} of 7 days, ${word}`;
+    el.chip.textContent = `Week ${isoWeek(s.today)}`; el.chip.setAttribute("aria-label", `Week ${isoWeek(s.today)}: ${days} of 7 days, ${word}`);
   }
   // The three second answer: am I ahead this week, and what is the next move.
   function fillVerdict() {
