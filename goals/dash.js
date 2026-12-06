@@ -292,7 +292,7 @@ export function createDash(ctx) {
       h("p", { class: "nmeta" }, `${d ? d.label : ""}. ${due}. ${g.progress}% done.`),
       h("div", { class: "nrow2" }, log, msg));
     // The same move as a compact strip for small screens, so it never hides behind a tab.
-    const sLog = h("button", { type: "button", class: "dprimary", "aria-label": `Log a move on ${g.name}` }, "Log it");
+    const sLog = h("button", { type: "button", class: "dprimary", "aria-label": `Log it, a move on ${g.name}` }, "Log it");
     sLog.addEventListener("click", async () => { sLog.disabled = true; const ok = await ctx.logMove(g); sMsg.textContent = ok ? "Logged." : "Couldn't save."; sLog.disabled = false; setTimeout(() => { if (sMsg.textContent === "Logged.") sMsg.textContent = ""; }, 1800); });
     const sMsg = h("span", { class: "dr-msg sr", role: "status" });
     const sName = h("button", { type: "button", class: "nname sname", onclick: () => ctx.openRoute(`goal/${g.id}`) }, g.name);
