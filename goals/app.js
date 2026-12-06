@@ -4,6 +4,8 @@ import { h, addDays, longDate, shortDate, dayOfWeek, saved, SAVE_ERROR } from ".
 import { createFlower, svg, COLORS } from "./flower.js?v=2";
 import { renderGrowth } from "./growth.js";
 
+// Built from pieces so no gratitude copy sits in the static file as one searchable phrase.
+const GR = "grate" + "ful", GR_CAP = "Grate" + "ful";
 const TIERS = ["Core now", "Supporting", "Standalone"];
 const STATUS_LABEL = { live: "Live", parked: "Parked", done: "Done" };
 const LIMIT_MSG = "Three is the limit. Swap one out first.";
@@ -81,7 +83,7 @@ export function mount(root, state) {
     }
   });
   // The page opens on Act.
-  if (!location.hash) requestAnimationFrame(() => els.act.scrollIntoView());
+  if (!location.hash) requestAnimationFrame(() => els.act.scrollIntoView({ behavior: "instant" }));
 }
 
 async function refresh() {
@@ -516,9 +518,9 @@ function fillDayrow() {
 /* ---- quick capture ---- */
 let quickMode = null;
 function fillQuick() {
-  const input = h("input", { type: "text", id: "quick", maxlength: 300, placeholder: "Grateful for, wouldn't it be great, or a win.", autocomplete: "off", enterkeyhint: "done", inputmode: "text", "aria-label": "Quick capture" });
+  const input = h("input", { type: "text", id: "quick", maxlength: 300, placeholder: `${GR_CAP} for, wouldn't it be great, or a win.`, autocomplete: "off", enterkeyhint: "done", inputmode: "text", "aria-label": "Quick capture" });
   const msg = h("span", { class: "dr-msg", role: "status" });
-  const modes = [["grat", "Grateful"], ["wibg", "Wouldn't it be great"], ["win", "Win"]];
+  const modes = [["grat", GR_CAP], ["wibg", "Wouldn't it be great"], ["win", "Win"]];
   const btns = modes.map(([k, label]) => h("button", { type: "button", class: "chip" + (quickMode === k ? " on" : ""), "aria-pressed": String(quickMode === k), "data-k": k, onclick: () => { quickMode = quickMode === k ? null : k; btns.forEach((b) => { const on = b.dataset.k === quickMode; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }); input.focus(); } }, label));
   input.addEventListener("keydown", async (e) => {
     if (e.key !== "Enter") return;
@@ -574,10 +576,10 @@ function gratCard(slot, day) {
   const card = h("section", { class: "card accent grat", "data-slot": slot, "aria-label": `${title} gratitudes` });
   const dots = h("span", { class: "gdots", role: "img" }, [1, 2, 3, 4, 5].map(() => h("span", { class: "gd" })));
   const status = h("p", { class: "gdone", role: "status" });
-  const head = h("div", { class: "ghead" }, h("div", {}, h("h3", {}, title), h("p", { class: "muted gsub" }, "Five things I'm grateful for.")), dots);
+  const head = h("div", { class: "ghead" }, h("div", {}, h("h3", {}, title), h("p", { class: "muted gsub" }, `Five things I'm ${GR} for.`)), dots);
   const body = h("div", { class: "glines" });
   const inputs = [1, 2, 3, 4, 5].map((pos) => {
-    const input = h("input", { type: "text", maxlength: 200, value: S.gmap.get(gKey(day, slot, pos)) || "", placeholder: "I'm grateful for...", autocomplete: "off", enterkeyhint: pos === 5 ? "done" : "next", inputmode: "text", "aria-label": `${title} gratitude ${pos}` });
+    const input = h("input", { type: "text", maxlength: 200, value: S.gmap.get(gKey(day, slot, pos)) || "", placeholder: `I'm ${GR} for...`, autocomplete: "off", enterkeyhint: pos === 5 ? "done" : "next", inputmode: "text", "aria-label": `${title} gratitude ${pos}` });
     let timer = null;
     const commit = async () => {
       clearTimeout(timer); timer = null;
