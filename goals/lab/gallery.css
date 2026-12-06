@@ -1,0 +1,10 @@
+.gal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px; margin-top: 18px; }
+.gal-card { display: grid; grid-template-rows: auto 1fr; border: 2px solid var(--ink); border-radius: 14px; overflow: hidden; background: #fff; text-decoration: none; color: var(--ink); }
+.gal-card:hover, .gal-card:focus-visible { box-shadow: 0 8px 28px rgba(29,31,58,.18); }
+.gal-card img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: #efe9de; }
+.gal-card .gal-t { padding: 12px 16px 16px; }
+.gal-card h2 { font-size: 1.25rem; margin: 0 0 4px; }
+.gal-card p { margin: 0; font-size: .9375rem; color: #3a3d5c; }
+.gal-card .gal-q { margin-top: 8px; font-size: .8125rem; color: var(--muted); }
+.gal-intro { max-width: 62ch; color: #3a3d5c; }
+.gal-foot { margin-top: 28px; font-size: .9375rem; color: var(--muted); }

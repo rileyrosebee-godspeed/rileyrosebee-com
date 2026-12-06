@@ -2,6 +2,7 @@
 // a starved-area cue, tap to detail, and a legend. Uses the real flower module unchanged.
 import { createFlower, CX, CY, svg } from "../../flower.js?v=3";
 import { loadModel } from "../lib/model.js";
+import { makePoster, download } from "./poster.js";
 import { h, frame, scrubber, chips, detailSheet, textList, domainKey, legendRow, announce } from "../lib/ui.js";
 
 const model = await loadModel();
@@ -71,4 +72,7 @@ legend.append(domainKey(model), legendRow([
   "Purple ring in the heart: overall progress.",
   "Color inside a petal: that area's average. The number is exact.",
 ]), h("p", { class: "lab-note" }, "\"Needs water\" marks the area with the lowest practice rhythm over the last two weeks. It is a nudge, not a grade."));
+const posterBtn = h("button", { type: "button", class: "btn small" }, "Save year in bloom poster");
+posterBtn.addEventListener("click", async () => { posterBtn.disabled = true; try { download(await makePoster(model, model.goalsAt(idx)), "year-in-bloom.png"); } finally { posterBtn.disabled = false; } });
+controls.append(posterBtn);
 draw(true);
