@@ -121,7 +121,7 @@ export function createFlower(container, opts) {
 
   // ---- state ----
   let model = { goals: [], todayIso: "", focusDomain: null, showAll: true, yearLimit: 2050, checkin: 0 };
-  let prog = {}, far = {}, lensP = [], overall = null, centerLevel = 0, pos = {}, prevStatus = {}, zoom = 1, shownGoals = [];
+  let compact = false, prog = {}, far = {}, lensP = [], overall = null, centerLevel = 0, pos = {}, prevStatus = {}, zoom = 1, shownGoals = [];
   let introAnims = [];
 
   function scalePx() { const w = container.clientWidth || VB.w, h = container.clientHeight || VB.h; return Math.min(w / VB.w, h / VB.h); }
@@ -183,7 +183,7 @@ export function createFlower(container, opts) {
       lab.text.replaceChildren();
       if (d) {
         const n = svg("tspan", { x: f2(lab.x), dy: 0 }); n.textContent = d.label;
-        const pc = svg("tspan", { x: f2(lab.x), dy: 17, class: "pct" }); pc.textContent = p == null ? " not started" : ` ${p}%`;
+        const pc = svg("tspan", { x: f2(lab.x), dy: compact ? 24 : 17, class: "pct" }); pc.textContent = p == null ? " not started" : ` ${p}%`;
         lab.text.append(n, pc);
         lab.lg.setAttribute("aria-label", p == null ? `${d.label} not started` : `${d.label} ${p}%`);
         lab.lg.setAttribute("aria-description", "Focus this area");
@@ -287,7 +287,7 @@ export function createFlower(container, opts) {
     if (prevFocus) gDots.querySelector(`[data-id="${CSS.escape(prevFocus)}"]`)?.focus({ preventScroll: true });
   }
 
-  if (typeof ResizeObserver !== "undefined" && dashboard) { let t = null; new ResizeObserver(() => { root.classList.toggle("compact", (container.clientWidth || 999) < 520); clearTimeout(t); t = setTimeout(() => { if (model.goals.length) drawDots(); }, 60); }).observe(container); }
+  if (typeof ResizeObserver !== "undefined" && dashboard) { let t = null; new ResizeObserver(() => { { const c = (container.clientWidth || 999) < 520; if (c !== compact) { compact = c; root.classList.toggle("compact", c); paintLight(); } } clearTimeout(t); t = setTimeout(() => { if (model.goals.length) drawDots(); }, 60); }).observe(container); }
 
   const api = {
     root, geo,

@@ -547,8 +547,8 @@ html.dashmode body { font-size: 1rem; line-height: 1.45; }
   .flower .hubbtn.pulse, .flower .bn.flash { animation: none !important; }
 }
 
-.flower.compact .petal-label { font-size: 27px; }
-.flower.compact .petal-label .pct { font-size: 23px; }
+.flower.compact .petal-label { font-size: 23px; }
+.flower.compact .petal-label .pct { font-size: 20px; }
 .flower.compact .hub-num { font-size: 19px; }
 @media (min-width: 1024px) and (max-height: 799px) {
   .dleft, .dright { padding: 8px 10px; gap: 6px; }
