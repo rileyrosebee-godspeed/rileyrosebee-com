@@ -1,0 +1,27 @@
+/* Growing Tree. Calm sky, a quiet sun and bird. All ambient motion is off under reduced motion (lab.css also forces it). */
+.tree-svg { max-height: 82vh; }
+.tree-svg text { font-family: inherit; }
+.tree-svg .dom-label { font-size: 15px; font-weight: 700; }
+.tree-svg .rings-note { font-size: 12px; fill: #5a4630; }
+.tree-svg .overall { font-size: 15px; font-weight: 700; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.tree-svg .overall-sub { font-size: 10px; fill: #595959; letter-spacing: .06em; }
+.tree-svg .tip text { font-size: 13px; fill: var(--ink); }
+.tree-svg .tip rect { fill: #fff; stroke: var(--ink); stroke-width: 1.5; }
+.tree-svg .tip { pointer-events: none; }
+.tree-svg .dom, .tree-svg .dom-label { transition: opacity .3s; }
+.tree-svg .mark .ring-focus { fill: none; stroke: none; }
+.tree-svg .mark:hover .art { filter: drop-shadow(0 2px 3px rgba(29,31,58,.35)); }
+.tree-svg.small .dom-label { font-size: 21px; }
+.tree-svg.small .rings-note { font-size: 17px; }
+.tree-svg.small .overall { font-size: 21px; }
+.tree-svg.small .overall-sub { font-size: 13px; }
+.tree-svg.small .tip text { font-size: 18px; }
+.bird { transform-box: fill-box; }
+@media (prefers-reduced-motion: no-preference) {
+  .sun-halo { animation: sunbreath 7s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  .bird { animation: glide 38s ease-in-out infinite alternate; }
+  .bird .wing { animation: flap 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center bottom; }
+  @keyframes sunbreath { 0%, 100% { opacity: .55; transform: scale(1); } 50% { opacity: .85; transform: scale(1.08); } }
+  @keyframes glide { from { transform: translate(-60px, 10px); } to { transform: translate(90px, -14px); } }
+  @keyframes flap { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.55); } }
+}

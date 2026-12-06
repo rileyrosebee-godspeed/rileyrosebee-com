@@ -1,0 +1,27 @@
+/* Constellation: a contained twilight sky. Text on it uses #f3efe6 or #d9d6f0 on indigo (above 7:1). */
+.sky { position: relative; height: min(78vh, 760px); min-height: 420px; border-radius: 22px; overflow: hidden; background: radial-gradient(ellipse at 50% 40%, #2b2d6b 0%, #1b1c4a 55%, #121338 100%); box-shadow: 0 10px 30px rgba(29,31,58,.22); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.sky.grabbing { cursor: grabbing; }
+.sky svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.sky .hint { position: absolute; left: 14px; top: 12px; max-width: 250px; margin: 0; font-size: .875rem; color: #d9d6f0; pointer-events: none; line-height: 1.35; }
+.sky .zoomer { position: absolute; right: 12px; bottom: 12px; display: flex; flex-direction: column; gap: 8px; }
+.sky .zoomer button { width: 48px; height: 48px; border-radius: 14px; border: 2px solid #d9d6f0; background: rgba(18,19,56,.85); color: #f3efe6; font: inherit; font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.sky .zoomer button:hover { background: #f3efe6; color: #1b1c4a; }
+.sky .zoomer button.wide { font-size: .8rem; }
+.sky :focus-visible { outline: 3px solid #fff3c4; outline-offset: 2px; }
+.sky .mark { cursor: pointer; outline: none; }
+.sky .mark:focus-visible .focus-ring { stroke: #fff3c4; stroke-width: 2.5; stroke-opacity: 1; }
+.sky .mark:hover .glow { opacity: .55; }
+.sky .cname { cursor: pointer; }
+.sky .cname:focus-visible text { text-decoration: underline; }
+.sky .dim { opacity: .14; }
+.sky .gname { font-family: inherit; fill: #f3efe6; paint-order: stroke; stroke: #14153c; stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; }
+.sky .cname text { fill: #f3efe6; font-weight: 700; paint-order: stroke; stroke: #14153c; stroke-width: 4px; stroke-linejoin: round; }
+.sky .csub { fill: #d9d6f0 !important; font-weight: 400 !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .sky .tw { animation: twinkle 7s ease-in-out infinite; }
+  @keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .72; } }
+}
+@media (max-width: 700px) {
+  .sky { height: 74vh; min-height: 460px; border-radius: 18px; }
+  .sky .hint { right: auto; top: 10px; max-width: 70%; font-size: .8125rem; }
+}

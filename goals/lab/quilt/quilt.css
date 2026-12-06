@@ -1,0 +1,29 @@
+/* Quarter Quilt */
+.lab-stage.quilt { max-width: 900px; margin: 0 auto; }
+.quilt svg { overflow: visible; user-select: none; }
+.quilt .yr { cursor: pointer; outline: none; }
+.quilt .yr text { font-size: 13px; font-weight: 700; fill: var(--ink); }
+.quilt .yr.now text { fill: var(--accent-dark); }
+.quilt .yr:focus-visible rect.hit, .quilt .yr:hover rect.hit { stroke: var(--accent-dark); stroke-width: 2; fill: rgba(142,78,198,.08); }
+.quilt .qh { font-size: 11px; fill: var(--muted); text-anchor: middle; }
+.quilt .rail-n { font-size: 11px; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.quilt .cell-hit { fill: transparent; cursor: pointer; }
+.quilt .bead { cursor: pointer; outline: none; }
+.quilt .bead:focus-visible .ring-focus { stroke: var(--accent-dark); stroke-width: 2.5; }
+.quilt .q-pulse { fill: none; stroke: var(--accent); stroke-width: 2.5; pointer-events: none; }
+.quilt .dim { opacity: .14; }
+.quilt-pop { position: absolute; z-index: 20; width: 230px; max-width: calc(100% - 8px); background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 8px 10px 10px; box-shadow: 0 8px 28px rgba(29,31,58,.22); }
+.quilt-pop h3 { font-size: .9375rem; margin: 0 0 4px; }
+.quilt-pop ul { list-style: none; margin: 0; padding: 0; }
+.quilt-pop .btn.pop-item { display: flex; width: 100%; min-height: 44px; text-align: left; align-items: center; gap: 8px; border-width: 0; border-top: 1px solid var(--line); border-radius: 0; font-size: .9375rem; }
+.quilt-pop .pop-x { float: right; }
+.quilt-year-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 6px; }
+.quilt-year-bar h2 { font-family: var(--hand); font-weight: 400; font-size: 1.75rem; margin: 0; }
+.quilt .mlabel { font-size: 11px; fill: var(--muted); text-anchor: middle; }
+.quilt .dlabel { font-size: 12px; font-weight: 700; }
+.quilt-yearlist { max-width: 900px; margin: 10px auto 0; }
+.quilt-yearlist li { padding: 3px 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .quilt .q-pulse { animation: qpulse 2.4s ease-in-out infinite; }
+  @keyframes qpulse { 0%, 100% { opacity: 1; stroke-width: 2; } 50% { opacity: .35; stroke-width: 4.5; } }
+}

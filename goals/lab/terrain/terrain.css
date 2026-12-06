@@ -1,0 +1,17 @@
+.lab-stage.terrain { border-radius: 16px; overflow: hidden; background: #eef1f6; border: 1px solid var(--line); }
+.terrain svg { touch-action: manipulation; }
+.terrain .mark { outline: none; }
+.terrain .mark .ring-focus { fill: none; stroke: transparent; stroke-width: 2.5; }
+.terrain .mark:hover .ring-focus { stroke: rgba(29,31,58,.35); }
+.terrain .mark:focus-visible .ring-focus { stroke: var(--accent-dark); stroke-width: 3; stroke-dasharray: none; }
+.terrain .plabel { font-family: inherit; font-weight: 700; paint-order: stroke; stroke: rgba(251,248,243,.92); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; }
+.terrain .ruler text { fill: #4a4f6e; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: rgba(251,248,243,.8); stroke-width: 3px; }
+.terrain .ruler .rule { stroke: #1d1f3a; stroke-opacity: .16; stroke-dasharray: 2 6; }
+.terrain .head-label { font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: rgba(251,248,243,.9); stroke-width: 3px; }
+.terrain .dim { opacity: .14; pointer-events: none; }
+.terrain .peak { transition: opacity .3s; }
+.terrain .glider { pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .terrain .head-ring { animation: tpulse 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes tpulse { 0%, 100% { opacity: .9; transform: scale(1); } 50% { opacity: .2; transform: scale(1.5); } }
+}

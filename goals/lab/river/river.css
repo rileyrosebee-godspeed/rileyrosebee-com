@@ -1,0 +1,36 @@
+.river-stage { position: relative; }
+.river-scroll { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; border-radius: 14px; background: #fffdf9; border: 1px solid var(--line); outline: none; }
+.river-scroll svg.river { width: 100%; min-width: 1000px; height: auto; }
+.river-labels { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.river-label { position: absolute; left: 8px; background: rgba(255,253,249,.92); border-radius: 8px; padding: 2px 8px; font-size: .9375rem; font-weight: 700; white-space: nowrap; box-shadow: 0 0 0 1px rgba(29,31,58,.12); transition: opacity .3s; }
+.river-label.dim { opacity: .25; }
+.river .cap { font-size: 13px; fill: #4a4a5a; }
+.river .tick { font-size: 12.5px; fill: #4a4a5a; }
+.river .axis { stroke: #b9b2a4; stroke-width: 1.4; }
+.river .plan-wash { fill: #f4efe6; opacity: .6; }
+.river .today-line { stroke: #8a8578; stroke-width: 1.4; stroke-dasharray: 2 4; }
+.river .now-line { stroke: var(--accent-dark); stroke-width: 2.4; }
+.river .now-chip { fill: var(--accent-dark); }
+.river .now-text { font-size: 12px; font-weight: 700; fill: #fff; letter-spacing: .06em; }
+.river .now-date { font-weight: 700; fill: var(--ink); font-size: 13.5px; }
+.river .notyet-cap { font-size: 13px; fill: #4a4a5a; font-style: italic; }
+.river .buoy-name { font-size: 11.5px; fill: var(--ink); paint-order: stroke; stroke: #fffdf9; stroke-width: 3.5px; stroke-linejoin: round; }
+.river .notyet { opacity: .5; }
+.river .dim { opacity: .14; }
+.river .mark:focus-visible .ring-focus { stroke: var(--accent-dark); stroke-width: 3.5; }
+.river .shore-box { fill: #f4efe6; stroke: #b9b2a4; stroke-width: 1.6; stroke-dasharray: 3 5; }
+.river .shore { cursor: pointer; }
+.river .shore:hover .shore-box { fill: #efe8da; }
+.river .shore-title { font-size: 17px; font-weight: 700; fill: var(--ink); }
+.river .shore-n { font-size: 14px; font-weight: 700; fill: var(--ink); }
+.river .shore-dom { font-size: 13px; fill: var(--ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .river .plan { animation: drift 24s linear infinite; }
+  @keyframes drift { to { stroke-dashoffset: -110; } }
+}
+.river-shore { position: fixed; z-index: 41; background: #fff; border: 2px solid var(--ink); padding: 16px 18px 18px; color: var(--ink); box-shadow: 0 10px 40px rgba(29,31,58,.25); overflow: auto; }
+.river-shore h2 { font-size: 1.25rem; margin: 6px 0 2px; } .river-shore h3 { font-size: 1rem; margin-top: 10px; } .river-shore li { padding: 2px 0; font-size: .9375rem; }
+@media (max-width: 760px) { .river-shore { left: 0; right: 0; bottom: 0; max-height: 70vh; border-radius: 16px 16px 0 0; border-width: 2px 0 0; } }
+@media (min-width: 761px) { .river-shore { right: 20px; top: 90px; width: 340px; max-height: 80vh; border-radius: 14px; } }
+@media (max-width: 760px) { .river-label { font-size: .875rem; } }
+.lab-note { margin-top: 10px; font-size: .9375rem; color: var(--muted); max-width: 60ch; margin-inline: auto; text-align: center; }
