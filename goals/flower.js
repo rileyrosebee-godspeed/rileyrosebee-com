@@ -237,7 +237,7 @@ export function createFlower(container, opts) {
     const foc = model.focusDomain; if (!foc) return { z: 1, x: 0, y: 0 };
     const i = slots().findIndex((d) => d && d.id === foc); if (i < 0) return { z: 1, x: 0, y: 0 };
     const a = ((geo.a0 + 60 * i) * Math.PI) / 180, w = container.clientWidth || 600;
-    const z = w < 520 ? 2.3 : 1.65;
+    const z = w < 520 ? 1.9 : 1.45;
     return { z, x: Math.cos(a) * 1.55 * R, y: Math.sin(a) * 1.55 * R };
   };
 

@@ -1,7 +1,7 @@
 // The dashboard shell: top bar, Today panel, the flower, Next Move, Scoreboard, the 13 week quilt, overlays and the mobile sheet.
 // It reads state through ctx.getS() and writes only through the ctx functions, so every save goes down the same paths as before.
 import { h, addDays, daysBetween, shortDate, longDate, dayOfWeek, reducedMotion } from "./util.js?v=2";
-import { createFlower, svg, colorOf } from "./flower.js?v=9";
+import { createFlower, svg, colorOf } from "./flower.js?v=10";
 import { paceStat } from "./growth.js?v=3";
 
 const dcolor = (S, id) => colorOf(S.domains.find((d) => d.id === id));
@@ -130,7 +130,8 @@ export function createDash(ctx) {
     el.sr = h("section", { class: "sr", "aria-label": "Goals by area" });
     el.wibgLine = h("p", { class: "dwibg", hidden: true });
     const controls = h("div", { class: "dctl" }, el.showAll, el.structBtn, el.rail, el.railOut, el.filterChip, el.legendBtn);
-    el.stage = h("section", { class: "stage", "aria-label": "Flower of goals" }, figure, el.emptyNote, controls, el.legend, el.about, el.sr);
+    el.verdict = h("p", { class: "dverdict", role: "status" });
+    el.stage = h("section", { class: "stage", "aria-label": "Flower of goals" }, figure, el.verdict, el.emptyNote, controls, el.legend, el.about, el.sr);
 
     // Right: Next move, Scoreboard, quilt
     el.next = h("section", { class: "card dcard", "aria-labelledby": "nx-t" });
@@ -422,6 +423,12 @@ export function createDash(ctx) {
     const word = m.kind === "up" ? "momentum up" : m.kind === "down" ? "momentum down" : m.kind === "flat" ? "momentum steady" : m.kind === "new" ? "momentum new" : "no momentum yet";
     el.chip.textContent = `Week ${isoWeek(s.today)}: ${days} of 7 days, ${word}`;
   }
+  function fillVerdict() {
+    const dp = flower.domainProgress(), s = S();
+    const started = s.domains.filter((d) => dp[d.id] != null).sort((a, b) => dp[a.id] - dp[b.id]);
+    const g = nextMove();
+    el.verdict.textContent = (started.length ? `Weakest: ${started[0].label} ${dp[started[0].id]}%. ` : "") + (g ? `Next: ${g.name}.` : "Add a goal to start.");
+  }
   function fillHub() {
     const m = momentum(), st = steps(), done = st.filter(Boolean).length;
     const num = m.kind === "new" ? "new" : m.kind === "none" ? "0" : `${m.pct > 0 ? "+" : ""}${m.pct}%`;
@@ -437,7 +444,7 @@ export function createDash(ctx) {
   }
   function updateAll() {
     if (!flower) return;
-    draw(); fillHub(); fillChip(); fillToday(); fillNext(); fillScore(); fillQuilt(); fillSr();
+    draw(); fillHub(); fillVerdict(); fillChip(); fillToday(); fillNext(); fillScore(); fillQuilt(); fillSr();
     const w = S().wibg;
     document.documentElement.dataset.empty = S().checkins.some((c) => c.done) ? "0" : "1";
   }
