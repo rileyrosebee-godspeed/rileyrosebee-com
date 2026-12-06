@@ -394,7 +394,8 @@ html.dashmode body { font-size: 1rem; line-height: 1.45; }
 .bloomline { font-size: 0.75rem; color: var(--muted); margin-top: 6px; display: flex; align-items: center; justify-content: space-between; }
 .qgrid { display: grid; gap: 3px; }
 .qrow { display: grid; grid-template-columns: repeat(13, 1fr); gap: 3px; }
-.qc { aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: 3px; background: var(--l0); cursor: pointer; }
+.qc { aspect-ratio: 1; min-width: 0; padding: 0; border: 0; border-radius: 3px; background: var(--l0); cursor: pointer; display: block; }
+.qgrid:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .qc.future { background: none; cursor: default; }
 .qc.l1 { background: var(--l1); } .qc.l2 { background: var(--l2); } .qc.l3 { background: var(--l3); } .qc.l4 { background: var(--l4); }
 .qc.miss { box-shadow: inset 0 0 0 1.5px var(--miss); }
@@ -524,8 +525,8 @@ html.dashmode body { font-size: 1rem; line-height: 1.45; }
   .dctl input[type=range] { width: 28%; }
   .sheet { display: flex; flex-direction: column; grid-row: 3; min-height: 0; background: var(--soft); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; position: relative; z-index: 8; transition: transform 0.3s ease; }
   .sheet.full { position: fixed; left: 0; right: 0; bottom: 0; top: calc(56px + 18dvh); z-index: 13; }
-  .sgrab { align-self: center; width: 64px; height: 20px; border: 0; background: none; cursor: pointer; position: relative; }
-  .sgrab::after { content: ""; position: absolute; left: 12px; right: 12px; top: 8px; height: 4px; border-radius: 2px; background: var(--muted); }
+  .sgrab { align-self: center; width: 64px; height: 44px; border: 0; background: none; cursor: pointer; position: relative; }
+  .sgrab::after { content: ""; position: absolute; left: 12px; right: 12px; top: 20px; height: 4px; border-radius: 2px; background: var(--muted); }
   .stabs { display: flex; padding: 0 8px; gap: 4px; }
   .stab { flex: 1; font: inherit; font-weight: 600; color: var(--muted); background: none; border: 0; border-bottom: 3px solid transparent; min-height: 44px; cursor: pointer; }
   .stab[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }

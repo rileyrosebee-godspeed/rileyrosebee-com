@@ -1,7 +1,7 @@
 // The dashboard shell: top bar, Today panel, the flower, Next Move, Scoreboard, the 13 week quilt, overlays and the mobile sheet.
 // It reads state through ctx.getS() and writes only through the ctx functions, so every save goes down the same paths as before.
 import { h, addDays, daysBetween, shortDate, longDate, dayOfWeek, reducedMotion } from "./util.js?v=2";
-import { createFlower, svg, colorOf } from "./flower.js?v=5";
+import { createFlower, svg, colorOf } from "./flower.js?v=6";
 import { paceStat } from "./growth.js?v=3";
 
 const dcolor = (S, id) => colorOf(S.domains.find((d) => d.id === id));
@@ -300,22 +300,27 @@ export function createDash(ctx) {
     const s = S(), weeks = 13;
     const start = addDays(s.weekStart, -7 * (weeks - 1));
     const cells = [];
-    const grid = h("div", { class: "qgrid", role: "grid", "aria-label": "Last 13 weeks of check-ins" });
+    const grid = h("div", { class: "qgrid", role: "group", tabindex: "0", "aria-label": "Last 13 weeks of check-ins. Use the arrow keys to pick a day." });
     for (let r = 0; r < 7; r++) {
       const row = h("div", { class: "qrow", role: "row" });
       for (let c = 0; c < weeks; c++) {
         const day = addDays(start, c * 7 + r);
-        if (day > s.today) { row.append(h("span", { class: "qc future", role: "gridcell", "aria-hidden": "true" })); continue; }
+        if (day > s.today) { row.append(h("span", { class: "qc future", "aria-hidden": "true" })); continue; }
         const v = completeness(day), lvl = v === 0 ? 0 : v < 0.34 ? 1 : v < 0.67 ? 2 : v < 0.9 ? 3 : 4;
         const first = s.checkins.length ? s.checkins.map((x) => x.day).sort()[0] : s.today;
         const miss = lvl === 0 && day >= first && day < s.today;
-        const b = h("button", { type: "button", class: `qc l${lvl}` + (miss ? " miss" : "") + (day === quiltSel ? " sel" : ""), role: "gridcell", "data-day": day, "aria-label": `${shortDate(day)}: ${Math.round(v * 100)} percent` });
-        b.addEventListener("click", () => { quiltSel = day; fillQuilt(); });
-        row.append(b);
+        row.append(h("span", { class: `qc l${lvl}` + (miss ? " miss" : "") + (day === quiltSel ? " sel" : ""), "data-day": day, "aria-hidden": "true" }));
       }
       grid.append(row);
     }
     const sel = quiltSel || s.today;
+    grid.addEventListener("click", (e) => { const c = e.target.closest(".qc[data-day]"); if (c) { quiltSel = c.dataset.day; fillQuilt(); } });
+    grid.addEventListener("keydown", (e) => {
+      const step = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 }[e.key]; if (!step) return;
+      e.preventDefault(); const next = addDays(quiltSel || s.today, step);
+      if (next > s.today || next < start) return;
+      quiltSel = next; fillQuilt(); el.quilt.querySelector(".qgrid")?.focus();
+    });
     const act = active(), did = act.filter((p) => checked(p.id, sel)).length;
     const detail = h("p", { class: "qdetail", role: "status" }, `${longDate(sel)}: ${did} of ${act.length} practices, ${noteCount(sel)} ${noteCount(sel) === 1 ? "note" : "notes"}.`);
     const hasAny = s.checkins.some((c) => c.done);

@@ -183,9 +183,10 @@ export function createFlower(container, opts) {
       lab.text.replaceChildren();
       if (d) {
         const n = svg("tspan", { x: f2(lab.x), dy: 0 }); n.textContent = d.label;
-        const pc = svg("tspan", { x: f2(lab.x), dy: 17, class: "pct" }); pc.textContent = p == null ? "not started" : `${p}%`;
+        const pc = svg("tspan", { x: f2(lab.x), dy: 17, class: "pct" }); pc.textContent = p == null ? " not started" : ` ${p}%`;
         lab.text.append(n, pc);
-        lab.lg.setAttribute("aria-label", p == null ? `${d.label}, not started. Focus this area.` : `${d.label}, ${p} percent. Focus this area.`);
+        lab.lg.setAttribute("aria-label", p == null ? `${d.label} not started` : `${d.label} ${p}%`);
+        lab.lg.setAttribute("aria-description", "Focus this area");
         lab.lg.setAttribute("aria-pressed", String(foc === d.id));
       } else lab.lg.setAttribute("aria-label", "Empty slot");
       lab.lg.classList.toggle("on", !!d && foc === d.id);

@@ -14,7 +14,7 @@ async function start(state) {
   if (started) return;
   started = true;
   document.documentElement.classList.add("dashmode");
-  const mod = await import("./app.js?v=13");
+  const mod = await import("./app.js?v=14");
   mod.mount(app, state);
 }
 

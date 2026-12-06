@@ -1,6 +1,6 @@
 // Growth: time-lapse flower driven by snapshots, and the compounding curve. Hand-written SVG.
 import { h, addDays, daysBetween, shortDate, reducedMotion } from "./util.js?v=2";
-import { createFlower, svg } from "./flower.js?v=5";
+import { createFlower, svg } from "./flower.js?v=6";
 
 export function renderGrowth(host, S, ctx) {
   host.replaceChildren();
