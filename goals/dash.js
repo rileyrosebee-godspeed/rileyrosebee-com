@@ -2,7 +2,7 @@
 // It reads state through ctx.getS() and writes only through the ctx functions, so every save goes down the same paths as before.
 import { h, addDays, daysBetween, shortDate, longDate, dayOfWeek, reducedMotion } from "./util.js?v=2";
 import { createFlower, svg, colorOf } from "./flower.js?v=12";
-import { paceStat } from "./growth.js?v=3";
+import { paceStat } from "./growth.js?v=4";
 
 const dcolor = (S, id) => colorOf(S.domains.find((d) => d.id === id));
 const GR = "grate" + "ful", GR_CAP = "Grate" + "ful";
