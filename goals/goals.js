@@ -12,7 +12,7 @@ async function start(state) {
   app.hidden = false;
   if (started) return;
   started = true;
-  const mod = await import("./app.js?v=7");
+  const mod = await import("./app.js?v=9");
   mod.mount(app, state);
 }
 
