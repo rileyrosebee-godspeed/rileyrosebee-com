@@ -1,6 +1,6 @@
 // Growth: time-lapse flower driven by snapshots, and the compounding curve. Hand-written SVG.
-import { h, addDays, daysBetween, shortDate, reducedMotion } from "./util.js";
-import { createFlower, svg } from "./flower.js";
+import { h, addDays, daysBetween, shortDate, reducedMotion } from "./util.js?v=2";
+import { createFlower, svg } from "./flower.js?v=2";
 
 export function renderGrowth(host, S, ctx) {
   host.replaceChildren();
@@ -80,34 +80,64 @@ function niceMax(v) {
   return 10 * p;
 }
 
+const shown = { practices: true, wins: true, grat: false, wibg: false };
+
+function gratitudeStreak(S) {
+  const days = new Set(S.gratitudes.map((g) => g.day));
+  let d = days.has(S.today) ? S.today : addDays(S.today, -1), n = 0;
+  while (days.has(d)) { n++; d = addDays(d, -1); }
+  return n;
+}
+
 function curve(S, ctx) {
   const wrap = h("div", { class: "curve" });
-  wrap.append(h("h3", { class: "sub" }, "The compounding curve"));
+  draw(wrap, S, ctx);
+  return wrap;
+}
+
+function draw(wrap, S, ctx) {
+  wrap.replaceChildren(h("h3", { class: "sub" }, "The compounding curve"));
   const done = S.checkins.filter((c) => c.done);
-  const firstDay = done.length ? done.map((c) => c.day).sort()[0] : (S.checkins.length ? S.checkins.map((c) => c.day).sort()[0] : S.today);
+  const grat = S.gratitudes;
+  const allDays = [...S.checkins.map((c) => c.day), ...grat.map((g) => g.day), ...S.wibg.map((w) => w.day), ...S.wins.map((w) => w.day)].sort();
+  const firstDay = allDays.length ? allDays[0] : S.today;
   const N = Math.max(0, daysBetween(firstDay, S.today));
-  const perDay = new Array(N + 1).fill(0), winDay = new Array(N + 1).fill(0);
-  for (const c of done) { const i = daysBetween(firstDay, c.day); if (i >= 0 && i <= N) perDay[i]++; }
-  for (const w of S.wins) { const i = daysBetween(firstDay, w.day); if (i >= 0 && i <= N) winDay[i]++; }
-  const cumP = [], cumW = [];
-  perDay.reduce((a, v, i) => (cumP[i] = a + v), 0);
-  winDay.reduce((a, v, i) => (cumW[i] = a + v), 0);
+  const bucket = (days) => { const a = new Array(N + 1).fill(0); for (const d of days) { const i = daysBetween(firstDay, d); if (i >= 0 && i <= N) a[i]++; } return a; };
+  const cum = (a) => { const out = []; a.reduce((s, v, i) => (out[i] = s + v), 0); return out; };
+  const perDay = bucket(done.map((c) => c.day));
+  const series = [
+    { key: "practices", label: "Practices", dash: null, w: 2.5, cap: "butt", cum: cum(perDay), total: done.length },
+    { key: "wins", label: "Wins", dash: "5 4", w: 1.8, cap: "butt", cum: cum(bucket(S.wins.map((w) => w.day))), total: S.wins.length },
+    { key: "grat", label: "Gratitude", dash: "0.1 4", w: 2.2, cap: "round", cum: cum(bucket(grat.map((g) => g.day))), total: grat.length },
+    { key: "wibg", label: "Wouldn't it be great", dash: "9 3 2 3", w: 1.8, cap: "butt", cum: cum(bucket(S.wibg.map((w) => w.day))), total: S.wibg.length },
+  ];
   const early = perDay.slice(0, 14).reduce((a, b) => a + b, 0) / 14;
+
+  const chips = h("div", { class: "chips series", role: "group", "aria-label": "Lines to show" }, series.map((s) => {
+    const sw = svg("svg", { viewBox: "0 0 30 10", width: 30, height: 10, "aria-hidden": "true", class: "lg" });
+    sw.append(svg("line", { x1: 1, x2: 29, y1: 5, y2: 5, stroke: "currentColor", "stroke-width": s.w, "stroke-dasharray": s.dash, "stroke-linecap": s.cap }));
+    const b = h("button", { type: "button", class: "chip" + (shown[s.key] ? " on" : ""), "aria-pressed": String(shown[s.key]) }, sw, `${s.label} `, h("strong", {}, String(s.total)));
+    b.addEventListener("click", () => { shown[s.key] = !shown[s.key]; draw(wrap, S, ctx); wrap.querySelector(`[data-k="${s.key}"]`)?.focus(); });
+    b.dataset.k = s.key;
+    return b;
+  }));
+  wrap.append(chips);
 
   // goal done ticks: first snapshot day each goal is done
   const ticks = [];
   const snaps = S.snapshots.slice().sort((a, b) => (a.day < b.day ? -1 : 1));
   const seen = new Set();
-  for (const s of snaps) for (const [id, e] of Object.entries(s.data)) {
-    if (e.status === "done" && !seen.has(id)) { seen.add(id); const g = S.goals.find((x) => x.id === id); if (g && s.day >= firstDay) ticks.push({ day: s.day, name: g.name }); }
+  for (const sn of snaps) for (const [id, e] of Object.entries(sn.data)) {
+    if (e.status === "done" && !seen.has(id)) { seen.add(id); const g = S.goals.find((x) => x.id === id); if (g && sn.day >= firstDay) ticks.push({ day: sn.day, name: g.name }); }
   }
 
   const W = 760, H = 330, L = 44, R = 16, T = 18, B = 40;
   const pw = W - L - R, ph = H - T - B;
-  const yMax = niceMax(Math.max(cumP[N] || 0, cumW[N] || 0, early * N, 1));
+  const vis = series.filter((s) => shown[s.key]);
+  const yMax = niceMax(Math.max(1, ...vis.map((s) => s.cum[N] || 0), shown.practices ? early * N : 0));
   const xs = (i) => L + (N === 0 ? 0 : (i / N) * pw);
   const ys = (v) => T + ph - (v / yMax) * ph;
-  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart", role: "img", "aria-label": "Cumulative practices and wins over time" });
+  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart", role: "img", "aria-label": "Cumulative counts over time" });
   for (let k = 0; k <= 4; k++) {
     const v = (yMax / 4) * k, y = ys(v);
     root.append(svg("line", { x1: L, x2: W - R, y1: y, y2: y, stroke: "#e3e3e3", "stroke-width": 1 }));
@@ -123,14 +153,11 @@ function curve(S, ctx) {
   const xl = svg("text", { x: L + pw / 2, y: H - 2, "text-anchor": "middle", class: "axis" }); xl.textContent = "Weeks"; root.append(xl);
   root.append(svg("line", { x1: L, x2: W - R, y1: T + ph, y2: T + ph, stroke: "#000", "stroke-width": 1 }));
   root.append(svg("line", { x1: L, x2: L, y1: T, y2: T + ph, stroke: "#000", "stroke-width": 1 }));
-
   if (N > 0) {
-    root.append(svg("line", { x1: xs(0), y1: ys(0), x2: xs(N), y2: ys(early * N), stroke: "#9a9a9a", "stroke-width": 1, class: "ref" }));
+    if (shown.practices) root.append(svg("line", { x1: xs(0), y1: ys(0), x2: xs(N), y2: ys(early * N), stroke: "#9a9a9a", "stroke-width": 1, class: "ref" }));
     const path = (arr) => arr.map((v, i) => `${i ? "L" : "M"}${xs(i).toFixed(1)} ${ys(v).toFixed(1)}`).join(" ");
-    root.append(svg("path", { d: path(cumW), fill: "none", stroke: "#000", "stroke-width": 1.5, "stroke-dasharray": "5 4" }));
-    root.append(svg("path", { d: path(cumP), fill: "none", stroke: "#000", "stroke-width": 2.5, "stroke-linejoin": "round" }));
+    for (const s of vis.slice().reverse()) root.append(svg("path", { d: path(s.cum), fill: "none", stroke: "#000", "stroke-width": s.w, "stroke-dasharray": s.dash, "stroke-linecap": s.cap, "stroke-linejoin": "round" }));
   }
-  // first-day marker
   root.append(svg("circle", { cx: xs(0), cy: ys(0), r: 4, fill: "#fff", stroke: "#000", "stroke-width": 2 }));
   const tip = svg("text", { x: L + 8, y: T + 12, class: "tip" });
   root.append(tip);
@@ -145,19 +172,15 @@ function curve(S, ctx) {
     g.addEventListener("pointerleave", () => { tip.textContent = ""; }); g.addEventListener("blur", () => { tip.textContent = ""; });
     root.append(g);
   }
-  const frame = h("div", { class: "chart-frame" }, root);
-  wrap.append(frame);
+  wrap.append(h("div", { class: "chart-frame" }, root));
   if (N === 0) wrap.append(h("p", { class: "muted center" }, "Small days. Big curve. The first day is today."));
-  wrap.append(h("p", { class: "legend" },
-    h("span", { class: "key solid" }), " Practices done  ",
-    h("span", { class: "key dashed" }), " Wins  ",
-    h("span", { class: "key gray" }), " Steady pace from the first 14 days  ",
-    h("span", { class: "key dots" }), " Goal done"));
+  wrap.append(h("p", { class: "legend" }, h("span", { class: "key gray" }), " Steady pace from the first 14 days  ", h("span", { class: "key dots" }), " Goal done"));
   const stats = [
     ["Practices done", done.length], ["Wins", S.wins.length],
     ["Current streak", `${ctx.streak.current} ${ctx.streak.current === 1 ? "day" : "days"}`],
     ["Goals done", S.goals.filter((g) => g.status === "done").length],
+    ["Gratitude streak", `${gratitudeStreak(S)} ${gratitudeStreak(S) === 1 ? "day" : "days"}`],
+    ["Gratitude entries", grat.length],
   ];
   wrap.append(h("dl", { class: "stats" }, stats.map(([k, v]) => h("div", {}, h("dt", {}, k), h("dd", {}, String(v))))));
-  return wrap;
 }

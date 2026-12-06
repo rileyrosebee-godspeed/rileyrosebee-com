@@ -32,6 +32,7 @@ export function dayOfWeek(iso) { const [y, m, d] = iso.split("-").map(Number); r
 // Brief inline "Saved" beside a control. Fades after 1.5 seconds.
 export function saved(anchor, text = "Saved", error = false) {
   const host = anchor.closest(".field, .row, .card, form, section") || anchor.parentElement;
+  if (!host) return;
   host.querySelectorAll(":scope > .saved").forEach((n) => n.remove());
   const s = h("span", { class: "saved" + (error ? " err" : ""), role: "status" }, text);
   host.append(s);

@@ -166,7 +166,7 @@ async function getState(db) {
   const weekStart = weekStartOf(today);
   const since = addDays(today, -400);
   const weekSince = addDays(weekStart, -26 * 7);
-  const [domains, goals, practices, checkins, daily, wins, focus, reviews, snaps] = await db.batch([
+  const [domains, goals, practices, checkins, daily, wins, focus, reviews, snaps, grat, wibg] = await db.batch([
     db.prepare("SELECT * FROM domains ORDER BY sort"),
     db.prepare("SELECT * FROM goals ORDER BY due, rowid"),
     db.prepare("SELECT * FROM practices ORDER BY sort"),
@@ -176,12 +176,15 @@ async function getState(db) {
     db.prepare("SELECT * FROM weekly_focus WHERE week_start >= ?").bind(weekSince),
     db.prepare("SELECT * FROM reviews WHERE week_start >= ? ORDER BY week_start DESC").bind(weekSince),
     db.prepare("SELECT * FROM snapshots ORDER BY day"),
+    db.prepare("SELECT * FROM gratitudes WHERE day >= ? ORDER BY day, slot, pos").bind(since),
+    db.prepare("SELECT * FROM wibg ORDER BY day DESC, id DESC"),
   ]);
   return json({
     today, weekStart,
     domains: domains.results, goals: goals.results, practices: practices.results,
     checkins: checkins.results, daily: daily.results, wins: wins.results,
     weekly_focus: focus.results, reviews: reviews.results,
+    gratitudes: grat.results, wibg: wibg.results,
     snapshots: snaps.results.map((s) => ({ day: s.day, data: JSON.parse(s.data) })),
   });
 }
@@ -228,6 +231,7 @@ async function deleteGoal(db, id) {
   await db.batch([
     db.prepare("DELETE FROM weekly_focus WHERE goal_id = ?").bind(id),
     db.prepare("UPDATE wins SET goal_id = NULL WHERE goal_id = ?").bind(id),
+    db.prepare("UPDATE wibg SET goal_id = NULL WHERE goal_id = ?").bind(id),
     db.prepare("DELETE FROM goals WHERE id = ?").bind(id),
   ]);
   await snapshot(db, denverDate());
@@ -262,6 +266,51 @@ async function patchPractice(db, id, body) {
   return json({ practice: { ...cur, text: t.trim(), active } });
 }
 
+const AUTO_PRACTICES = { "p-grat-am": "am", "p-grat-pm": "pm" };
+
+async function putGratitude(db, body) {
+  const today = denverDate();
+  if (!editableDay(body.day, today) || !["am", "pm"].includes(body.slot) || !int(body.pos, 1, 5) || typeof body.text !== "string" || body.text.length > 200) return bad();
+  const t = body.text.trim();
+  if (!t) await db.prepare("DELETE FROM gratitudes WHERE day = ? AND slot = ? AND pos = ?").bind(body.day, body.slot, body.pos).run();
+  else await db.prepare("INSERT INTO gratitudes (day, slot, pos, text) VALUES (?, ?, ?, ?) ON CONFLICT(day, slot, pos) DO UPDATE SET text = excluded.text").bind(body.day, body.slot, body.pos, t).run();
+  // Five lines in a slot complete the matching practice.
+  const n = await db.prepare("SELECT COUNT(*) AS n FROM gratitudes WHERE day = ? AND slot = ?").bind(body.day, body.slot).first();
+  const pid = body.slot === "am" ? "p-grat-am" : "p-grat-pm";
+  const has = await db.prepare("SELECT id FROM practices WHERE id = ?").bind(pid).first();
+  if (has) await db.prepare("INSERT INTO checkins (practice_id, day, done) VALUES (?, ?, ?) ON CONFLICT(practice_id, day) DO UPDATE SET done = excluded.done").bind(pid, body.day, n.n >= 5 ? 1 : 0).run();
+  return json({ ok: true, count: n.n });
+}
+
+async function createWibg(db, body) {
+  if (!text(body.text, 300, { min: 1 }) || !body.text.trim()) return bad("Write it first.");
+  let goalId = null;
+  if (body.goalId) {
+    const g = await db.prepare("SELECT id FROM goals WHERE id = ?").bind(String(body.goalId)).first();
+    if (!g) return bad();
+    goalId = g.id;
+  }
+  const day = denverDate(), now = new Date().toISOString();
+  const r = await db.prepare("INSERT INTO wibg (day, text, goal_id, created_at) VALUES (?, ?, ?, ?)").bind(day, body.text.trim(), goalId, now).run();
+  return json({ wibg: { id: r.meta.last_row_id, day, text: body.text.trim(), goal_id: goalId, created_at: now } }, 201);
+}
+async function patchWibg(db, id, body) {
+  const cur = await db.prepare("SELECT * FROM wibg WHERE id = ?").bind(Number(id)).first();
+  if (!cur) return json({ error: "Not found." }, 404);
+  let t = cur.text, goalId = cur.goal_id;
+  if ("text" in body) { if (!text(body.text, 300, { min: 1 }) || !body.text.trim()) return bad(); t = body.text.trim(); }
+  if ("goalId" in body) {
+    if (body.goalId === null || body.goalId === "") goalId = null;
+    else { const g = await db.prepare("SELECT id FROM goals WHERE id = ?").bind(String(body.goalId)).first(); if (!g) return bad(); goalId = g.id; }
+  }
+  await db.prepare("UPDATE wibg SET text = ?, goal_id = ? WHERE id = ?").bind(t, goalId, cur.id).run();
+  return json({ wibg: { ...cur, text: t, goal_id: goalId } });
+}
+async function deleteWibg(db, id) {
+  await db.prepare("DELETE FROM wibg WHERE id = ?").bind(Number(id)).run();
+  return json({ ok: true });
+}
+
 function editableDay(day, today) {
   return isDate(day) && (day === today || day === addDays(today, -1));
 }
@@ -271,6 +320,7 @@ async function putCheckin(db, body) {
   if (!editableDay(body.day, today) || typeof body.practiceId !== "string") return bad("Only today and yesterday can change.");
   const p = await db.prepare("SELECT id FROM practices WHERE id = ?").bind(body.practiceId).first();
   if (!p) return bad();
+  if (AUTO_PRACTICES[body.practiceId]) return bad("That one checks itself.");
   const done = body.done ? 1 : 0;
   await db.prepare("INSERT INTO checkins (practice_id, day, done) VALUES (?, ?, ?) ON CONFLICT(practice_id, day) DO UPDATE SET done = excluded.done")
     .bind(body.practiceId, body.day, done).run();
@@ -384,6 +434,12 @@ export async function onRequest({ request, env }) {
     if (res === "wins") {
       if (method === "POST" && !id) return await createWin(db, body);
       if (method === "DELETE" && id) return await deleteWin(db, id);
+    }
+    if (res === "gratitudes" && method === "PUT") return await putGratitude(db, body);
+    if (res === "wibg") {
+      if (method === "POST" && !id) return await createWibg(db, body);
+      if (method === "PATCH" && id) return await patchWibg(db, id, body);
+      if (method === "DELETE" && id) return await deleteWibg(db, id);
     }
     if (res === "focus" && method === "PUT") return await putFocus(db, body);
     if (res === "reviews" && method === "PUT") return await putReview(db, body);
