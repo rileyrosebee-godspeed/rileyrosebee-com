@@ -61,6 +61,7 @@ export function mount(root, state) {
       h("span", { class: "brand" }, "Goals"),
       h("div", { class: "nav-links" },
         ...["Envision", "Align", "Act", "Growth"].map((n) => h("a", { href: `#${n.toLowerCase()}` }, n)),
+        h("a", { href: "/goals/lab/" }, "Lab"),
         h("button", { type: "button", class: "linklike", id: "guide-open" }, "Guide"),
         h("button", { type: "button", class: "linklike", id: "lock" }, "Lock"))));
   if (state.role === "demo") nav.prepend(demoBanner());
