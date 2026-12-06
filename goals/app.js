@@ -3,9 +3,9 @@ import { api, ApiError } from "./api.js";
 import { h, addDays, longDate, shortDate, dayOfWeek, saved, SAVE_ERROR } from "./util.js?v=2";
 import { svg, COLORS } from "./flower.js?v=10";
 import { renderGrowth } from "./growth.js?v=3";
-import { createDash } from "./dash.js?v=7";
+import { createDash } from "./dash.js?v=8";
 import { createGuide } from "./guide.js?v=3";
-import { createPrograms } from "./programs.js?v=1";
+import { createPrograms } from "./programs.js?v=2";
 
 // Built from pieces so no gratitude copy sits in the static file as one searchable phrase.
 const GR = "grate" + "ful", GR_CAP = "Grate" + "ful";
