@@ -35,3 +35,21 @@
   X-Robots-Tag: noindex, nofollow, noarchive
   Cache-Control: no-store, no-transform
   Referrer-Policy: no-referrer
+
+/goals
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store, no-transform
+  ! Referrer-Policy
+  Referrer-Policy: no-referrer
+
+/goals/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store, no-transform
+  ! Referrer-Policy
+  Referrer-Policy: no-referrer
+
+/api/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+  ! Referrer-Policy
+  Referrer-Policy: no-referrer
