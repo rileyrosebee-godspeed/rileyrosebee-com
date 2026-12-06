@@ -1,8 +1,9 @@
 // The goals app: Envision, Align, Act, Growth. State comes from the API and is never cached on disk.
 import { api, ApiError } from "./api.js";
 import { h, addDays, longDate, shortDate, dayOfWeek, saved, SAVE_ERROR } from "./util.js?v=2";
-import { createFlower, svg, COLORS } from "./flower.js?v=3";
-import { renderGrowth } from "./growth.js?v=2";
+import { createFlower, svg, COLORS } from "./flower.js?v=4";
+import { renderGrowth } from "./growth.js?v=3";
+import { createDash } from "./dash.js?v=1";
 import { createGuide } from "./guide.js?v=3";
 
 // Built from pieces so no gratitude copy sits in the static file as one searchable phrase.
@@ -10,7 +11,7 @@ const GR = "grate" + "ful", GR_CAP = "Grate" + "ful";
 const TIERS = ["Core now", "Supporting", "Standalone"];
 const STATUS_LABEL = { live: "Live", parked: "Parked", done: "Done" };
 const LIMIT_MSG = "Three is the limit. Swap one out first.";
-let S, flower, els = {}, view = { yearLimit: 2050, focusDomain: null }, actDay = "today";
+let S, flower, dash, els = {}, view = { yearLimit: 2050, focusDomain: null }, actDay = "today";
 
 const dom = (id) => S.domains.find((d) => d.id === id);
 const domLabel = (id) => dom(id)?.label || id;
@@ -56,40 +57,87 @@ function streaks() {
 export function mount(root, state) {
   prep(state);
   root.replaceChildren();
-  const nav = h("nav", { class: "nav", "aria-label": "Sections" },
-    h("div", { class: "nav-in" },
-      h("span", { class: "brand" }, "Goals"),
-      h("div", { class: "nav-links" },
-        ...["Envision", "Align", "Act", "Growth"].map((n) => h("a", { href: `#${n.toLowerCase()}` }, n)),
-        h("button", { type: "button", class: "linklike", id: "guide-open" }, "Guide"),
-        h("button", { type: "button", class: "linklike", id: "lock" }, "Lock"))));
-  if (state.role === "demo") nav.prepend(demoBanner());
-  const hero = h("header", { class: "hero wrap" }, h("h1", {}, "Write the future. Then live it."));
+  // These sections live inside the Review, Goals, Journal and Growth overlays. They are built once and kept.
   els.envision = h("section", { id: "envision", class: "wrap section", "aria-labelledby": "t-envision" });
   els.align = h("section", { id: "align", class: "wrap section", "aria-labelledby": "t-align" });
   els.act = h("section", { id: "act", class: "wrap section", "aria-labelledby": "t-act" });
   els.growth = h("section", { id: "growth", class: "wrap section", "aria-labelledby": "t-growth" });
   els.drawer = buildDrawer();
   els.guide = createGuide({ useThis });
-  root.append(nav, hero, h("main", { id: "main" }, els.envision, els.align, els.act, els.growth), els.drawer.backdrop, els.drawer.el, els.guide.backdrop, els.guide.el);
-  nav.querySelector("#guide-open").addEventListener("click", () => els.guide.open());
-  nav.querySelector("#lock").addEventListener("click", async () => { try { await api("POST", "logout", {}); } catch { /* still lock */ } location.reload(); });
+  dash = createDash(ctx(state));
+  const shell = dash.build();
+  root.append(shell, ...dash.overlayEls(), els.drawer.backdrop, els.drawer.el, els.guide.backdrop, els.guide.el);
+  shell.querySelector("#guide-open").addEventListener("click", () => openRoute("guide"));
+  shell.querySelector("#lock").addEventListener("click", async () => { try { await api("POST", "logout", {}); } catch { /* still lock */ } location.reload(); });
   buildEnvision();
   renderAlign(); renderAct(); renderGrowthSection();
+  dash.mounted();
+  // Deep links: the drawers and the guide close themselves, so watch them and clear the address.
+  for (const n of [els.drawer.el, els.guide.el]) new MutationObserver(() => { if (n.hidden) settleHash(); }).observe(n, { attributes: true, attributeFilter: ["hidden"] });
+  window.addEventListener("hashchange", route);
+  route();
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
   document.addEventListener("keydown", (e) => {
     const a = document.activeElement;
     const typing = a && a.matches("input, textarea, select, [contenteditable]");
-    if (e.key === "Escape") { if (els.guide.isOpen()) els.guide.close(); else if (els.drawer.isOpen()) els.drawer.close(); else if (typing) a.blur(); return; }
-    if (e.key === "/" && !typing && !els.drawer.isOpen() && !els.guide.isOpen() && !e.metaKey && !e.ctrlKey) {
-      e.preventDefault();
-      const q = document.getElementById("quick");
-      if (q) { q.scrollIntoView({ block: "center" }); q.focus(); }
+    if (e.key === "Escape") {
+      if (els.guide.isOpen()) els.guide.close(); else if (els.drawer.isOpen()) els.drawer.close(); else if (dash.isOverlayOpen()) closeRoute();
+      return;
     }
+    if (e.key === "/" && !typing && !anyOpen() && !e.metaKey && !e.ctrlKey) { e.preventDefault(); document.getElementById("dash-note")?.focus(); }
   });
   if (state.role === "demo") welcome();
-  // The page opens on Act.
-  if (!location.hash) requestAnimationFrame(() => els.act.scrollIntoView({ behavior: "instant" }));
+}
+
+/* ---------- routes: #/goal/<id>, #/review, #/growth, #/guide ---------- */
+
+let pushed = 0;
+const anyOpen = () => els.drawer.isOpen() || els.guide.isOpen() || dash.isOverlayOpen();
+function openRoute(path, replace) {
+  const target = "#/" + path;
+  if (location.hash === target) { route(); return; }
+  if (replace) { history.replaceState(null, "", target); route(); return; }
+  pushed++; location.hash = target;
+}
+function closeRoute() {
+  if (pushed > 0) { pushed--; history.back(); return; }
+  history.replaceState(null, "", location.pathname + location.search); route();
+}
+function settleHash() { if (/^#\/(goal|guide)/.test(location.hash) && !els.drawer.isOpen() && !els.guide.isOpen()) closeRoute(); }
+function route() {
+  const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
+  const [kind, arg] = parts;
+  if (kind !== "goal" && els.drawer.isOpen()) els.drawer.close();
+  if (kind !== "guide" && els.guide.isOpen()) els.guide.close();
+  if (kind !== "review" && kind !== "growth" && dash.isOverlayOpen()) dash.closeOverlay();
+  if (kind === "goal" && arg && arg !== "new" && !goalById(arg)) { closeRoute(); return; }
+  if (kind === "goal" && arg) { if (!els.drawer.isOpen()) els.drawer.open(arg === "new" ? null : arg); }
+  else if (kind === "review" || kind === "growth") { updateEnvision(); dash.openOverlay(kind, arg); }
+  else if (kind === "guide") { if (!els.guide.isOpen()) els.guide.open(); }
+}
+function ctx(state) {
+  return {
+    getS: () => S, els, anyOpen, openRoute, closeRoute, notify: () => dash.update(),
+    domain: dom, renderGrowth: () => renderGrowthSection(),
+    demoBar: state.role === "demo" ? demoBanner() : null,
+    togglePractice, logMove: (g) => addWin(`Moved ${g.name}`, g.id),
+    addWin: (t) => addWin(t, null), addWibg: (t) => addWibg(t),
+    async addGratitude(text) {
+      const first = denverHour() < 14 ? "am" : "pm", order = first === "am" ? ["am", "pm"] : ["pm", "am"];
+      for (const slot of order) {
+        const pos = [1, 2, 3, 4, 5].find((p) => !S.gmap.get(gKey(S.today, slot, p)));
+        if (pos) return putGrat(S.today, slot, pos, text);
+      }
+      return "full";
+    },
+  };
+}
+async function togglePractice(pid, day) {
+  const next = !S.checks.get(`${pid}|${day}`);
+  S.checks.set(`${pid}|${day}`, next ? 1 : 0);
+  fillPractices(); fillStreak(); renderGrowthSection(); dash.update();
+  try { await api("PUT", "checkins", { practiceId: pid, day, done: next }); }
+  catch { S.checks.set(`${pid}|${day}`, next ? 0 : 1); fillPractices(); fillStreak(); renderGrowthSection(); dash.update(); }
 }
 
 /* ---------- demo extras ---------- */
@@ -125,12 +173,12 @@ async function welcome() {
 }
 
 async function refresh() {
-  const editing = els.drawer.isOpen() || document.activeElement?.matches("input, textarea, select");
+  const editing = els.drawer.isOpen() || dash.isOverlayOpen() || document.activeElement?.matches("input, textarea, select");
   if (editing) return;
   try { prep(await api("GET", "state")); renderAll(); } catch { /* stay as is */ }
 }
-function renderAll() { updateEnvision(); renderAlign(); renderAct(); renderGrowthSection(); }
-function afterGoalChange() { updateEnvision(); renderAlign(); renderGrowthSection(); }
+function renderAll() { updateEnvision(); renderAlign(); renderAct(); renderGrowthSection(); dash?.update(); }
+function afterGoalChange() { updateEnvision(); renderAlign(); renderGrowthSection(); dash?.update(); }
 
 /* ---------- Envision ---------- */
 
@@ -144,14 +192,14 @@ function buildEnvision() {
   const sec = els.envision;
   sec.replaceChildren(header("envision", "Envision", "Where I am headed."));
   const figure = h("div", { class: "flower-wrap" });
-  flower = createFlower(figure, { prefix: "f-", domains: S.domains, interactive: true, onOpen: (id) => els.drawer.open(id), centerLabel: S.name ? S.name.split(" ")[0] : "" });
+  flower = createFlower(figure, { prefix: "f-", domains: S.domains, interactive: true, onOpen: (id) => openRoute(`goal/${id}`), centerLabel: S.name ? S.name.split(" ")[0] : "" });
   const slider = h("input", { type: "range", min: 2026, max: 2050, step: 1, value: view.yearLimit, id: "year-limit" });
   const yearOut = h("output", { for: "year-limit", id: "year-out" }, String(view.yearLimit));
   slider.addEventListener("input", () => { view.yearLimit = Number(slider.value); yearOut.textContent = slider.value; flower.setView({ yearLimit: view.yearLimit }); });
   els.chips = h("div", { class: "chips", role: "group", "aria-label": "Focus a domain" });
   const controls = h("div", { class: "controls" },
     h("label", { for: "year-limit", class: "slider-label" }, "Show goals through ", yearOut), slider, els.chips,
-    h("button", { type: "button", class: "btn solid", id: "add-goal", onclick: () => els.drawer.open(null) }, "Add goal"));
+    h("button", { type: "button", class: "btn solid", id: "add-goal", onclick: () => openRoute("goal/new") }, "Add goal"));
   els.wibgLine = h("p", { class: "wibg-line", hidden: true });
   els.decls = h("div", { class: "decls" });
   els.list = h("div", { class: "glist" });
@@ -162,10 +210,10 @@ function buildEnvision() {
 function legend() {
   const dot = (kind) => {
     const s = svg("svg", { viewBox: "0 0 20 20", width: 20, height: 20, "aria-hidden": "true", class: "lg" });
-    if (kind === "core") s.append(svg("circle", { cx: 10, cy: 10, r: 6, fill: "#000" }));
-    if (kind === "sup") s.append(svg("circle", { cx: 10, cy: 10, r: 5, fill: "#555" }));
-    if (kind === "stand") s.append(svg("circle", { cx: 10, cy: 10, r: 5, fill: "#fff", stroke: "#000", "stroke-width": 1.5 }));
-    if (kind === "flag") { s.append(svg("circle", { cx: 10, cy: 10, r: 4, fill: "#fff", stroke: "#000", "stroke-width": 1.5 }), svg("circle", { cx: 10, cy: 10, r: 8, fill: "none", stroke: "#000", "stroke-dasharray": "2 2" })); }
+    if (kind === "core") s.append(svg("circle", { cx: 10, cy: 10, r: 6, fill: "currentColor" }));
+    if (kind === "sup") s.append(svg("circle", { cx: 10, cy: 10, r: 5, fill: "currentColor", opacity: 0.6 }));
+    if (kind === "stand") s.append(svg("circle", { cx: 10, cy: 10, r: 5, fill: "none", stroke: "currentColor", "stroke-width": 1.5 }));
+    if (kind === "flag") { s.append(svg("circle", { cx: 10, cy: 10, r: 4, fill: "none", stroke: "currentColor", "stroke-width": 1.5 }), svg("circle", { cx: 10, cy: 10, r: 8, fill: "none", stroke: "currentColor", "stroke-dasharray": "2 2" })); }
     return s;
   };
   return h("ul", { class: "legend-row", "aria-label": "How to read the flower" },
@@ -214,7 +262,7 @@ function goalRow(g) {
   const pct = g.status === "done" ? 100 : g.progress;
   const prog = h("progress", { max: 100, value: pct, "aria-label": `${g.name} progress` });
   return h("li", { class: "grow" + (g.status === "parked" ? " parked" : "") },
-    h("button", { type: "button", class: "gname", onclick: () => els.drawer.open(g.id) }, g.name),
+    h("button", { type: "button", class: "gname", onclick: () => openRoute(`goal/${g.id}`) }, g.name),
     h("span", { class: "gmeta" }, `${shortDate(g.due)}  ${TIERS[g.tier]}`, g.bridge ? `  with ${domLabel(g.bridge)}` : ""),
     h("span", { class: "gstate" }, STATUS_LABEL[g.status], g.flag ? h("span", { class: "chipy" }, "Review") : null),
     prog,
@@ -522,8 +570,8 @@ function renderAlign() {
 function ringSvg(g) {
   const s = svg("svg", { viewBox: "0 0 60 60", width: 60, height: 60, class: "ring", role: "img", "aria-label": `${g.progress} percent` });
   const r = 24, C = 2 * Math.PI * r, f = g.progress / 100;
-  s.append(svg("circle", { cx: 30, cy: 30, r, fill: "none", stroke: "#d4d4d4", "stroke-width": 4 }));
-  if (f > 0) s.append(svg("circle", { cx: 30, cy: 30, r, fill: "none", stroke: "#000", "stroke-width": 4, "stroke-dasharray": `${C * f} ${C}`, transform: "rotate(-90 30 30)" }));
+  s.append(svg("circle", { cx: 30, cy: 30, r, fill: "none", stroke: "currentColor", opacity: 0.25, "stroke-width": 4 }));
+  if (f > 0) s.append(svg("circle", { cx: 30, cy: 30, r, fill: "none", stroke: "currentColor", "stroke-width": 4, "stroke-dasharray": `${C * f} ${C}`, transform: "rotate(-90 30 30)" }));
   const t = svg("text", { x: 30, y: 35, "text-anchor": "middle", class: "ring-n" }); t.textContent = `${g.progress}%`; s.append(t);
   return s;
 }
@@ -623,9 +671,9 @@ function fillQuick() {
 async function putGrat(day, slot, pos, text) {
   const k = gKey(day, slot, pos), old = S.gmap.get(k) || "";
   if (text) S.gmap.set(k, text); else S.gmap.delete(k);
-  syncAuto(day, slot); updateGratUi(); fillPractices(); fillStreak(); renderGrowthSection();
+  syncAuto(day, slot); updateGratUi(); fillPractices(); fillStreak(); renderGrowthSection(); dash?.update();
   try { await api("PUT", "gratitudes", { day, slot, pos, text }); return true; }
-  catch { if (old) S.gmap.set(k, old); else S.gmap.delete(k); syncAuto(day, slot); updateGratUi(); fillPractices(); fillStreak(); return false; }
+  catch { if (old) S.gmap.set(k, old); else S.gmap.delete(k); syncAuto(day, slot); updateGratUi(); fillPractices(); fillStreak(); dash?.update(); return false; }
 }
 function syncAuto(day, slot) {
   const pid = slot === "am" ? "p-grat-am" : "p-grat-pm";
@@ -828,7 +876,7 @@ function fillStreak() {
 }
 
 async function addWin(text, goalId) {
-  try { const r = await api("POST", "wins", { text, goalId }); S.wins.unshift(r.win); fillWins(); renderGrowthSection(); return true; }
+  try { const r = await api("POST", "wins", { text, goalId }); S.wins.unshift(r.win); fillWins(); renderGrowthSection(); dash?.update(); return true; }
   catch { return false; }
 }
 let pendingDelete = null;

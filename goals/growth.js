@@ -148,17 +148,17 @@ function draw(wrap, S, ctx) {
   for (let w = 0; w <= weeks; w += stepW) {
     const x = xs(w * 7);
     const t = svg("text", { x, y: H - 18, "text-anchor": "middle", class: "axis" }); t.textContent = `${w}`; root.append(t);
-    root.append(svg("line", { x1: x, x2: x, y1: T + ph, y2: T + ph + 4, stroke: "#000", "stroke-width": 1 }));
+    root.append(svg("line", { x1: x, x2: x, y1: T + ph, y2: T + ph + 4, stroke: "currentColor", "stroke-width": 1 }));
   }
   const xl = svg("text", { x: L + pw / 2, y: H - 2, "text-anchor": "middle", class: "axis" }); xl.textContent = "Weeks"; root.append(xl);
-  root.append(svg("line", { x1: L, x2: W - R, y1: T + ph, y2: T + ph, stroke: "#000", "stroke-width": 1 }));
-  root.append(svg("line", { x1: L, x2: L, y1: T, y2: T + ph, stroke: "#000", "stroke-width": 1 }));
+  root.append(svg("line", { x1: L, x2: W - R, y1: T + ph, y2: T + ph, stroke: "currentColor", "stroke-width": 1 }));
+  root.append(svg("line", { x1: L, x2: L, y1: T, y2: T + ph, stroke: "currentColor", "stroke-width": 1 }));
   if (N > 0) {
     if (shown.practices) root.append(svg("line", { x1: xs(0), y1: ys(0), x2: xs(N), y2: ys(early * N), stroke: "#9a9a9a", "stroke-width": 1, class: "ref" }));
     const path = (arr) => arr.map((v, i) => `${i ? "L" : "M"}${xs(i).toFixed(1)} ${ys(v).toFixed(1)}`).join(" ");
-    for (const s of vis.slice().reverse()) root.append(svg("path", { d: path(s.cum), fill: "none", stroke: "#000", "stroke-width": s.w, "stroke-dasharray": s.dash, "stroke-linecap": s.cap, "stroke-linejoin": "round" }));
+    for (const s of vis.slice().reverse()) root.append(svg("path", { d: path(s.cum), fill: "none", stroke: "currentColor", "stroke-width": s.w, "stroke-dasharray": s.dash, "stroke-linecap": s.cap, "stroke-linejoin": "round" }));
   }
-  root.append(svg("circle", { cx: xs(0), cy: ys(0), r: 4, fill: "#fff", stroke: "#000", "stroke-width": 2 }));
+  root.append(svg("circle", { cx: xs(0), cy: ys(0), r: 4, fill: "none", stroke: "currentColor", "stroke-width": 2 }));
   const tip = svg("text", { x: L + 8, y: T + 12, class: "tip" });
   root.append(tip);
   for (const t of ticks) {
@@ -166,7 +166,7 @@ function draw(wrap, S, ctx) {
     const x = xs(i);
     const g = svg("g", { class: "tick", tabindex: 0, role: "img", "aria-label": `${t.name}, done ${shortDate(t.day)}` });
     g.append(svg("rect", { x: x - 6, y: T, width: 12, height: ph, fill: "transparent" }));
-    g.append(svg("line", { x1: x, x2: x, y1: T, y2: T + ph, stroke: "#000", "stroke-width": 1, "stroke-dasharray": "1 3" }));
+    g.append(svg("line", { x1: x, x2: x, y1: T, y2: T + ph, stroke: "currentColor", "stroke-width": 1, "stroke-dasharray": "1 3" }));
     const show = () => { tip.textContent = `Done: ${t.name}`; };
     g.addEventListener("pointerenter", show); g.addEventListener("focus", show);
     g.addEventListener("pointerleave", () => { tip.textContent = ""; }); g.addEventListener("blur", () => { tip.textContent = ""; });
@@ -183,4 +183,20 @@ function draw(wrap, S, ctx) {
     ["Gratitude entries", grat.length],
   ];
   wrap.append(h("dl", { class: "stats" }, stats.map(([k, v]) => h("div", {}, h("dt", {}, k), h("dd", {}, String(v))))));
+}
+
+// Pace against the straight line from the first 14 days (the same line the compounding curve draws).
+// Returns { pct, actual, expected } where pct is positive when ahead. null when there is not enough history.
+export function paceStat(S, domainId = null) {
+  const prac = domainId ? new Set(S.practices.filter((p) => p.domain === domainId).map((p) => p.id)) : null;
+  const done = S.checkins.filter((c) => c.done && (!prac || prac.has(c.practice_id)));
+  if (!done.length) return null;
+  const allDays = [...S.checkins.map((c) => c.day), ...S.gratitudes.map((g) => g.day), ...S.wibg.map((w) => w.day), ...S.wins.map((w) => w.day)].sort();
+  const firstDay = allDays[0];
+  const N = daysBetween(firstDay, S.today);
+  if (N < 21) return null;
+  const early = done.filter((c) => daysBetween(firstDay, c.day) < 14).length / 14;
+  const expected = early * N;
+  if (expected <= 0) return null;
+  return { pct: Math.round(((done.length - expected) / expected) * 100), actual: done.length, expected: Math.round(expected) };
 }
