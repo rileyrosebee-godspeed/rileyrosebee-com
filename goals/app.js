@@ -1,9 +1,9 @@
 // The goals app: Envision, Align, Act, Growth. State comes from the API and is never cached on disk.
 import { api, ApiError } from "./api.js";
 import { h, addDays, longDate, shortDate, dayOfWeek, saved, SAVE_ERROR } from "./util.js?v=2";
-import { svg, COLORS } from "./flower.js?v=8";
+import { svg, COLORS } from "./flower.js?v=9";
 import { renderGrowth } from "./growth.js?v=3";
-import { createDash } from "./dash.js?v=4";
+import { createDash } from "./dash.js?v=5";
 import { createGuide } from "./guide.js?v=3";
 
 // Built from pieces so no gratitude copy sits in the static file as one searchable phrase.

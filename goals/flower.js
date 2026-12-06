@@ -3,7 +3,7 @@
 import { flowerGeometry, layoutGoals, lensPath, timeRadius, decimalYear, BANDS } from "./flower-geometry.js?v=1";
 const NS = "http://www.w3.org/2000/svg";
 export const R = 100;
-const VB = { x: -345, y: -352, w: 690, h: 704 };
+const VB = { x: -345, y: -356, w: 690, h: 726 };
 export const FALLBACK = { wealth: "#F5C518", craft: "#30A46C", connection: "#3E63DD", home: "#E5484D", body: "#F76B15", contribution: "#8E4EC6" };
 export const COLORS = new Proxy({}, { get: (_, id) => ({ fill: FALLBACK[id] || "#999999" }) });
 const PATTERNS = ["diag", "dots", "dash", "cross", "vert", "ring"];
