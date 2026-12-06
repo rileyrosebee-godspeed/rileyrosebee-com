@@ -144,7 +144,7 @@ export function createFlower(container, { prefix = "f-", domains: domainsIn, int
     pe.append(svg("ellipse", { rx: PETAL.rx, ry: PETAL.ry, transform: t, fill: `url(#${prefix}h-${pat})`, "fill-opacity": 0.55 }));
     petals.append(pe); petalEls.push(pe);
     const bg = svg("g", { class: "bloom", "data-domain": d.id });
-    const bt = `rotate(${A}) translate(${PETAL.shift} 0)`;
+    const bt = t; // same placement as the petal, so the bloom grows from the hub inside its own petal
     bg.append(svg("ellipse", { class: "bloom-color", rx: PETAL.rx, ry: PETAL.ry, transform: bt, fill: col.fill, "fill-opacity": 0.55 }));
     bg.append(svg("ellipse", { rx: PETAL.rx, ry: PETAL.ry, transform: bt, fill: `url(#${prefix}b-${pat})`, "fill-opacity": 0.16 }));
     bg.style.transform = "scale(0.25)";
