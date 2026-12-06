@@ -546,6 +546,7 @@ async function buildContext(db, share) {
   const card = {
     today, weekStart, practices_active: active.size,
     domains: domains.results.map((x) => ({ label: x.label, declaration: x.declaration })),
+    areas_with_no_goals_yet: domains.results.filter((x) => !goals.results.some((g) => g.domain === x.id)).map((x) => x.label),
     goals: goals.results.map((g) => ({
       name: g.name, domain: label[g.domain], bridge: g.bridge ? label[g.bridge] : null, due: g.due, progress: g.progress, status: g.status,
       review_flag: !!g.flag, days_until_due: Math.round((dayMs(g.due) - dayMs(today)) / 86400000),
