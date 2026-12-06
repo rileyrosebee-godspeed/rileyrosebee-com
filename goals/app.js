@@ -3,6 +3,7 @@ import { api, ApiError } from "./api.js";
 import { h, addDays, longDate, shortDate, dayOfWeek, saved, SAVE_ERROR } from "./util.js?v=2";
 import { createFlower, svg, COLORS } from "./flower.js?v=2";
 import { renderGrowth } from "./growth.js";
+import { createGuide } from "./guide.js?v=2";
 
 // Built from pieces so no gratitude copy sits in the static file as one searchable phrase.
 const GR = "grate" + "ful", GR_CAP = "Grate" + "ful";
@@ -60,6 +61,7 @@ export function mount(root, state) {
       h("span", { class: "brand" }, "Goals"),
       h("div", { class: "nav-links" },
         ...["Envision", "Align", "Act", "Growth"].map((n) => h("a", { href: `#${n.toLowerCase()}` }, n)),
+        h("button", { type: "button", class: "linklike", id: "guide-open" }, "Guide"),
         h("button", { type: "button", class: "linklike", id: "lock" }, "Lock"))));
   const hero = h("header", { class: "hero wrap" }, h("h1", {}, "Write the future. Then live it."));
   els.envision = h("section", { id: "envision", class: "wrap section", "aria-labelledby": "t-envision" });
@@ -67,7 +69,9 @@ export function mount(root, state) {
   els.act = h("section", { id: "act", class: "wrap section", "aria-labelledby": "t-act" });
   els.growth = h("section", { id: "growth", class: "wrap section", "aria-labelledby": "t-growth" });
   els.drawer = buildDrawer();
-  root.append(nav, hero, h("main", { id: "main" }, els.envision, els.align, els.act, els.growth), els.drawer.backdrop, els.drawer.el);
+  els.guide = createGuide({ useThis });
+  root.append(nav, hero, h("main", { id: "main" }, els.envision, els.align, els.act, els.growth), els.drawer.backdrop, els.drawer.el, els.guide.backdrop, els.guide.el);
+  nav.querySelector("#guide-open").addEventListener("click", () => els.guide.open());
   nav.querySelector("#lock").addEventListener("click", async () => { try { await api("POST", "logout", {}); } catch { /* still lock */ } location.reload(); });
   buildEnvision();
   renderAlign(); renderAct(); renderGrowthSection();
@@ -75,8 +79,8 @@ export function mount(root, state) {
   document.addEventListener("keydown", (e) => {
     const a = document.activeElement;
     const typing = a && a.matches("input, textarea, select, [contenteditable]");
-    if (e.key === "Escape") { if (els.drawer.isOpen()) els.drawer.close(); else if (typing) a.blur(); return; }
-    if (e.key === "/" && !typing && !els.drawer.isOpen() && !e.metaKey && !e.ctrlKey) {
+    if (e.key === "Escape") { if (els.guide.isOpen()) els.guide.close(); else if (els.drawer.isOpen()) els.drawer.close(); else if (typing) a.blur(); return; }
+    if (e.key === "/" && !typing && !els.drawer.isOpen() && !els.guide.isOpen() && !e.metaKey && !e.ctrlKey) {
       e.preventDefault();
       const q = document.getElementById("quick");
       if (q) { q.scrollIntoView({ block: "center" }); q.focus(); }
@@ -97,7 +101,9 @@ function afterGoalChange() { updateEnvision(); renderAlign(); renderGrowthSectio
 /* ---------- Envision ---------- */
 
 function header(id, title, kicker) {
-  return h("div", { class: "sec-head" }, h("h2", { id: `t-${id}` }, title), h("p", { class: "kicker" }, kicker));
+  const ask = { align: "review", act: "morning" }[id];
+  return h("div", { class: "sec-head" }, h("h2", { id: `t-${id}` }, title), h("p", { class: "kicker" }, kicker),
+    ask ? h("button", { type: "button", class: "linklike guide-link ask-guide", onclick: () => els.guide.open(ask) }, "Ask the guide") : null);
 }
 
 function buildEnvision() {
@@ -367,6 +373,42 @@ function buildDrawer() {
 // After a goal leaves "live", re-read focus from the server's truth.
 async function syncFocus() {
   try { const st = await api("GET", "state"); S.goals = st.goals; S.weekly_focus = st.weekly_focus; afterGoalChange(); } catch { /* keep local */ }
+}
+
+/* ---------- Guide write-backs: always by an explicit tap ---------- */
+
+async function useThis(target, text) {
+  text = String(text).slice(0, 500);
+  try {
+    if (target === "money_move" || target === "craft_move") {
+      const day = S.today, d = S.dailyMap.get(day) || { money_move: "", craft_move: "" };
+      const body = { day, moneyMove: target === "money_move" ? text : d.money_move, craftMove: target === "craft_move" ? text : d.craft_move };
+      await api("PUT", "daily", body);
+      S.dailyMap.set(day, { day, money_move: body.moneyMove, craft_move: body.craftMove });
+      if (P) fillLines();
+      return { ok: true };
+    }
+    if (target.startsWith("weekly_outcome:")) {
+      const id = target.slice("weekly_outcome:".length), g = goalById(id);
+      if (!g || !g.focus || g.status !== "live") return { ok: false, message: "That goal isn't live this week." };
+      const old = outcomeOf(id); setOutcome(id, text);
+      const ok = await pushFocus(focusGoals().map((x) => x.id));
+      if (!ok) { setOutcome(id, old); return { ok: false }; }
+      renderAlign();
+      return { ok: true };
+    }
+    const key = { review_moved: "moved", review_drifted: "drifted", review_parking: "parking" }[target];
+    if (key) {
+      const cur = S.reviews.find((r) => r.week_start === S.weekStart) || { moved: "", drifted: "", parking: "" };
+      const body = { weekStart: S.weekStart, moved: cur.moved, drifted: cur.drifted, parking: cur.parking, [key]: text };
+      await api("PUT", "reviews", body);
+      const ex = S.reviews.find((r) => r.week_start === S.weekStart);
+      if (ex) Object.assign(ex, body); else S.reviews.unshift({ ...body });
+      reviewOpen = true; renderAlign();
+      return { ok: true };
+    }
+    return { ok: false, message: "I can't file that one." };
+  } catch { return { ok: false }; }
 }
 
 /* ---------- Align ---------- */
