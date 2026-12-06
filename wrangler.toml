@@ -14,3 +14,18 @@ binding = "DB"
 database_name = "rileyrosebee-goals"
 database_id = "8e335d1d-5211-47b3-8ce2-27e740d9bad5"
 migrations_dir = "migrations"
+
+# Preview deployments use their own database so a test can never touch real data.
+# Production keeps the top-level bindings above. Pages does not inherit bindings into an
+# environment, so the CRM namespace is repeated here with the same id.
+[env.preview]
+
+[[env.preview.kv_namespaces]]
+binding = "CRM"
+id = "2272a6053d3f42c8afb0d92d6ae86803"
+
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "rileyrosebee-goals-preview"
+database_id = "400c26f8-59fe-4650-9f7e-a4fd685d6f0a"
+migrations_dir = "migrations"

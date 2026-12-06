@@ -49,14 +49,14 @@ a { color: var(--fg); text-underline-offset: 0.2em; }
   font: inherit; font-size: 1rem; line-height: 1.2; color: var(--fg); background: var(--bg);
   border: 2px solid var(--fg); border-radius: 0; padding: 10px 16px; min-height: 44px; cursor: pointer;
 }
-.btn.small { min-height: 36px; padding: 6px 12px; font-size: 0.9375rem; }
+.btn.small { min-height: 44px; padding: 6px 12px; font-size: 0.9375rem; }
 .btn.solid, .seg.on, .chip.on, .btn.on { background: var(--fg); color: var(--bg); }
 .btn:hover, .chip:hover, .seg:hover { background: var(--fg); color: var(--bg); }
 .btn:disabled { opacity: 0.5; cursor: default; }
 .btn.danger { border-style: dashed; }
 .linklike { border: 0; background: none; padding: 8px 4px; text-decoration: underline; text-underline-offset: 0.2em; min-height: 44px; }
 .linklike:hover { background: none; text-decoration-thickness: 2px; }
-.chip { border-radius: 0; padding: 6px 12px; min-height: 40px; font-size: 0.9375rem; }
+.chip { border-radius: 0; padding: 6px 12px; min-height: 44px; font-size: 0.9375rem; }
 input[type=text], input[type=date], input[type=password], select, textarea {
   width: 100%; font: inherit; font-size: 1rem; color: var(--fg); background: var(--bg);
   border: 2px solid var(--fg); border-radius: 0; padding: 10px 12px; min-height: 44px;
@@ -105,7 +105,9 @@ input[type=range] { width: 100%; accent-color: #000; min-height: 32px; }
 .flower .dot.parked .dotbody { opacity: 0.35; }
 .flower .bloom { transform-box: view-box; transform-origin: 340px 345px; transition: transform 0.6s ease-out, opacity 0.3s; }
 .flower.instant .bloom { transition: none; }
-.flower .petal-label { font-size: 17px; font-weight: 700; fill: #000; font-family: inherit; }
+.flower .petal-label { font-size: 17px; font-weight: 700; font-family: inherit; }
+.flower .petal-color { mix-blend-mode: multiply; }
+.flower .bloom-color { mix-blend-mode: multiply; }
 .flower .year-label { font-size: 11px; fill: #595959; font-family: inherit; }
 .flower .center-label { font-family: var(--hand); font-size: 22px; fill: #000; }
 .flower .dot { cursor: pointer; outline: none; }
@@ -227,3 +229,61 @@ progress::-moz-progress-bar { background: #000; }
   .flower .bloom, .flower .petal, .flower .dot, .flower .petal-label, .saved { transition: none !important; }
 }
 @media print { .nav, .drawer, .backdrop { display: none; } }
+
+/* Round two: swatches, accent rules, gratitude, wouldn't it be great, quick capture */
+.swatch { display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: -1px; border: 1px solid #000; }
+.chip { display: inline-flex; align-items: center; }
+.chips.series { margin-bottom: 12px; }
+.chips.series .chip { gap: 8px; }
+.chips.series .lg { flex: none; }
+.accent { border-left: 3px solid #8E4EC6; }
+.chiprow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chiprow .chip { min-height: 44px; }
+.quick { margin-bottom: 20px; display: grid; gap: 10px; }
+.quick input { font-size: 1.125rem; }
+.dayrow { margin-top: 8px; }
+.grat-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; align-items: start; }
+@media (max-width: 800px) { .grat-pair { grid-template-columns: 1fr; } }
+.grat .ghead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.grat h3, .wibg h3 { font-size: 1.25rem; }
+.gsub { font-size: 0.9375rem; }
+.glines { display: grid; gap: 8px; margin-top: 12px; }
+.gdots { display: inline-flex; gap: 6px; align-items: center; }
+.gd { width: 14px; height: 14px; border: 2px solid #000; border-radius: 50%; background: #fff; transition: background 0.3s; }
+.gd.on { background: #000; }
+.gdots.full .gd.on { background: #8E4EC6; border-color: #8E4EC6; }
+.gdone { min-height: 1.6em; margin-top: 8px; font-family: var(--hand); font-size: 1.375rem; }
+.grat.collapsed { padding-block: 10px; }
+.grat.collapsed .gsub { display: none; }
+.wibg { margin-bottom: 16px; }
+.wibg-frame { display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; border: 2px solid var(--fg); padding: 0 12px; min-height: 52px; margin-top: 12px; }
+.wibg-frame .lead { font-weight: 700; white-space: nowrap; color: var(--fg); user-select: none; }
+.wibg-frame input { flex: 1 1 200px; border: 0; padding-inline: 4px; min-width: 0; }
+.wibg-frame input:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
+.wibg-list { margin-top: 12px; display: grid; gap: 4px; }
+.wi { border-bottom: 1px solid var(--line); padding: 6px 0 10px; position: relative; }
+.wi-text { font: inherit; text-align: left; background: none; border: 0; color: var(--fg); padding: 8px 0; min-height: 44px; width: 100%; cursor: text; }
+.wi-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pop { margin-top: 8px; border: 2px solid var(--fg); background: var(--bg); max-height: 260px; overflow-y: auto; display: grid; }
+.pop button { font: inherit; font-size: 1rem; text-align: left; background: var(--bg); color: var(--fg); border: 0; border-bottom: 1px solid var(--line); padding: 10px 14px; min-height: 44px; cursor: pointer; }
+.pop button:hover { background: var(--fg); color: var(--bg); }
+.wibg-line { margin-top: 20px; display: grid; gap: 2px; }
+.wl-title { font-size: 0.875rem; color: var(--muted); }
+.wl-text { font-family: var(--hand); font-size: clamp(1.4rem, 3.5vw, 1.875rem); line-height: 1.3; }
+.decl-dom { font: inherit; font-size: 0.875rem; color: var(--muted); background: none; border: 0; padding: 8px 4px; min-height: 44px; cursor: text; display: inline-flex; align-items: center; }
+.decl-dom:hover:not(.static) { text-decoration: underline; }
+.decl-lab { flex: 0 1 220px; }
+.decl-btn.static { cursor: default; }
+.stepper { display: inline-flex; gap: 8px; margin-left: auto; }
+.statusrow { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.btn.big { min-height: 52px; padding-inline: 28px; font-weight: 700; }
+.practice.auto { cursor: default; }
+.practice.auto .pdom { font-style: italic; }
+.dr-head .btn { min-height: 44px; }
+@media (prefers-reduced-motion: reduce) { .gd { transition: none !important; } }
+@media (max-width: 420px) {
+  .nav-in { padding-inline: 12px; gap: 4px; }
+  .brand { font-size: 1.5rem; }
+  .nav-links { gap: 0; }
+  .nav-links a, .nav-links .linklike { padding: 0 6px; font-size: 0.9375rem; }
+}

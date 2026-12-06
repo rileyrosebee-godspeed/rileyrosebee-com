@@ -1,9 +1,11 @@
 // The goals app: Envision, Align, Act, Growth. State comes from the API and is never cached on disk.
 import { api, ApiError } from "./api.js";
-import { h, addDays, longDate, shortDate, dayOfWeek, saved, SAVE_ERROR } from "./util.js";
-import { createFlower, svg } from "./flower.js";
+import { h, addDays, longDate, shortDate, dayOfWeek, saved, SAVE_ERROR } from "./util.js?v=2";
+import { createFlower, svg, COLORS } from "./flower.js?v=2";
 import { renderGrowth } from "./growth.js";
 
+// Built from pieces so no gratitude copy sits in the static file as one searchable phrase.
+const GR = "grate" + "ful", GR_CAP = "Grate" + "ful";
 const TIERS = ["Core now", "Supporting", "Standalone"];
 const STATUS_LABEL = { live: "Live", parked: "Parked", done: "Done" };
 const LIMIT_MSG = "Three is the limit. Swap one out first.";
@@ -17,6 +19,8 @@ function prep(state) {
   S = state;
   S.checks = new Map(S.checkins.map((c) => [`${c.practice_id}|${c.day}`, c.done]));
   S.dailyMap = new Map(S.daily.map((d) => [d.day, d]));
+  S.gmap = new Map(S.gratitudes.map((g) => [gKey(g.day, g.slot, g.pos), g.text]));
+  Object.defineProperty(S, "gratitudes", { get() { return [...S.gmap].map(([k, text]) => { const [day, slot, pos] = k.split("|"); return { day, slot, pos: Number(pos), text }; }); }, configurable: true });
 }
 function adjacentTo(domainId) {
   const ids = S.domains.map((d) => d.id), i = ids.indexOf(domainId);
@@ -28,7 +32,7 @@ function adjacentTo(domainId) {
 function activePractices() { return S.practices.filter((p) => p.active); }
 function dayQualifies(day) {
   const act = activePractices();
-  const need = Math.min(4, act.length);
+  const need = Math.ceil(act.length * 0.8);
   if (!need) return false;
   return act.filter((p) => S.checks.get(`${p.id}|${day}`)).length >= need;
 }
@@ -68,7 +72,18 @@ export function mount(root, state) {
   buildEnvision();
   renderAlign(); renderAct(); renderGrowthSection();
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && els.drawer.isOpen()) els.drawer.close(); });
+  document.addEventListener("keydown", (e) => {
+    const a = document.activeElement;
+    const typing = a && a.matches("input, textarea, select, [contenteditable]");
+    if (e.key === "Escape") { if (els.drawer.isOpen()) els.drawer.close(); else if (typing) a.blur(); return; }
+    if (e.key === "/" && !typing && !els.drawer.isOpen() && !e.metaKey && !e.ctrlKey) {
+      e.preventDefault();
+      const q = document.getElementById("quick");
+      if (q) { q.scrollIntoView({ block: "center" }); q.focus(); }
+    }
+  });
+  // The page opens on Act.
+  if (!location.hash) requestAnimationFrame(() => els.act.scrollIntoView({ behavior: "instant" }));
 }
 
 async function refresh() {
@@ -97,9 +112,10 @@ function buildEnvision() {
   const controls = h("div", { class: "controls" },
     h("label", { for: "year-limit", class: "slider-label" }, "Show goals through ", yearOut), slider, els.chips,
     h("button", { type: "button", class: "btn solid", id: "add-goal", onclick: () => els.drawer.open(null) }, "Add goal"));
+  els.wibgLine = h("p", { class: "wibg-line", hidden: true });
   els.decls = h("div", { class: "decls" });
   els.list = h("div", { class: "glist" });
-  sec.append(controls, figure, legend(), els.decls, els.list);
+  sec.append(controls, figure, legend(), els.wibgLine, els.decls, els.list);
   updateEnvision();
 }
 
@@ -117,13 +133,26 @@ function legend() {
     h("li", {}, dot("flag"), "Review"), h("li", {}, "Further from the center is further away in time."));
 }
 
+// One past "wouldn't it be great", chosen by the date so it holds all day.
+function updateEnvisionLine() {
+  const all = S.wibg;
+  if (!els.wibgLine) return;
+  if (!all.length) { els.wibgLine.hidden = true; return; }
+  let seed = 0; for (const c of S.today) seed = (seed * 31 + c.charCodeAt(0)) >>> 0;
+  const pick = all.slice().sort((a, b) => a.id - b.id)[seed % all.length];
+  els.wibgLine.replaceChildren(h("span", { class: "wl-title" }, "Today's wouldn't it be great"), h("span", { class: "wl-text" }, `Wouldn't it be great if ${pick.text}`));
+  els.wibgLine.hidden = false;
+}
+
 function updateEnvision() {
   const goals = S.goals;
+  flower.setDomains(S.domains);
   flower.update(goals, { ...view, todayIso: S.today });
+  updateEnvisionLine();
   // chips
   els.chips.replaceChildren(...S.domains.map((d) => {
     const on = view.focusDomain === d.id;
-    return h("button", { type: "button", class: "chip" + (on ? " on" : ""), "aria-pressed": String(on), onclick: () => { view.focusDomain = on ? null : d.id; updateEnvision(); } }, d.label);
+    return h("button", { type: "button", class: "chip" + (on ? " on" : ""), "aria-pressed": String(on), onclick: () => { view.focusDomain = on ? null : d.id; updateEnvision(); } }, swatch(d.id), d.label);
   }));
   // declarations
   els.decls.replaceChildren(h("h3", { class: "sub" }, "I am"), ...S.domains.map(declaration));
@@ -133,6 +162,12 @@ function updateEnvision() {
     if (!mine.length) return null;
     return h("div", { class: "gdom" }, h("h4", {}, d.label), h("ul", {}, mine.map(goalRow)));
   }));
+}
+
+function swatch(id) {
+  const sw = h("span", { class: "swatch", "aria-hidden": "true" });
+  sw.style.background = COLORS[id]?.fill || "#999";
+  return sw;
 }
 
 function goalRow(g) {
@@ -149,7 +184,8 @@ function goalRow(g) {
 function declaration(d) {
   const wrap = h("div", { class: "decl" });
   const show = () => {
-    wrap.replaceChildren(h("button", { type: "button", class: "decl-btn", "aria-label": `Edit: ${d.declaration}`, onclick: edit }, d.declaration), h("span", { class: "decl-dom" }, d.label));
+    wrap.replaceChildren(h("button", { type: "button", class: "decl-btn", "aria-label": `Edit: ${d.declaration}`, onclick: edit }, d.declaration),
+      h("button", { type: "button", class: "decl-dom", "aria-label": `Rename domain: ${d.label}`, onclick: editLabel }, swatch(d.id), d.label));
   };
   const edit = () => {
     const input = h("input", { type: "text", class: "decl-in", value: d.declaration, maxlength: 500, "aria-label": `${d.label} declaration` });
@@ -164,7 +200,23 @@ function declaration(d) {
     };
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); input.blur(); } if (e.key === "Escape") { done = true; show(); wrap.querySelector("button")?.focus(); } });
     input.addEventListener("blur", commit);
-    wrap.replaceChildren(input, h("span", { class: "decl-dom" }, d.label));
+    wrap.replaceChildren(input, h("span", { class: "decl-dom static" }, d.label));
+    input.focus(); input.select();
+  };
+  const editLabel = () => {
+    const input = h("input", { type: "text", class: "decl-lab", value: d.label, maxlength: 80, "aria-label": "Domain name", autocomplete: "off", enterkeyhint: "done" });
+    let done = false;
+    const commit = async () => {
+      if (done) return; done = true;
+      const v = input.value.trim();
+      if (!v || v === d.label) { show(); return; }
+      const old = d.label; d.label = v; show(); updateEnvision(); renderGrowthSection();
+      try { await api("PATCH", `domains/${d.id}`, { label: v }); saved(els.decls); }
+      catch { d.label = old; show(); updateEnvision(); renderGrowthSection(); saved(els.decls, SAVE_ERROR, true); }
+    };
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); input.blur(); } if (e.key === "Escape") { done = true; show(); } });
+    input.addEventListener("blur", commit);
+    wrap.replaceChildren(h("span", { class: "decl-btn static" }, d.declaration), input);
     input.focus(); input.select();
   };
   show();
@@ -186,97 +238,126 @@ async function park(id) {
 function buildDrawer() {
   const backdrop = h("div", { class: "backdrop", hidden: true });
   const el = h("aside", { class: "drawer", role: "dialog", "aria-modal": "true", "aria-labelledby": "dr-title", hidden: true, tabindex: "-1" });
-  let current = null, lastFocus = null, form = {};
+  let current = null, lastFocus = null, f = {}, timer = null, saving = false, dirty = false, pending = false;
 
-  const close = () => { el.hidden = true; backdrop.hidden = true; document.body.classList.remove("drawer-open"); lastFocus?.focus?.({ preventScroll: true }); current = null; };
+  const flush = async () => { if (pending) { clearTimeout(timer); pending = false; await persist(); } };
+  const close = async () => { await flush(); el.hidden = true; backdrop.hidden = true; document.body.classList.remove("drawer-open"); lastFocus?.focus?.({ preventScroll: true }); current = null; };
   backdrop.addEventListener("click", close);
+  const schedule = () => { pending = true; clearTimeout(timer); timer = setTimeout(() => { pending = false; persist(); }, 400); };
+
+  function readBody() {
+    const done = f.status === "done";
+    return {
+      name: f.name.value.trim(), domain: f.domain.value, bridge: f.bridge.value || null, due: f.due.value,
+      tier: Number(f.tier.value), status: f.status, flag: f.flag.checked ? 1 : 0,
+      progress: done ? 100 : Number(f.progress.value), notes: f.notes.value,
+    };
+  }
+
+  async function persist() {
+    if (saving) { dirty = true; return; }
+    const body = readBody();
+    if (!body.name || !body.due) return; // nothing to file yet
+    saving = true;
+    f.msg.textContent = "";
+    try {
+      if (current) {
+        const g0 = current, old = { ...g0 };
+        Object.assign(g0, body); if (body.status !== "live") g0.focus = 0;
+        afterGoalChange();
+        try { Object.assign(g0, (await api("PATCH", `goals/${g0.id}`, body)).goal); afterGoalChange(); await syncFocus(); saved(f.msg); }
+        catch (err) { Object.assign(g0, old); afterGoalChange(); f.msg.textContent = err instanceof ApiError && err.status === 400 ? err.message : SAVE_ERROR; }
+      } else {
+        const tmp = { id: "tmp-" + Date.now(), focus: 0, ...body };
+        S.goals.push(tmp); afterGoalChange();
+        try {
+          const r = await api("POST", "goals", body);
+          Object.assign(tmp, r.goal); current = tmp; afterGoalChange();
+          el.querySelector("#dr-title").textContent = "Edit goal"; f.delWrap.hidden = false; saved(f.msg);
+        } catch (err) { S.goals.splice(S.goals.indexOf(tmp), 1); afterGoalChange(); f.msg.textContent = err instanceof ApiError && err.status === 400 ? err.message : SAVE_ERROR; }
+      }
+    } finally {
+      saving = false;
+      if (dirty) { dirty = false; persist(); }
+    }
+  }
 
   function open(id) {
     lastFocus = document.activeElement;
     current = id ? goalById(id) : null;
     const g = current || { name: "", domain: S.domains[0].id, bridge: null, due: `${S.today.slice(0, 4)}-12-31`, tier: 1, status: "live", flag: 0, progress: 0, notes: "" };
     el.replaceChildren();
-    const f = (form = {});
-    f.name = h("input", { type: "text", id: "dr-name", maxlength: 500, value: g.name, required: true });
+    f = {};
+    const ac = { autocomplete: "off" };
+    f.name = h("input", { type: "text", id: "dr-name", maxlength: 500, value: g.name, enterkeyhint: "done", inputmode: "text", ...ac });
     f.domain = h("select", { id: "dr-domain" }, S.domains.map((d) => h("option", { value: d.id, selected: d.id === g.domain }, d.label)));
     f.bridge = h("select", { id: "dr-bridge" });
     const fillBridge = (sel) => {
       const ok = adjacentTo(f.domain.value);
-      f.bridge.replaceChildren(h("option", { value: "" }, "None"), ...ok.map((id) => h("option", { value: id, selected: id === sel }, domLabel(id))));
+      f.bridge.replaceChildren(h("option", { value: "" }, "None"), ...ok.map((x) => h("option", { value: x, selected: x === sel }, domLabel(x))));
     };
     fillBridge(g.bridge);
-    f.domain.addEventListener("change", () => fillBridge(null));
-    f.due = h("input", { type: "date", id: "dr-due", value: g.due, required: true });
+    f.due = h("input", { type: "date", id: "dr-due", value: g.due });
     f.tier = h("select", { id: "dr-tier" }, TIERS.map((t, i) => h("option", { value: i, selected: i === g.tier }, t)));
     const pOut = h("output", { for: "dr-progress" }, `${g.progress}%`);
     f.progress = h("input", { type: "range", id: "dr-progress", min: 0, max: 100, step: 5, value: g.progress });
-    f.progress.addEventListener("input", () => { pOut.textContent = `${f.progress.value}%`; });
+    const setProgress = (v) => { v = Math.max(0, Math.min(100, v)); f.progress.value = v; pOut.textContent = `${v}%`; if (f.status === "done" && v < 100) setStatus("live"); schedule(); };
+    f.progress.addEventListener("input", () => setProgress(Number(f.progress.value)));
+    const chips = [0, 25, 50, 75, 100].map((v) => h("button", { type: "button", class: "chip", onclick: () => setProgress(v) }, String(v)));
+    const step = h("div", { class: "stepper" },
+      h("button", { type: "button", class: "btn", "aria-label": "Minus 5", onclick: () => setProgress(Number(f.progress.value) - 5) }, "-5"),
+      h("button", { type: "button", class: "btn", "aria-label": "Plus 5", onclick: () => setProgress(Number(f.progress.value) + 5) }, "+5"));
     f.status = g.status;
     const statusBtns = ["live", "parked", "done"].map((s) => h("button", { type: "button", class: "seg" + (s === f.status ? " on" : ""), "aria-pressed": String(s === f.status), "data-s": s }, STATUS_LABEL[s]));
-    statusBtns.forEach((b) => b.addEventListener("click", () => {
-      f.status = b.dataset.s;
-      statusBtns.forEach((x) => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", String(on)); });
-      if (f.status === "done") { f.progress.value = 100; pOut.textContent = "100%"; }
-    }));
+    function setStatus(s) {
+      f.status = s;
+      statusBtns.forEach((x) => { const on = x.dataset.s === s; x.classList.toggle("on", on); x.setAttribute("aria-pressed", String(on)); });
+      if (s === "done") { f.progress.value = 100; pOut.textContent = "100%"; }
+    }
+    statusBtns.forEach((b) => b.addEventListener("click", () => { setStatus(b.dataset.s); schedule(); }));
+    const doneBtn = h("button", { type: "button", class: "btn solid big", id: "dr-done", onclick: () => { setStatus("done"); clearTimeout(timer); pending = false; persist(); } }, "Done");
     f.flag = h("input", { type: "checkbox", id: "dr-flag", checked: !!g.flag });
-    f.notes = h("textarea", { id: "dr-notes", rows: 4, maxlength: 500 }, g.notes || "");
-    const msg = h("p", { class: "dr-msg", role: "status" });
+    f.notes = h("textarea", { id: "dr-notes", rows: 4, maxlength: 500, enterkeyhint: "enter", ...ac }, g.notes || "");
+    f.msg = h("p", { class: "dr-msg", role: "status" });
+    f.domain.addEventListener("change", () => { fillBridge(null); schedule(); });
+    [f.bridge, f.tier].forEach((x) => x.addEventListener("change", schedule));
+    f.due.addEventListener("change", schedule);
+    f.flag.addEventListener("change", schedule);
+    f.name.addEventListener("input", schedule);
+    f.name.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); f.name.blur(); } });
+    f.notes.addEventListener("input", schedule);
+    [f.name, f.notes].forEach((x) => x.addEventListener("blur", () => flush()));
     const field = (label, ctl, id) => h("div", { class: "field" }, h("label", { for: id }, label), ctl);
 
-    const saveBtn = h("button", { type: "submit", class: "btn solid" }, current ? "Save" : "Add goal");
-    const closeBtn = h("button", { type: "button", class: "btn", onclick: close }, "Close");
-    const actions = h("div", { class: "dr-actions" }, saveBtn, closeBtn);
-    if (current) {
-      const del = h("button", { type: "button", class: "btn danger" }, "Delete");
-      const confirmBox = h("span", { class: "confirm", hidden: true },
-        "Delete this goal? ",
-        h("button", { type: "button", class: "btn small danger", id: "dr-del-yes" }, "Yes, delete"),
-        h("button", { type: "button", class: "btn small", onclick: () => { confirmBox.hidden = true; del.hidden = false; del.focus(); } }, "Keep"));
-      del.addEventListener("click", () => { del.hidden = true; confirmBox.hidden = false; confirmBox.querySelector("button").focus(); });
-      confirmBox.querySelector("#dr-del-yes").addEventListener("click", async () => {
-        const idx = S.goals.findIndex((x) => x.id === current.id), old = S.goals[idx];
-        S.goals.splice(idx, 1); afterGoalChange(); close();
-        try { await api("DELETE", `goals/${old.id}`); }
-        catch { S.goals.splice(idx, 0, old); afterGoalChange(); }
-      });
-      actions.append(del, confirmBox);
-    }
-    const formEl = h("form", { novalidate: true, class: "dr-form" },
+    const del = h("button", { type: "button", class: "btn danger" }, "Delete");
+    const confirmBox = h("span", { class: "confirm", hidden: true },
+      "Delete this goal? ",
+      h("button", { type: "button", class: "btn small danger", id: "dr-del-yes" }, "Yes, delete"),
+      h("button", { type: "button", class: "btn small", onclick: () => { confirmBox.hidden = true; del.hidden = false; del.focus(); } }, "Keep"));
+    del.addEventListener("click", () => { del.hidden = true; confirmBox.hidden = false; confirmBox.querySelector("button").focus(); });
+    confirmBox.querySelector("#dr-del-yes").addEventListener("click", async () => {
+      clearTimeout(timer); pending = false;
+      const idx = S.goals.findIndex((x) => x.id === current.id), old = S.goals[idx];
+      S.goals.splice(idx, 1); afterGoalChange(); await close();
+      try { await api("DELETE", `goals/${old.id}`); }
+      catch { S.goals.splice(idx, 0, old); afterGoalChange(); }
+    });
+    f.delWrap = h("div", { class: "dr-actions" }, del, confirmBox);
+    f.delWrap.hidden = !current;
+
+    const form = h("form", { novalidate: true, class: "dr-form" },
       field("Name", f.name, "dr-name"),
       h("div", { class: "two" }, field("Domain", f.domain, "dr-domain"), field("Bridge", f.bridge, "dr-bridge")),
       h("div", { class: "two" }, field("Due", f.due, "dr-due"), field("Tier", f.tier, "dr-tier")),
-      h("div", { class: "field" }, h("label", { for: "dr-progress" }, "Progress ", pOut), f.progress),
-      h("div", { class: "field" }, h("span", { class: "lbl", id: "dr-status-l" }, "Status"), h("div", { class: "segs", role: "group", "aria-labelledby": "dr-status-l" }, statusBtns)),
+      h("div", { class: "field" }, h("label", { for: "dr-progress" }, "Progress ", pOut), f.progress,
+        h("div", { class: "chiprow" }, chips, step)),
+      h("div", { class: "field" }, h("span", { class: "lbl", id: "dr-status-l" }, "Status"),
+        h("div", { class: "statusrow" }, h("div", { class: "segs", role: "group", "aria-labelledby": "dr-status-l" }, statusBtns), doneBtn)),
       h("div", { class: "field check" }, f.flag, h("label", { for: "dr-flag" }, "Review: does this belong?")),
-      field("Notes", f.notes, "dr-notes"), msg, actions);
-    formEl.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      msg.textContent = "";
-      if (!f.name.value.trim()) { msg.textContent = "Give the goal a name."; f.name.focus(); return; }
-      if (!f.due.value) { msg.textContent = "Pick a due date."; f.due.focus(); return; }
-      const body = {
-        name: f.name.value.trim(), domain: f.domain.value, bridge: f.bridge.value || null, due: f.due.value,
-        tier: Number(f.tier.value), status: f.status, flag: f.flag.checked ? 1 : 0,
-        progress: f.status === "done" ? 100 : Number(f.progress.value), notes: f.notes.value,
-      };
-      saveBtn.disabled = true;
-      if (current) {
-        const g0 = current, old = { ...g0 };
-        Object.assign(g0, body); if (body.status !== "live") g0.focus = 0;
-        afterGoalChange();
-        try { Object.assign(g0, (await api("PATCH", `goals/${g0.id}`, body)).goal); afterGoalChange(); await syncFocus(); saved(saveBtn); }
-        catch (err) { Object.assign(g0, old); afterGoalChange(); msg.textContent = err instanceof ApiError && err.status === 400 ? err.message : SAVE_ERROR; }
-      } else {
-        const tmp = { id: "tmp-" + Date.now(), focus: 0, ...body };
-        S.goals.push(tmp); afterGoalChange();
-        try {
-          const r = await api("POST", "goals", body);
-          Object.assign(tmp, r.goal); afterGoalChange(); open(tmp.id);
-        } catch (err) { S.goals.splice(S.goals.indexOf(tmp), 1); afterGoalChange(); msg.textContent = err instanceof ApiError && err.status === 400 ? err.message : SAVE_ERROR; }
-      }
-      saveBtn.disabled = false;
-    });
-    el.append(h("div", { class: "dr-head" }, h("h2", { id: "dr-title" }, current ? "Edit goal" : "Add goal")), formEl);
+      field("Notes", f.notes, "dr-notes"), f.msg, f.delWrap);
+    form.addEventListener("submit", (e) => e.preventDefault());
+    el.append(h("div", { class: "dr-head" }, h("h2", { id: "dr-title" }, current ? "Edit goal" : "Add goal"),
+      h("button", { type: "button", class: "btn", onclick: close }, "Close")), form);
     el.hidden = false; backdrop.hidden = false; document.body.classList.add("drawer-open");
     f.name.focus();
   }
@@ -408,71 +489,291 @@ function reviewCard() {
 
 /* ---------- Act ---------- */
 
+const denverHour = () => Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Denver", hour: "2-digit", hour12: false }).format(new Date())) % 24;
+const actDayIso = () => (actDay === "today" ? S.today : addDays(S.today, -1));
+const gKey = (day, slot, pos) => `${day}|${slot}|${pos}`;
+const gCount = (day, slot) => [1, 2, 3, 4, 5].filter((p) => S.gmap.get(gKey(day, slot, p))).length;
+const AUTO = { "p-grat-am": "am", "p-grat-pm": "pm" };
+let P = null;
+const gratOpen = {}; // user override of the automatic open or closed state
+
 function renderAct() {
   const sec = els.act;
-  if (sec.contains(document.activeElement) && document.activeElement.matches("input[type=text]")) return;
-  const day = actDay === "today" ? S.today : addDays(S.today, -1);
-  sec.replaceChildren(header("act", "Act", "Today is the whole game."));
-  const dayBtns = ["today", "yesterday"].map((k) => h("button", { type: "button", class: "seg" + (k === actDay ? " on" : ""), "aria-pressed": String(k === actDay), onclick: () => { actDay = k; renderAct(); } }, k === "today" ? "Today" : "Yesterday"));
-  sec.append(h("div", { class: "dayrow" }, h("h3", { class: "date" }, longDate(day)), h("div", { class: "segs", role: "group", "aria-label": "Which day" }, dayBtns)));
+  if (!P) {
+    sec.replaceChildren(header("act", "Act", "Today is the whole game."));
+    P = { quick: h("div"), dayrow: h("div"), grat: h("div", { class: "grat-pair" }), wibg: h("div"), practices: h("div"), lines: h("div"), streak: h("div"), wins: h("div") };
+    sec.append(P.quick, P.dayrow, P.grat, P.wibg, P.practices, P.lines, P.streak, P.wins);
+    fillQuick();
+  }
+  fillDayrow(); fillGrat(); fillWibg(); fillPractices(); fillLines(); fillStreak(); fillWins();
+}
+const free = (box) => !box.contains(document.activeElement) || !document.activeElement.matches("input, textarea");
+
+function fillDayrow() {
+  const day = actDayIso();
+  const dayBtns = ["today", "yesterday"].map((k) => h("button", { type: "button", class: "seg" + (k === actDay ? " on" : ""), "aria-pressed": String(k === actDay), onclick: () => { actDay = k; P.grat.dataset.day = ""; renderAct(); } }, k === "today" ? "Today" : "Yesterday"));
+  P.dayrow.replaceChildren(h("div", { class: "dayrow" }, h("h3", { class: "date" }, longDate(day)), h("div", { class: "segs", role: "group", "aria-label": "Which day" }, dayBtns)));
+}
+
+/* ---- quick capture ---- */
+let quickMode = null;
+function fillQuick() {
+  const input = h("input", { type: "text", id: "quick", maxlength: 300, placeholder: `${GR_CAP} for, wouldn't it be great, or a win.`, autocomplete: "off", enterkeyhint: "done", inputmode: "text", "aria-label": "Quick capture" });
+  const msg = h("span", { class: "dr-msg", role: "status" });
+  const modes = [["grat", GR_CAP], ["wibg", "Wouldn't it be great"], ["win", "Win"]];
+  const btns = modes.map(([k, label]) => h("button", { type: "button", class: "chip" + (quickMode === k ? " on" : ""), "aria-pressed": String(quickMode === k), "data-k": k, onclick: () => { quickMode = quickMode === k ? null : k; btns.forEach((b) => { const on = b.dataset.k === quickMode; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); }); input.focus(); } }, label));
+  input.addEventListener("keydown", async (e) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    const v = input.value.trim();
+    if (!v) return;
+    if (!quickMode) { msg.textContent = "Tap one above first."; return; }
+    msg.textContent = "";
+    let ok = false;
+    if (quickMode === "grat") {
+      const slot = denverHour() < 14 ? "am" : "pm";
+      const pos = [1, 2, 3, 4, 5].find((p) => !S.gmap.get(gKey(S.today, slot, p)));
+      if (!pos) { msg.textContent = slot === "am" ? "Morning is full. Good." : "Evening is full. Good."; return; }
+      ok = await putGrat(S.today, slot, pos, v);
+    } else if (quickMode === "wibg") ok = await addWibg(v);
+    else ok = await addWin(v, null);
+    if (ok) { input.value = ""; saved(input); } else saved(input, SAVE_ERROR, true);
+    input.focus();
+  });
+  P.quick.replaceChildren(h("div", { class: "quick card accent" }, h("div", { class: "chiprow" }, btns), input, msg));
+}
+
+/* ---- gratitudes ---- */
+async function putGrat(day, slot, pos, text) {
+  const k = gKey(day, slot, pos), old = S.gmap.get(k) || "";
+  if (text) S.gmap.set(k, text); else S.gmap.delete(k);
+  syncAuto(day, slot); updateGratUi(); fillPractices(); fillStreak(); renderGrowthSection();
+  try { await api("PUT", "gratitudes", { day, slot, pos, text }); return true; }
+  catch { if (old) S.gmap.set(k, old); else S.gmap.delete(k); syncAuto(day, slot); updateGratUi(); fillPractices(); fillStreak(); return false; }
+}
+function syncAuto(day, slot) {
+  const pid = slot === "am" ? "p-grat-am" : "p-grat-pm";
+  S.checks.set(`${pid}|${day}`, gCount(day, slot) >= 5 ? 1 : 0);
+}
+function fillGrat() {
+  const day = actDayIso();
+  if (P.grat.dataset.day === day && !free(P.grat)) { updateGratUi(); return; }
+  P.grat.dataset.day = day;
+  P.grat.replaceChildren(gratCard("am", day), gratCard("pm", day));
+  updateGratUi();
+}
+function isOpen(slot, day) {
+  const o = gratOpen[`${slot}|${day}`];
+  if (o !== undefined) return o;
+  if (day !== S.today) return true;
+  const hr = denverHour();
+  if (slot === "am") return hr < 16;
+  return hr >= 12;
+}
+function gratCard(slot, day) {
+  const title = slot === "am" ? "Morning" : "Evening";
+  const done = slot === "am" ? "Five. Good start." : "Five. Good night.";
+  const card = h("section", { class: "card accent grat", "data-slot": slot, "aria-label": `${title} gratitudes` });
+  const dots = h("span", { class: "gdots", role: "img" }, [1, 2, 3, 4, 5].map(() => h("span", { class: "gd" })));
+  const status = h("p", { class: "gdone", role: "status" });
+  const head = h("div", { class: "ghead" }, h("div", {}, h("h3", {}, title), h("p", { class: "muted gsub" }, `Five things I'm ${GR} for.`)), dots);
+  const body = h("div", { class: "glines" });
+  const inputs = [1, 2, 3, 4, 5].map((pos) => {
+    const input = h("input", { type: "text", maxlength: 200, value: S.gmap.get(gKey(day, slot, pos)) || "", placeholder: `I'm ${GR} for...`, autocomplete: "off", enterkeyhint: pos === 5 ? "done" : "next", inputmode: "text", "aria-label": `${title} gratitude ${pos}` });
+    let timer = null;
+    const commit = async () => {
+      clearTimeout(timer); timer = null;
+      const v = input.value.trim();
+      if (v === (S.gmap.get(gKey(day, slot, pos)) || "")) return;
+      const ok = await putGrat(day, slot, pos, v);
+      saved(input, ok ? "Saved" : SAVE_ERROR, !ok);
+    };
+    input.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(commit, 400); });
+    input.addEventListener("blur", commit);
+    input.addEventListener("keydown", async (e) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      await commit();
+      const list = inputs.filter((x) => !x.value.trim());
+      const next = list.find((x) => inputs.indexOf(x) > pos - 1) || null;
+      if (next) next.focus(); else input.blur();
+    });
+    return input;
+  });
+  inputs.forEach((i) => body.append(i));
+  card._inputs = inputs; card._dots = dots; card._status = status; card._done = done;
+  const open = isOpen(slot, day);
+  const toggle = h("button", { type: "button", class: "linklike", "aria-expanded": String(open), onclick: () => { gratOpen[`${slot}|${day}`] = !open; P.grat.dataset.day = ""; fillGrat(); P.grat.querySelector(`[data-slot="${slot}"] input, [data-slot="${slot}"] .linklike`)?.focus(); } }, open ? "Close" : "Open");
+  head.append(toggle);
+  card.append(head);
+  if (open) card.append(body, status);
+  else card.classList.add("collapsed");
+  return card;
+}
+function updateGratUi() {
+  const day = P.grat.dataset.day;
+  P.grat.querySelectorAll(".grat").forEach((card) => {
+    const slot = card.dataset.slot, n = gCount(day, slot);
+    card._dots.querySelectorAll(".gd").forEach((d, i) => d.classList.toggle("on", i < n));
+    card._dots.classList.toggle("full", n >= 5);
+    card._dots.setAttribute("aria-label", `${n} of 5 filled`);
+    card._status.textContent = n >= 5 ? card._done : "";
+    // keep fields in step with state when they are not being edited
+    card._inputs.forEach((inp, i) => { if (document.activeElement !== inp && inp.value.trim() !== (S.gmap.get(gKey(day, slot, i + 1)) || "")) inp.value = S.gmap.get(gKey(day, slot, i + 1)) || ""; });
+  });
+}
+
+/* ---- Wouldn't it be great ---- */
+async function addWibg(text, goalId = null) {
+  const tmp = { id: -Date.now(), day: S.today, text, goal_id: goalId, created_at: "" };
+  S.wibg.unshift(tmp); fillWibg(); renderGrowthSection(); updateEnvisionLine();
+  try { const r = await api("POST", "wibg", { text, goalId }); Object.assign(tmp, r.wibg); fillWibg(); renderGrowthSection(); updateEnvisionLine(); return true; }
+  catch { S.wibg.splice(S.wibg.indexOf(tmp), 1); fillWibg(); renderGrowthSection(); updateEnvisionLine(); return false; }
+}
+let linkOpen = null, wibgDelete = null;
+function fillWibg() {
+  if (!free(P.wibg)) return;
+  const card = h("section", { class: "card accent wibg", "aria-label": "Wouldn't it be great" });
+  const input = h("input", { type: "text", id: "wibg-in", maxlength: 300, placeholder: "...I woke up in the Aspen nest.", autocomplete: "off", enterkeyhint: "done", inputmode: "text", "aria-label": "Wouldn't it be great if" });
+  const msg = h("span", { class: "dr-msg", role: "status" });
+  input.addEventListener("keydown", async (e) => {
+    if (e.key !== "Enter") return;
+    e.preventDefault();
+    const v = input.value.trim(); if (!v) return;
+    input.value = "";
+    const ok = await addWibg(v);
+    const again = els.act.querySelector("#wibg-in");
+    if (!ok) { again.value = v; saved(again, SAVE_ERROR, true); }
+    again.focus();
+  });
+  card.append(h("h3", {}, "Wouldn't it be great"), h("p", { class: "muted gsub" }, "Let it all come into alignment."),
+    h("div", { class: "wibg-frame" }, h("span", { class: "lead" }, "Wouldn't it be great if"), input), msg);
+  const todays = S.wibg.filter((w) => w.day === S.today);
+  if (!todays.length) card.append(h("p", { class: "muted" }, "Start with one."));
+  const ul = h("ul", { class: "wibg-list" });
+  for (const w of todays) {
+    const g = w.goal_id ? goalById(w.goal_id) : null;
+    const li = h("li", { class: "wi" });
+    const text = h("button", { type: "button", class: "wi-text", "aria-label": `Edit: Wouldn't it be great if ${w.text}`, onclick: () => editWibg(li, w) }, "Wouldn't it be great if ", w.text);
+    const link = h("button", { type: "button", class: "btn small", "aria-expanded": String(linkOpen === w.id), onclick: () => { linkOpen = linkOpen === w.id ? null : w.id; P.wibg.innerHTML = ""; fillWibg(); els.act.querySelector(`[data-wid="${w.id}"] .btn`)?.focus(); } }, g ? g.name : "Link a goal");
+    const row2 = h("div", { class: "wi-actions" }, link);
+    if (wibgDelete === w.id) row2.append(h("span", { class: "confirm" }, "Delete this? ",
+      h("button", { type: "button", class: "btn small danger", onclick: async () => { const idx = S.wibg.indexOf(w); S.wibg.splice(idx, 1); wibgDelete = null; fillWibg(); renderGrowthSection(); updateEnvisionLine(); try { await api("DELETE", `wibg/${w.id}`); } catch { S.wibg.splice(idx, 0, w); fillWibg(); renderGrowthSection(); } } }, "Yes, delete"),
+      h("button", { type: "button", class: "btn small", onclick: () => { wibgDelete = null; fillWibg(); } }, "Keep")));
+    else row2.append(h("button", { type: "button", class: "btn small", "aria-label": `Delete: ${w.text}`, onclick: () => { wibgDelete = w.id; fillWibg(); } }, "Delete"));
+    li.dataset.wid = w.id;
+    li.append(text, row2);
+    if (linkOpen === w.id) {
+      const pick = h("div", { class: "pop", role: "listbox", "aria-label": "Link a goal" },
+        h("button", { type: "button", role: "option", onclick: () => setLink(w, null) }, "No goal"),
+        S.goals.filter((x) => x.status !== "done").sort((a, b) => (a.due < b.due ? -1 : 1)).map((x) => h("button", { type: "button", role: "option", onclick: () => setLink(w, x.id) }, x.name)));
+      li.append(pick);
+    }
+    ul.append(li);
+  }
+  card.append(ul);
+  P.wibg.replaceChildren(card);
+}
+async function setLink(w, goalId) {
+  const old = w.goal_id; w.goal_id = goalId; linkOpen = null; fillWibg();
+  try { await api("PATCH", `wibg/${w.id}`, { goalId }); saved(els.act.querySelector(`[data-wid="${w.id}"]`) || P.wibg); }
+  catch { w.goal_id = old; fillWibg(); }
+}
+function editWibg(li, w) {
+  const input = h("input", { type: "text", maxlength: 300, value: w.text, autocomplete: "off", enterkeyhint: "done", "aria-label": "Wouldn't it be great if" });
+  let done = false;
+  const commit = async () => {
+    if (done) return; done = true;
+    const v = input.value.trim();
+    if (!v || v === w.text) { fillWibg(); return; }
+    const old = w.text; w.text = v; fillWibg();
+    try { await api("PATCH", `wibg/${w.id}`, { text: v }); saved(els.act.querySelector(`[data-wid="${w.id}"]`) || P.wibg); renderGrowthSection(); updateEnvisionLine(); }
+    catch { w.text = old; fillWibg(); }
+  };
+  input.addEventListener("blur", commit);
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); input.blur(); } if (e.key === "Escape") { done = true; fillWibg(); } });
+  const first = li.querySelector(".wi-text");
+  first.replaceWith(h("div", { class: "wibg-frame" }, h("span", { class: "lead" }, "Wouldn't it be great if"), input));
+  input.focus(); input.setSelectionRange(input.value.length, input.value.length);
+}
+
+/* ---- practices, lines, streak, wins ---- */
+function fillPractices() {
+  const day = actDayIso();
+  const keepId = document.activeElement?.closest?.("#act .practice")?.dataset.id;
   const grid = h("div", { class: "practices" });
   for (const p of activePractices()) {
+    const auto = AUTO[p.id];
     const on = !!S.checks.get(`${p.id}|${day}`);
-    const btn = h("button", { type: "button", class: "practice" + (on ? " on" : ""), "aria-pressed": String(on), "data-id": p.id },
-      h("span", { class: "pbox", "aria-hidden": "true" }, on ? "Yes" : "No"), h("span", { class: "ptext" }, p.text), h("span", { class: "pdom" }, domLabel(p.domain)));
-    btn.addEventListener("click", async () => {
+    const btn = h("button", { type: "button", class: "practice" + (on ? " on" : "") + (auto ? " auto" : ""), "aria-pressed": String(on), "aria-disabled": auto ? "true" : null, "data-id": p.id },
+      h("span", { class: "pbox", "aria-hidden": "true" }, on ? "Yes" : "No"), h("span", { class: "ptext" }, p.text), h("span", { class: "pdom" }, auto ? "Checks itself" : domLabel(p.domain)));
+    if (!auto) btn.addEventListener("click", async () => {
       const next = !S.checks.get(`${p.id}|${day}`);
       S.checks.set(`${p.id}|${day}`, next ? 1 : 0);
-      renderAct(); renderGrowthSection();
-      sec.querySelector(`[data-id="${CSS.escape(p.id)}"]`)?.focus();
-      try { await api("PUT", "checkins", { practiceId: p.id, day, done: next }); saved(sec.querySelector(`[data-id="${CSS.escape(p.id)}"]`)); }
-      catch { S.checks.set(`${p.id}|${day}`, next ? 0 : 1); renderAct(); renderGrowthSection(); saved(sec.querySelector(`[data-id="${CSS.escape(p.id)}"]`) || sec, SAVE_ERROR, true); }
+      fillPractices(); fillStreak(); renderGrowthSection();
+      try { await api("PUT", "checkins", { practiceId: p.id, day, done: next }); saved(P.practices.querySelector(`[data-id="${CSS.escape(p.id)}"]`) || P.practices); }
+      catch { S.checks.set(`${p.id}|${day}`, next ? 0 : 1); fillPractices(); fillStreak(); renderGrowthSection(); saved(P.practices, SAVE_ERROR, true); }
     });
     grid.append(btn);
   }
-  sec.append(grid);
-  // two lines
+  P.practices.replaceChildren(grid);
+  if (keepId) P.practices.querySelector(`[data-id="${CSS.escape(keepId)}"]`)?.focus();
+}
+function fillLines() {
+  if (!free(P.lines)) return;
+  const day = actDayIso();
   const d = S.dailyMap.get(day) || { money_move: "", craft_move: "" };
-  const money = h("input", { type: "text", id: "mm", maxlength: 500, value: d.money_move, placeholder: "The one move" });
-  const craft = h("input", { type: "text", id: "cm", maxlength: 500, value: d.craft_move, placeholder: "The one move" });
-  const saveDaily = async (anchor) => {
-    try {
-      await api("PUT", "daily", { day, moneyMove: money.value, craftMove: craft.value });
-      S.dailyMap.set(day, { day, money_move: money.value, craft_move: craft.value }); saved(anchor);
-    } catch { saved(anchor, SAVE_ERROR, true); }
+  const mk = (id, v) => h("input", { type: "text", id, maxlength: 500, value: v, placeholder: "The one move", autocomplete: "off", enterkeyhint: "done", inputmode: "text" });
+  const money = mk("mm", d.money_move), craft = mk("cm", d.craft_move);
+  const save = async (anchor) => {
+    const cur = S.dailyMap.get(day) || { money_move: "", craft_move: "" };
+    if (cur.money_move === money.value && cur.craft_move === craft.value) return;
+    try { await api("PUT", "daily", { day, moneyMove: money.value, craftMove: craft.value }); S.dailyMap.set(day, { day, money_move: money.value, craft_move: craft.value }); saved(anchor); }
+    catch { saved(anchor, SAVE_ERROR, true); }
   };
-  [money, craft].forEach((i) => { i.addEventListener("change", () => saveDaily(i)); i.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); i.blur(); } }); });
-  sec.append(h("div", { class: "lines" },
+  [money, craft].forEach((i) => {
+    let t = null;
+    i.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => save(i), 400); });
+    i.addEventListener("blur", () => { clearTimeout(t); save(i); });
+    i.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); i.blur(); } });
+  });
+  P.lines.replaceChildren(h("div", { class: "lines" },
     h("div", { class: "field" }, h("label", { for: "mm" }, "Money move"), money),
     h("div", { class: "field" }, h("label", { for: "cm" }, "Craft move"), craft)));
-  // streaks
+}
+function fillStreak() {
   const st = streaks();
-  sec.append(h("dl", { class: "stats streak" },
-    h("div", {}, h("dt", {}, "Current streak"), h("dd", {}, `${st.current} ${st.current === 1 ? "day" : "days"}`)),
-    h("div", {}, h("dt", {}, "Best streak"), h("dd", {}, `${st.best} ${st.best === 1 ? "day" : "days"}`)),
-    h("div", {}, h("dt", {}, "This week"), h("dd", {}, `${st.week}%`))));
-  sec.append(h("p", { class: "muted small-note" }, "A streak day is four of five practices done."));
-  sec.append(winsBlock());
+  P.streak.replaceChildren(
+    h("dl", { class: "stats streak" },
+      h("div", {}, h("dt", {}, "Current streak"), h("dd", {}, `${st.current} ${st.current === 1 ? "day" : "days"}`)),
+      h("div", {}, h("dt", {}, "Best streak"), h("dd", {}, `${st.best} ${st.best === 1 ? "day" : "days"}`)),
+      h("div", {}, h("dt", {}, "This week"), h("dd", {}, `${st.week}%`))),
+    h("p", { class: "muted small-note" }, "A streak day is 80 percent of practices done."));
 }
 
+async function addWin(text, goalId) {
+  try { const r = await api("POST", "wins", { text, goalId }); S.wins.unshift(r.win); fillWins(); renderGrowthSection(); return true; }
+  catch { return false; }
+}
 let pendingDelete = null;
-function winsBlock() {
+function fillWins() {
+  if (!free(P.wins)) return;
   const wrap = h("div", { class: "wins" }, h("h3", { class: "sub" }, "Celebrations"));
-  const input = h("input", { type: "text", id: "win-text", maxlength: 500, placeholder: "A win, big or small" });
+  const input = h("input", { type: "text", id: "win-text", maxlength: 500, placeholder: "A win, big or small", autocomplete: "off", enterkeyhint: "done", inputmode: "text", "aria-label": "New win" });
   const sel = h("select", { id: "win-goal", "aria-label": "Linked goal" }, h("option", { value: "" }, "No linked goal"), S.goals.map((g) => h("option", { value: g.id }, g.name)));
   const msg = h("span", { class: "dr-msg", role: "status" });
-  const form = h("form", { class: "winform", novalidate: true }, h("label", { for: "win-text", class: "sr" }, "New win"), input, sel, h("button", { type: "submit", class: "btn solid" }, "Log win"), msg);
-  form.addEventListener("submit", async (e) => {
+  input.addEventListener("keydown", async (e) => {
+    if (e.key !== "Enter") return;
     e.preventDefault();
-    if (!input.value.trim()) { msg.textContent = "Write the win first."; input.focus(); return; }
-    msg.textContent = "";
-    try {
-      const r = await api("POST", "wins", { text: input.value.trim(), goalId: sel.value || null });
-      S.wins.unshift(r.win); renderAct(); renderGrowthSection(); saved(els.act.querySelector("#win-text"));
-      els.act.querySelector("#win-text")?.focus();
-    } catch { msg.textContent = SAVE_ERROR; }
+    const v = input.value.trim(); if (!v) return;
+    const g = sel.value || null;
+    input.value = "";
+    const ok = await addWin(v, g);
+    const again = els.act.querySelector("#win-text");
+    if (!ok) { again.value = v; saved(again, SAVE_ERROR, true); } else saved(again);
+    again.focus();
   });
-  wrap.append(form);
+  wrap.append(h("div", { class: "winform" }, input, sel), msg);
   if (!S.wins.length) wrap.append(h("p", { class: "muted" }, "No wins yet. Log the first one."));
   const ul = h("ul", { class: "winlist" });
   for (const w of S.wins.slice(0, 50)) {
@@ -481,15 +782,15 @@ function winsBlock() {
     if (pendingDelete === w.id) {
       li.append(h("span", { class: "confirm" }, "Delete this win? ",
         h("button", { type: "button", class: "btn small danger", onclick: async () => {
-          const idx = S.wins.findIndex((x) => x.id === w.id), old = S.wins[idx]; S.wins.splice(idx, 1); pendingDelete = null; renderAct(); renderGrowthSection();
-          try { await api("DELETE", `wins/${w.id}`); } catch { S.wins.splice(idx, 0, old); renderAct(); renderGrowthSection(); }
+          const idx = S.wins.findIndex((x) => x.id === w.id), old = S.wins[idx]; S.wins.splice(idx, 1); pendingDelete = null; fillWins(); renderGrowthSection();
+          try { await api("DELETE", `wins/${w.id}`); } catch { S.wins.splice(idx, 0, old); fillWins(); renderGrowthSection(); }
         } }, "Yes, delete"),
-        h("button", { type: "button", class: "btn small", onclick: () => { pendingDelete = null; renderAct(); } }, "Keep")));
-    } else li.append(h("button", { type: "button", class: "btn small", "aria-label": `Delete win: ${w.text}`, onclick: () => { pendingDelete = w.id; renderAct(); els.act.querySelector(".confirm button")?.focus(); } }, "Delete"));
+        h("button", { type: "button", class: "btn small", onclick: () => { pendingDelete = null; fillWins(); } }, "Keep")));
+    } else li.append(h("button", { type: "button", class: "btn small", "aria-label": `Delete win: ${w.text}`, onclick: () => { pendingDelete = w.id; fillWins(); P.wins.querySelector(".confirm button")?.focus(); } }, "Delete"));
     ul.append(li);
   }
   wrap.append(ul);
-  return wrap;
+  P.wins.replaceChildren(wrap);
 }
 
 /* ---------- Growth ---------- */

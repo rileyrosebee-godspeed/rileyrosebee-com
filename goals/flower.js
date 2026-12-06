@@ -5,6 +5,16 @@ const ANCHORS = [[2026.9, 66], [2028, 135], [2029, 168], [2030, 196], [2033, 232
 export const RING_YEARS = [2027, 2028, 2029, 2030, 2033, 2040, 2050];
 const PETAL = { rx: 135, ry: 122, shift: 150, labelR: 303 };
 const GRAY = "#c4c4c4";
+// Rainbow around the flower, clockwise from Home: red, orange, yellow, green, blue. Purple is the accent.
+export const COLORS = {
+  home: { fill: "#E5484D", dark: "#C2272D" },
+  body: { fill: "#F76B15", dark: "#C2410C" },
+  wealth: { fill: "#F5C518", dark: "#A16207" },
+  craft: { fill: "#30A46C", dark: "#1B7F4F" },
+  connection: { fill: "#3E63DD", dark: "#2F4CB3" },
+};
+export const ACCENT = { fill: "#8E4EC6", dark: "#6B34A0" };
+const colorOf = (id) => COLORS[id] || { fill: "#999999", dark: "#555555" };
 
 export function svg(tag, attrs = {}, ...kids) {
   const el = document.createElementNS(NS, tag);
@@ -112,7 +122,8 @@ const KNOWN = ["wealth", "craft", "connection", "home", "body"];
 
 function polar(a, r) { return [CX + r * Math.cos(rad(a)), CY + r * Math.sin(rad(a))]; }
 
-export function createFlower(container, { prefix = "f-", domains, interactive = true, onOpen = () => {}, labelText = "Goal flower" }) {
+export function createFlower(container, { prefix = "f-", domains: domainsIn, interactive = true, onOpen = () => {}, labelText = "Goal flower" }) {
+  let domains = domainsIn;
   const root = svg("svg", { viewBox: "0 0 680 640", role: "group", "aria-label": labelText, class: "flower" });
   root.append(patternDefs(prefix));
   const petals = svg("g"), blooms = svg("g"), rings = svg("g"), center = svg("g"), dots = svg("g"), labels = svg("g");
@@ -128,23 +139,21 @@ export function createFlower(container, { prefix = "f-", domains, interactive = 
     const t = `translate(${CX} ${CY}) rotate(${A}) translate(${PETAL.shift} 0)`;
     const pat = KNOWN[i] || KNOWN[0];
     const pe = svg("g", { class: "petal", "data-domain": d.id });
-    pe.append(svg("ellipse", { rx: PETAL.rx, ry: PETAL.ry, transform: t, fill: `url(#${prefix}h-${pat})`, stroke: "#000", "stroke-width": 1 }));
+    const col = colorOf(d.id);
+    pe.append(svg("ellipse", { class: "petal-color", rx: PETAL.rx, ry: PETAL.ry, transform: t, fill: col.fill, "fill-opacity": 0.2, stroke: col.dark, "stroke-width": 1.25 }));
+    pe.append(svg("ellipse", { rx: PETAL.rx, ry: PETAL.ry, transform: t, fill: `url(#${prefix}h-${pat})`, "fill-opacity": 0.55 }));
     petals.append(pe); petalEls.push(pe);
     const bg = svg("g", { class: "bloom", "data-domain": d.id });
-    bg.append(svg("ellipse", { rx: PETAL.rx, ry: PETAL.ry, transform: `rotate(${A}) translate(${PETAL.shift} 0)`, fill: `url(#${prefix}b-${pat})`, "fill-opacity": 0.6 }));
+    const bt = `rotate(${A}) translate(${PETAL.shift} 0)`;
+    bg.append(svg("ellipse", { class: "bloom-color", rx: PETAL.rx, ry: PETAL.ry, transform: bt, fill: col.fill, "fill-opacity": 0.55 }));
+    bg.append(svg("ellipse", { rx: PETAL.rx, ry: PETAL.ry, transform: bt, fill: `url(#${prefix}b-${pat})`, "fill-opacity": 0.16 }));
     bg.style.transform = "scale(0.25)";
     blooms.append(bg); bloomEls.push(bg);
     const [lx, ly] = polar(A, PETAL.labelR);
     const cos = Math.cos(rad(A));
     const anchor = cos > 0.3 ? "start" : cos < -0.3 ? "end" : "middle";
-    const text = svg("text", { x: lx, y: ly + 5, "text-anchor": anchor, class: "petal-label" });
-    if (d.id === "body" || d.label.length > 12) {
-      const words = d.label.split(" ");
-      const t1 = svg("tspan", { x: lx, dy: -8 }); t1.textContent = words[0];
-      const t2 = svg("tspan", { x: lx, dy: 18 }); t2.textContent = words.slice(1).join(" ");
-      text.append(t1, t2);
-    } else text.textContent = d.label;
-    text.dataset.domain = d.id;
+    const text = svg("text", { x: lx, y: ly + 5, "text-anchor": anchor, class: "petal-label", fill: col.dark });
+    text.dataset.domain = d.id; text.dataset.lx = lx; text.dataset.ly = ly;
     labels.append(text);
   });
 
@@ -155,10 +164,39 @@ export function createFlower(container, { prefix = "f-", domains, interactive = 
     t.textContent = String(y);
     rings.append(t);
   }
-  center.append(svg("circle", { cx: CX, cy: CY, r: 44, fill: "#fff", stroke: "#000", "stroke-width": 1 }));
+  center.append(svg("circle", { cx: CX, cy: CY, r: 44, fill: "#fff", stroke: ACCENT.fill, "stroke-width": 2 }));
   const hello = svg("text", { x: CX, y: CY + 8, "text-anchor": "middle", class: "center-label" });
   hello.textContent = "Riley";
   center.append(hello);
+
+  // Labels come from the database. Long ones wrap to two lines.
+  function setLabels() {
+    labels.querySelectorAll("text").forEach((text) => {
+      const d = domains.find((x) => x.id === text.dataset.domain); if (!d) return;
+      const lx = text.dataset.lx;
+      text.replaceChildren();
+      if (d.label.length > 12 && d.label.includes(" ")) {
+        const words = d.label.split(" ");
+        const t1 = svg("tspan", { x: lx, dy: -8 }); t1.textContent = words[0];
+        const t2 = svg("tspan", { x: lx, dy: 18 }); t2.textContent = words.slice(1).join(" ");
+        text.append(t1, t2);
+      } else text.textContent = d.label;
+    });
+  }
+  // Keep every label inside the canvas: a label that would run off the left edge sits flush to it instead.
+  function fitLabels() {
+    labels.querySelectorAll("text").forEach((text) => {
+      if (text.getAttribute("text-anchor") !== "end") return;
+      try {
+        const lx = Number(text.dataset.lx), w = text.getBBox().width;
+        if (!w) return;
+        const x = lx - w < 6 ? 6 + w : lx;
+        text.setAttribute("x", x);
+        text.querySelectorAll("tspan").forEach((t) => t.setAttribute("x", x));
+      } catch { /* not rendered yet */ }
+    });
+  }
+  setLabels();
 
   let model = { goals: [], pos: {}, yearLimit: 2050, focusDomain: null };
 
@@ -255,11 +293,13 @@ export function createFlower(container, { prefix = "f-", domains, interactive = 
     root,
     update(goals, view = {}) {
       model = { ...model, ...view, goals };
-      model.pos = layout(goals.filter((g) => g.visible !== false || true), domains);
+      model.pos = layout(goals, domains);
+      setLabels(); fitLabels();
       setBlooms(goals);
       applyFocus();
       drawDots();
     },
+    setDomains(d) { domains = d; },
     setView(view) { model = { ...model, ...view }; applyFocus(); drawDots(); },
     setInstant(on) { root.classList.toggle("instant", on); },
     positions: () => model.pos,
