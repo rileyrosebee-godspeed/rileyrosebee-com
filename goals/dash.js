@@ -1,9 +1,10 @@
 // The dashboard shell: top bar, Today panel, the flower, Next Move, Scoreboard, the 13 week quilt, overlays and the mobile sheet.
 // It reads state through ctx.getS() and writes only through the ctx functions, so every save goes down the same paths as before.
 import { h, addDays, daysBetween, shortDate, longDate, dayOfWeek, reducedMotion } from "./util.js?v=2";
-import { createFlower, svg, COLORS } from "./flower.js?v=4";
+import { createFlower, svg, colorOf } from "./flower.js?v=5";
 import { paceStat } from "./growth.js?v=3";
 
+const dcolor = (S, id) => colorOf(S.domains.find((d) => d.id === id));
 const GR = "grate" + "ful", GR_CAP = "Grate" + "ful";
 const AUTO = { "p-grat-am": "am", "p-grat-pm": "pm" };
 const denverHour = () => Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Denver", hour: "2-digit", hour12: false }).format(new Date())) % 24;
@@ -107,6 +108,14 @@ export function createDash(ctx) {
     el.rail.addEventListener("input", () => { view.yearLimit = Number(el.rail.value); el.railOut.textContent = el.rail.value; flower.setView({ yearLimit: view.yearLimit }); });
     el.showAll = h("button", { type: "button", class: "dlink small", "aria-pressed": "false", id: "show-all" }, "Show all");
     el.showAll.addEventListener("click", () => { view.showAll = !view.showAll; el.showAll.setAttribute("aria-pressed", String(view.showAll)); el.showAll.textContent = view.showAll ? "Core only" : "Show all"; draw(); });
+    el.structBtn = h("button", { type: "button", class: "dlink small", "aria-pressed": "false", id: "struct-btn" }, "Structure");
+    el.structBtn.addEventListener("click", () => { const on = el.structBtn.getAttribute("aria-pressed") !== "true"; el.structBtn.setAttribute("aria-pressed", String(on)); flower.setStructure(on); });
+    el.about = h("div", { class: "dlegend dabout", hidden: true, role: "note" },
+      h("p", {}, "The flower is drawn from 19 equal circles, each centered on the edge of its neighbors. The center is today. The inner six are life domains. The outer twelve are the long horizon. Time runs outward, from now at the center to 2050 at the edge."),
+      h("p", {}, "Bloom is the mean fill of the circles that have something in them. This layout and its ring mapping are this tool's own design."),
+      h("button", { type: "button", class: "dlink small", id: "about-ok" }, "Got it"));
+    el.about.querySelector("#about-ok").addEventListener("click", () => toggleAbout(false));
+    el.emptyNote = h("p", { class: "demptynote", hidden: true, role: "status" });
     el.legendBtn = h("button", { type: "button", class: "dlink small dq", id: "legend-btn", "aria-expanded": "false", "aria-label": "How to read the flower" }, "?");
     el.legend = h("div", { class: "dlegend", hidden: true, role: "note" },
       h("p", {}, "Filled is core. Hollow is standalone. Dotted ring is review. Slash is parked. Check is done."),
@@ -115,8 +124,8 @@ export function createDash(ctx) {
     el.legend.querySelector("#legend-ok").addEventListener("click", () => { toggleLegend(false); lsSet("goals_legend_seen", "1"); });
     el.sr = h("section", { class: "sr", "aria-label": "Goals by area" });
     el.wibgLine = h("p", { class: "dwibg", hidden: true });
-    const controls = h("div", { class: "dctl" }, el.showAll, el.rail, el.railOut, el.filterChip, el.legendBtn);
-    el.stage = h("section", { class: "stage", "aria-label": "Flower of goals" }, figure, controls, el.legend, el.sr);
+    const controls = h("div", { class: "dctl" }, el.showAll, el.structBtn, el.rail, el.railOut, el.filterChip, el.legendBtn);
+    el.stage = h("section", { class: "stage", "aria-label": "Flower of goals" }, figure, el.emptyNote, controls, el.legend, el.about, el.sr);
 
     // Right: Next move, Scoreboard, quilt
     el.next = h("section", { class: "card dcard", "aria-labelledby": "nx-t" });
@@ -174,20 +183,20 @@ export function createDash(ctx) {
     const weekly = pool.filter((g) => g.focus);
     const rest = pool.filter((g) => !g.focus).sort((a, b) => (a.tier - b.tier) || (a.due < b.due ? -1 : 1));
     const nm = nextMove();
-    const list = [...new Map([nm, ...weekly, ...rest].filter(Boolean).map((g) => [g.id, g])).values()].slice(0, 4);
+    const list = [...new Map([nm, ...weekly, ...rest].filter(Boolean).map((g) => [g.id, g])).values()].slice(0, 3);
     const chosen = focusGoalId();
     el.s1.replaceChildren(h("h3", { class: "sh" }, h("span", { class: "sn" }, "1"), "Focus", st[0] ? h("span", { class: "sdone" }, "Done") : null),
       list.length ? h("div", { class: "fchips", role: "radiogroup", "aria-label": "Today's one goal" }, list.map((g) => {
         const on = chosen === g.id;
         const b = h("button", { type: "button", class: "fchip" + (on ? " on" : ""), role: "radio", "aria-checked": String(on), "data-id": g.id }, h("i", { class: "sw" }), g.name);
-        b.querySelector(".sw").style.background = COLORS[g.domain]?.fill || "#999";
+        b.querySelector(".sw").style.background = dcolor(S(), g.domain);
         b.addEventListener("click", () => { lsSet(`goals_focus_${s.today}`, g.id); ctx.notify(); });
         return b;
       })) : h("p", { class: "empty" }, "No live goals yet. Add one under Review, Goals."));
 
     // 2 Practices
     const keep = document.activeElement?.closest?.("#step-2 .ptog")?.dataset.id;
-    const list2 = practiceList();
+    const list2 = practiceList().filter((p) => !AUTO[p.id]);   // the two gratitude practices check themselves from step 3
     const done2 = list2.filter((p) => checked(p.id, s.today)).length;
     el.s2.replaceChildren(h("h3", { class: "sh" }, h("span", { class: "sn" }, "2"), "Practices", h("span", { class: "scount" }, `${done2} of ${list2.length}`), st[1] ? h("span", { class: "sdone" }, "Done") : null),
       list2.length ? h("div", { class: "ptogs" }, list2.map((p) => {
@@ -265,6 +274,7 @@ export function createDash(ctx) {
     const pTxt = pace ? `${pace.pct >= 0 ? "ahead" : "behind"} ${Math.abs(pace.pct)}%` : "not enough days";
     const cell = (label, val, sub, cls = "") => h("div", { class: "mcell" + (cls ? " " + cls : "") }, h("dt", {}, label), h("dd", {}, val), sub ? h("span", { class: "msub" }, sub) : null);
     const dp = flower ? flower.domainProgress() : {};
+    const bl = flower ? flower.overall() : null;
     el.score.replaceChildren(h("h3", { class: "ct", id: "sc-t" }, "Scoreboard"),
       h("dl", { class: "mgrid" },
         cell("Reps this week", String(reps), reps ? "" : "Tap a practice to start."),
@@ -272,11 +282,13 @@ export function createDash(ctx) {
         cell("Pace", pTxt, pace ? `${pace.actual} done, ${pace.expected} on pace` : "", pace && pace.pct >= 0 ? "ahead" : ""),
         cell("Momentum", mTxt, m.kind === "none" ? "Check in to start it." : "7 days against the 7 before")),
       h("ul", { class: "dbars", "aria-label": "Progress by area" }, S().domains.map((d) => {
-        const p = dp[d.id] || 0, on = !view.focusDomain || view.focusDomain === d.id;
-        const li = h("li", { class: on ? "" : "dim" }, h("span", { class: "bl" }, d.label), h("span", { class: "bt", "aria-hidden": "true" }, h("i", { class: "bf" })), h("span", { class: "bn" }, `${p}%`));
-        li.querySelector(".bf").style.width = `${p}%`; li.querySelector(".bf").style.background = COLORS[d.id]?.fill || "#999";
+        const p = dp[d.id], none = p == null || p === undefined, on = !view.focusDomain || view.focusDomain === d.id;
+        const li = h("li", { class: on ? "" : "dim" }, h("span", { class: "bl" }, d.label), h("span", { class: "bt", "aria-hidden": "true" }, h("i", { class: "bf" })), h("span", { class: "bn" }, none ? "not started" : `${p}%`));
+        li.querySelector(".bf").style.width = `${none ? 0 : p}%`; li.querySelector(".bf").style.background = dcolor(S(), d.id);
         return li;
-      })));
+      })),
+      h("p", { class: "bloomline" }, bl == null ? "Bloom: not started" : `Bloom ${Math.round(bl)}%`, " ", h("button", { type: "button", class: "dlink small dq", id: "about-btn", "aria-expanded": "false", "aria-label": "About the geometry" }, "About")));
+    const ab = el.score.querySelector("#about-btn"); if (ab) ab.addEventListener("click", () => toggleAbout());
   }
   let quiltSel = null;
   function fillQuilt() {
@@ -353,8 +365,15 @@ export function createDash(ctx) {
     view.focusDomain = id;
     const d = id && S().domains.find((x) => x.id === id);
     el.filterChip.hidden = !d;
+    const mine = d ? S().goals.filter((g) => g.domain === d.id).length : 1;
+    el.emptyNote.hidden = !(d && !mine);
+    if (d && !mine) el.emptyNote.textContent = `${d.label}: Nothing here yet. Add the first goal.`;
     if (d) { el.filterChip.textContent = `${d.label}  ×`; el.filterChip.setAttribute("aria-label", `Clear focus on ${d.label}`); }
     draw();
+  }
+  function toggleAbout(on) {
+    const open = on === undefined ? el.about.hidden : on;
+    el.about.hidden = !open; const b = el.score.querySelector("#about-btn"); if (b) b.setAttribute("aria-expanded", String(open));
   }
   function toggleLegend(on) {
     const open = on === undefined ? el.legend.hidden : on;
@@ -385,7 +404,7 @@ export function createDash(ctx) {
   /* ---------- Draw ---------- */
   function fillSr() {
     const s = S(), dp = flower.domainProgress();
-    el.sr.replaceChildren(h("h2", {}, "Goals by area"), ...s.domains.map((d) => h("div", {}, h("h3", {}, `${d.label}, ${dp[d.id] || 0} percent`),
+    el.sr.replaceChildren(h("h2", {}, "Goals by area"), ...s.domains.map((d) => h("div", {}, h("h3", {}, dp[d.id] == null ? `${d.label}, not started` : `${d.label}, ${dp[d.id]} percent`),
       h("ul", {}, s.goals.filter((g) => g.domain === d.id).map((g) => h("li", {}, `${g.name}, due ${g.due}, ${g.status === "done" ? "done" : g.status === "parked" ? "parked" : g.progress + " percent"}`))))));
   }
   function fillChip() {
@@ -397,7 +416,8 @@ export function createDash(ctx) {
     const m = momentum(), st = steps(), done = st.filter(Boolean).length;
     const num = m.kind === "new" ? "new" : m.kind === "none" ? "0" : `${m.pct > 0 ? "+" : ""}${m.pct}%`;
     const arrow = m.kind === "up" ? NS_ARROW.up : m.kind === "down" ? NS_ARROW.down : NS_ARROW.flat;
-    flower.setHub({ number: `${m.kind === "up" || m.kind === "down" ? arrow + " " : ""}${num}`, sub: "momentum", ring: done / 3, label: `Momentum ${num}. Today's check-in ${done} of 3. Open check-in.` });
+    flower.setCenter(done / 3);
+    flower.setHub({ number: `${m.kind === "up" || m.kind === "down" ? arrow + " " : ""}${num}`, ring: done / 3, label: `Momentum ${num}. Today's check-in ${done} of 3. Open check-in.` });
   }
   function draw() {
     const s = S();
@@ -448,6 +468,8 @@ export function createDash(ctx) {
       place(); setSheet(false);
       document.addEventListener("keydown", onKey);
       updateAll();
+      let seen = false; try { seen = sessionStorage.getItem("goals_intro") === "1"; sessionStorage.setItem("goals_intro", "1"); } catch { /* play */ }
+      if (!seen && !reducedMotion()) requestAnimationFrame(() => flower.intro());
       if (!lsGet("goals_legend_seen")) toggleLegend(true);
     },
     update: updateAll,

@@ -1,6 +1,7 @@
 // Boot: show the lock screen or, with a valid session, load the app. No goal data lives in this file.
 import { api, ApiError } from "./api.js";
 
+try { document.documentElement.dataset.theme = localStorage.getItem("goals_theme") || "dark"; } catch { document.documentElement.dataset.theme = "dark"; }
 const login = document.getElementById("login");
 const form = document.getElementById("login-form");
 const msg = document.getElementById("login-msg");
@@ -12,7 +13,8 @@ async function start(state) {
   app.hidden = false;
   if (started) return;
   started = true;
-  const mod = await import("./app.js?v=12");
+  document.documentElement.classList.add("dashmode");
+  const mod = await import("./app.js?v=13");
   mod.mount(app, state);
 }
 

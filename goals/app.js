@@ -1,7 +1,7 @@
 // The goals app: Envision, Align, Act, Growth. State comes from the API and is never cached on disk.
 import { api, ApiError } from "./api.js";
 import { h, addDays, longDate, shortDate, dayOfWeek, saved, SAVE_ERROR } from "./util.js?v=2";
-import { createFlower, svg, COLORS } from "./flower.js?v=4";
+import { svg, COLORS } from "./flower.js?v=5";
 import { renderGrowth } from "./growth.js?v=3";
 import { createDash } from "./dash.js?v=1";
 import { createGuide } from "./guide.js?v=3";
@@ -11,7 +11,7 @@ const GR = "grate" + "ful", GR_CAP = "Grate" + "ful";
 const TIERS = ["Core now", "Supporting", "Standalone"];
 const STATUS_LABEL = { live: "Live", parked: "Parked", done: "Done" };
 const LIMIT_MSG = "Three is the limit. Swap one out first.";
-let S, flower, dash, els = {}, view = { yearLimit: 2050, focusDomain: null }, actDay = "today";
+let S, dash, els = {}, actDay = "today";
 
 const dom = (id) => S.domains.find((d) => d.id === id);
 const domLabel = (id) => dom(id)?.label || id;
@@ -190,20 +190,11 @@ function header(id, title, kicker) {
 
 function buildEnvision() {
   const sec = els.envision;
-  sec.replaceChildren(header("envision", "Envision", "Where I am headed."));
-  const figure = h("div", { class: "flower-wrap" });
-  flower = createFlower(figure, { prefix: "f-", domains: S.domains, interactive: true, onOpen: (id) => openRoute(`goal/${id}`), centerLabel: S.name ? S.name.split(" ")[0] : "" });
-  const slider = h("input", { type: "range", min: 2026, max: 2050, step: 1, value: view.yearLimit, id: "year-limit" });
-  const yearOut = h("output", { for: "year-limit", id: "year-out" }, String(view.yearLimit));
-  slider.addEventListener("input", () => { view.yearLimit = Number(slider.value); yearOut.textContent = slider.value; flower.setView({ yearLimit: view.yearLimit }); });
-  els.chips = h("div", { class: "chips", role: "group", "aria-label": "Focus a domain" });
-  const controls = h("div", { class: "controls" },
-    h("label", { for: "year-limit", class: "slider-label" }, "Show goals through ", yearOut), slider, els.chips,
-    h("button", { type: "button", class: "btn solid", id: "add-goal", onclick: () => openRoute("goal/new") }, "Add goal"));
+  sec.replaceChildren(header("envision", "Goals", "Where I am headed."));
   els.wibgLine = h("p", { class: "wibg-line", hidden: true });
   els.decls = h("div", { class: "decls" });
   els.list = h("div", { class: "glist" });
-  sec.append(controls, figure, legend(), els.wibgLine, els.decls, els.list);
+  sec.append(h("div", { class: "row" }, h("button", { type: "button", class: "btn solid", id: "add-goal", onclick: () => openRoute("goal/new") }, "Add goal")), els.wibgLine, els.decls, els.list);
   updateEnvision();
 }
 
@@ -234,14 +225,7 @@ function updateEnvisionLine() {
 
 function updateEnvision() {
   const goals = S.goals;
-  flower.setDomains(S.domains);
-  flower.update(goals, { ...view, todayIso: S.today });
   updateEnvisionLine();
-  // chips
-  els.chips.replaceChildren(...S.domains.map((d) => {
-    const on = view.focusDomain === d.id;
-    return h("button", { type: "button", class: "chip" + (on ? " on" : ""), "aria-pressed": String(on), onclick: () => { view.focusDomain = on ? null : d.id; updateEnvision(); } }, swatch(d.id), d.label);
-  }));
   // declarations
   els.decls.replaceChildren(h("h3", { class: "sub" }, "I am"), ...S.domains.map(declaration));
   // list

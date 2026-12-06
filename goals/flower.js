@@ -1,20 +1,12 @@
-// The goal flower. Pure SVG. Colors come from CSS variables so dark and light themes both work. No goal data lives in this file.
+// The goal flower: 19 circles drawn from flower-geometry.js. Colors come from CSS variables so both themes work.
+// No goal data lives in this file. All coordinates come from the geometry module.
+import { flowerGeometry, layoutGoals, lensPath, timeRadius, decimalYear, BANDS } from "./flower-geometry.js?v=1";
 const NS = "http://www.w3.org/2000/svg";
-export const CX = 340, CY = 345;
-const ANCHORS = [[2026.9, 66], [2028, 135], [2029, 168], [2030, 196], [2033, 232], [2040, 254], [2050, 274]];
-export const RING_YEARS = [2027, 2028, 2029, 2030, 2033, 2040, 2050];
-const PETAL = { rx: 135, ry: 122, shift: 150, labelR: 303 };
-const GRAY = "#c4c4c4";
-// Rainbow around the flower, clockwise from Home: red, orange, yellow, green, blue. Purple is the accent.
-export const COLORS = {
-  home: { fill: "#E5484D", dark: "#C2272D" },
-  body: { fill: "#F76B15", dark: "#C2410C" },
-  wealth: { fill: "#F5C518", dark: "#A16207" },
-  craft: { fill: "#30A46C", dark: "#1B7F4F" },
-  connection: { fill: "#3E63DD", dark: "#2F4CB3" },
-};
-export const ACCENT = { fill: "#8E4EC6", dark: "#6B34A0" };
-const colorOf = (id) => COLORS[id] || { fill: "#999999", dark: "#555555" };
+export const R = 100;
+const VB = { x: -345, y: -352, w: 690, h: 704 };
+export const FALLBACK = { wealth: "#F5C518", craft: "#30A46C", connection: "#3E63DD", home: "#E5484D", body: "#F76B15", contribution: "#8E4EC6" };
+export const COLORS = new Proxy({}, { get: (_, id) => ({ fill: FALLBACK[id] || "#999999" }) });
+const PATTERNS = ["diag", "dots", "dash", "cross", "vert", "ring"];
 
 export function svg(tag, attrs = {}, ...kids) {
   const el = document.createElementNS(NS, tag);
@@ -22,374 +14,325 @@ export function svg(tag, attrs = {}, ...kids) {
   for (const k of kids) if (k) el.append(k);
   return el;
 }
-
-export function decimalYear(iso) {
-  const [y, m, d] = iso.split("-").map(Number);
-  const start = Date.UTC(y, 0, 1), end = Date.UTC(y + 1, 0, 1);
-  return y + (Date.UTC(y, m - 1, d) - start) / (end - start);
-}
-export function radiusFor(iso) {
-  const t = decimalYear(iso);
-  if (t <= ANCHORS[0][0]) return ANCHORS[0][1];
-  for (let i = 1; i < ANCHORS.length; i++) {
-    const [t1, r1] = ANCHORS[i];
-    if (t <= t1) { const [t0, r0] = ANCHORS[i - 1]; return r0 + ((t - t0) / (t1 - t0)) * (r1 - r0); }
-  }
-  return ANCHORS[ANCHORS.length - 1][1];
-}
-const radiusForYear = (y) => radiusFor(`${y}-01-01`);
-
-const rad = (deg) => (deg * Math.PI) / 180;
-export const axisAngle = (i) => -90 + 72 * i;
-function signedDelta(from, to) { return ((((to - from) % 360) + 540) % 360) - 180; }
-
-const dotR = (tier) => (tier === 0 ? 8 : 5.5);
-export const HUB_R = 54;
-
-function labelBoxes() {
-  // Year labels sit straight below the center. Dots stay out of them.
-  return RING_YEARS.map((y) => { const r = radiusForYear(y); return { x0: CX + 2, x1: CX + 40, y0: CY + r - 14, y1: CY + r + 3 }; });
-}
-
-// Place every goal. The base angle comes from the domain and due date. A greedy pass then
-// nudges a dot sideways along its ring until it clears its neighbours, the year labels and the center.
-export function layout(goals, domains) {
-  const idx = Object.fromEntries(domains.map((d, i) => [d.id, i]));
-  const groups = {};
-  for (const g of goals) (groups[g.domain] ||= []).push(g);
-  const base = {};
-  for (const list of Object.values(groups)) {
-    list.slice().sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : goals.indexOf(a) - goals.indexOf(b)))
-      .forEach((g, k) => {
-        const A = axisAngle(idx[g.domain] ?? 0);
-        let ang;
-        if (g.bridge && g.bridge in idx) ang = A + signedDelta(A, axisAngle(idx[g.bridge])) / 2 + ((k % 3) - 1) * 5;
-        else ang = A + ((k % 5) - 2) * 10;
-        base[g.id] = ang;
-      });
-  }
-  const boxes = labelBoxes();
-  const placed = [];
-  const out = {};
-  const order = goals.slice().sort((a, b) => a.tier - b.tier);
-  const clear = (x, y, r) => {
-    if (Math.hypot(x - CX, y - CY) < HUB_R + r + 6) return false;
-    for (const b of boxes) {
-      const nx = Math.max(b.x0, Math.min(x, b.x1)), ny = Math.max(b.y0, Math.min(y, b.y1));
-      if (Math.hypot(x - nx, y - ny) < r + 4) return false;
-    }
-    for (const p of placed) if (Math.hypot(x - p.x, y - p.y) < r + p.r + 6) return false;
-    return true;
-  };
-  for (const g of order) {
-    const r = dotR(g.tier), radius = radiusFor(g.due);
-    let best = null;
-    for (let step = 0; step <= 40 && !best; step++) {
-      for (const sign of step === 0 ? [1] : [1, -1]) {
-        const ang = base[g.id] + sign * step * 1.5;
-        const x = CX + radius * Math.cos(rad(ang)), y = CY + radius * Math.sin(rad(ang));
-        if (clear(x, y, r)) { best = { x, y, ang }; break; }
-      }
-    }
-    if (!best) { const ang = base[g.id]; best = { x: CX + radius * Math.cos(rad(ang)), y: CY + radius * Math.sin(rad(ang)), ang }; }
-    placed.push({ x: best.x, y: best.y, r });
-    out[g.id] = { ...best, radius, r };
-  }
-  return out;
-}
-
+const f2 = (n) => Math.round(n * 100) / 100;
+const reduce = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const addIso = (iso, n) => { const [y, m, d] = iso.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
+export const colorOf = (d) => (d && d.color) || FALLBACK[d && d.id] || "#999999";
 
 function patternDefs(prefix) {
   const defs = svg("defs");
-  const kinds = {
-    wealth: (p, w) => p.append(svg("path", { d: "M-2 10 L10 -2 M-2 2 L2 -2 M6 10 L10 6", class: "hp", "stroke-width": w, fill: "none" })),
-    craft: (p) => p.append(svg("circle", { cx: 4, cy: 4, r: 1.3, class: "hf" })),
-    connection: (p, w) => p.append(svg("path", { d: "M0 3 H6", class: "hp", "stroke-width": w, fill: "none" })),
-    home: (p, w) => p.append(svg("path", { d: "M-2 10 L10 -2 M-2 -2 L10 10", class: "hp", "stroke-width": w, fill: "none" })),
-    body: (p, w) => p.append(svg("path", { d: "M3 0 V8", class: "hp", "stroke-width": w, fill: "none" })),
-  };
-  const sizes = { wealth: 8, craft: 8, connection: 6, home: 9, body: 6 };
-  for (const [k, draw] of Object.entries(kinds)) {
-    const p = svg("pattern", { id: `${prefix}h-${k}`, width: sizes[k], height: sizes[k], patternUnits: "userSpaceOnUse" });
-    draw(p, 1); defs.append(p);
-  }
+  const mk = (name, size, draw) => { const p = svg("pattern", { id: `${prefix}h-${name}`, width: size, height: size, patternUnits: "userSpaceOnUse" }); draw(p); defs.append(p); };
+  mk("diag", 8, (p) => p.append(svg("path", { d: "M-2 10 L10 -2 M-2 2 L2 -2 M6 10 L10 6", class: "hp" })));
+  mk("dots", 8, (p) => p.append(svg("circle", { cx: 4, cy: 4, r: 1.2, class: "hf" })));
+  mk("dash", 6, (p) => p.append(svg("path", { d: "M0 3 H6", class: "hp" })));
+  mk("cross", 9, (p) => p.append(svg("path", { d: "M-2 10 L10 -2 M-2 -2 L10 10", class: "hp" })));
+  mk("vert", 6, (p) => p.append(svg("path", { d: "M3 0 V8", class: "hp" })));
+  mk("ring", 10, (p) => p.append(svg("circle", { cx: 5, cy: 5, r: 2.6, class: "hp nofill" })));
   return defs;
 }
-const KNOWN = ["wealth", "craft", "connection", "home", "body"];
-function polar(a, r) { return [CX + r * Math.cos(rad(a)), CY + r * Math.sin(rad(a))]; }
 
-// Flower of Life lattice: overlapping circles on a six-fold grid. Each circle belongs to the domain whose petal sector
-// it sits in. As a domain's progress rises, its circles light up from the center outward. The hub circle lights with overall progress.
-const LAT_D = 58;
-function latticePoints() {
-  const pts = [];
-  for (let q = -5; q <= 5; q++) for (let r = -5; r <= 5; r++) {
-    const x = LAT_D * (q + r / 2), y = LAT_D * (r * Math.sqrt(3) / 2), dist = Math.hypot(x, y);
-    if (dist <= LAT_D * 4 + 1) pts.push({ x, y, dist, ang: (Math.atan2(y, x) * 180) / Math.PI });
-  }
-  return pts;
-}
-
-export function createFlower(container, { prefix = "f-", domains: domainsIn, interactive = true, onOpen = () => {}, labelText = "Goal flower", centerLabel = "", dashboard = false, onPetal = () => {}, onHub = () => {} }) {
-  let domains = domainsIn;
-  const root = svg("svg", { viewBox: "0 0 680 640", role: "group", "aria-label": labelText, class: "flower" + (dashboard ? " dash" : "") });
-  root.append(patternDefs(prefix));
-  const lattice = svg("g", { class: "lattice", "aria-hidden": "true" });
-  const petals = svg("g"), blooms = svg("g"), rings = svg("g"), center = svg("g", { class: "hub" }), dots = svg("g"), labels = svg("g");
-  root.append(lattice, petals, rings, blooms, center, labels, dots);
+export function createFlower(container, opts) {
+  const { prefix = "f-", interactive = true, dashboard = false, onOpen = () => {}, onPetal = () => {}, onHub = () => {}, labelText = "Goal flower", centerLabel = "" } = opts;
+  let domains = opts.domains || [];
+  const geo = flowerGeometry(R);
+  const root = svg("svg", { viewBox: `${VB.x} ${VB.y} ${VB.w} ${VB.h}`, role: "group", "aria-label": labelText, class: "flower" + (dashboard ? " dash" : "") });
+  const defs = patternDefs(prefix);
+  root.append(defs);
+  const world = svg("g", { class: "world" });
+  const gLat = svg("g", { class: "lattice", "aria-hidden": "true" });
+  const gFill = svg("g", { class: "fills" }), gLens = svg("g", { class: "lenses", "aria-hidden": "true" });
+  const gBloom = svg("g", { class: "blooms", "aria-hidden": "true" }), gStruct = svg("g", { class: "struct", "aria-hidden": "true" });
+  const gLink = svg("g", { class: "links", "aria-hidden": "true" }), gDots = svg("g", { class: "dots" }), gLab = svg("g", { class: "labels" }), gHub = svg("g", { class: "hub" });
+  world.append(gLat, gFill, gLens, gBloom, gStruct, gLink, gLab, gDots, gHub);
+  root.append(world);
   container.append(root);
   const card = document.createElement("div");
   card.className = "dotcard"; card.hidden = true; card.setAttribute("aria-hidden", "true");
   container.append(card);
 
-  const setColor = (el, id) => { const c = colorOf(id); el.style.setProperty("--c", c.fill); el.style.setProperty("--cd", c.dark); };
-  const petalEls = [], bloomEls = [], pctEls = [], labelEls = [];
-  domains.forEach((d, i) => {
-    const A = axisAngle(i);
-    const t = `translate(${CX} ${CY}) rotate(${A}) translate(${PETAL.shift} 0)`;
-    const pat = KNOWN[i] || KNOWN[0];
-    const pe = svg("g", { class: "petal", "data-domain": d.id }); setColor(pe, d.id);
-    pe.append(svg("ellipse", { class: "petal-color", rx: PETAL.rx, ry: PETAL.ry, transform: t }));
-    pe.append(svg("ellipse", { class: "petal-hatch", rx: PETAL.rx, ry: PETAL.ry, transform: t, fill: `url(#${prefix}h-${pat})` }));
-    if (dashboard) { pe.addEventListener("click", () => onPetal(d.id)); pe.classList.add("tappable"); }
-    petals.append(pe); petalEls.push(pe);
-    const bg = svg("g", { class: "bloom", "data-domain": d.id }); setColor(bg, d.id);
-    const bt = `rotate(${A}) translate(${PETAL.shift} 0)`;
-    bg.append(svg("ellipse", { class: "bloom-color", rx: PETAL.rx, ry: PETAL.ry, transform: bt }));
-    bg.style.transform = "scale(0.25)";
-    blooms.append(bg); bloomEls.push(bg);
-    const [lx, ly] = polar(A, PETAL.labelR);
-    const cos = Math.cos(rad(A));
-    const anchor = cos > 0.3 ? "start" : cos < -0.3 ? "end" : "middle";
-    const lg = svg("g", { class: "plabel", "data-domain": d.id });
-    setColor(lg, d.id);
-    const text = svg("text", { x: lx, y: ly + 5, "text-anchor": anchor, class: "petal-label" });
-    text.dataset.domain = d.id; text.dataset.lx = lx; text.dataset.ly = ly;
-    lg.append(text);
+  // ---- static construction ----
+  const circ = {};
+  const latEls = geo.circles.map((c) => { const e = svg("circle", { cx: f2(c.x), cy: f2(c.y), r: c.r, class: "lat " + c.ring, "vector-effect": "non-scaling-stroke" }); circ[c.id] = e; gLat.append(e); return e; });
+  const bound = svg("circle", { cx: 0, cy: 0, r: geo.bounding.r, class: "lat bound", "vector-effect": "non-scaling-stroke" });
+  const bound2 = svg("circle", { cx: 0, cy: 0, r: geo.outer.r, class: "lat bound2", "vector-effect": "non-scaling-stroke" });
+  gLat.append(bound, bound2);
+
+  // Structure overlay: seed-of-life construction circles and Metatron's Cube.
+  for (const l of geo.metatron) gStruct.append(svg("line", { x1: f2(l.x1), y1: f2(l.y1), x2: f2(l.x2), y2: f2(l.y2), class: "mline", "vector-effect": "non-scaling-stroke" }));
+  for (const c of geo.fruit) gStruct.append(svg("circle", { cx: f2(c.x), cy: f2(c.y), r: 2.4, class: "mnode" }));
+  gStruct.setAttribute("hidden", "");
+
+  const slots = () => Array.from({ length: 6 }, (_, i) => domains[i] || null);
+  const fillEls = [], farEls = [], bloomNear = [], bloomFar = [], labEls = [], lensEls = [], lensGrad = [], domRef = [];
+  const centerFill = svg("circle", { cx: 0, cy: 0, r: R, class: "cfill" });
+  const centerBloom = svg("circle", { cx: 0, cy: 0, r: R * 0.9, class: "cbloom" });
+  gFill.append(centerFill);
+  for (let i = 0; i < 6; i++) {
+    const near = geo.circles[1 + i], far = geo.circles[7 + i];
+    const grp = svg("g", { class: "dfill", "data-slot": i });
+    const mk = (c, cls) => { const e = svg("circle", { cx: f2(c.x), cy: f2(c.y), r: c.r, class: cls }); return e; };
+    const a = mk(near, "dnear"), ap = mk(near, "dpat"), b = mk(far, "dfar"), bp = mk(far, "dpat far");
+    grp.append(a, ap, b, bp);
+    const click = () => { const d = slots()[i]; if (d && dashboard) onPetal(d.id); };
+    if (dashboard) { a.addEventListener("click", click); b.addEventListener("click", click); grp.classList.add("tappable"); }
+    gFill.append(grp); fillEls.push({ grp, a, ap, b, bp });
+    const bn = svg("circle", { cx: f2(near.x), cy: f2(near.y), r: R * 0.92, class: "bn" }), bf = svg("circle", { cx: f2(far.x), cy: f2(far.y), r: R * 0.92, class: "bf" });
+    gBloom.append(bn, bf); bloomNear.push(bn); bloomFar.push(bf);
+  }
+  gBloom.append(centerBloom);
+  // lenses
+  geo.lenses.forEach((l, k) => {
+    const gr = svg("linearGradient", { id: `${prefix}lg-${k}`, gradientUnits: "userSpaceOnUse", x1: f2(geo.circles[1 + l.between[0]].x), y1: f2(geo.circles[1 + l.between[0]].y), x2: f2(geo.circles[1 + l.between[1]].x), y2: f2(geo.circles[1 + l.between[1]].y) });
+    const s0 = svg("stop", { offset: "0%", class: "gs0" }), s1 = svg("stop", { offset: "100%", class: "gs1" });
+    gr.append(s0, s1); defs.append(gr); lensGrad.push([s0, s1]);
+    const p = svg("path", { d: lensPath(l, R), class: "lens", fill: `url(#${prefix}lg-${k})`, "vector-effect": "non-scaling-stroke" });
+    gLens.append(p); lensEls.push(p);
+  });
+  // domain labels at the far end of each spoke
+  for (let i = 0; i < 6; i++) {
+    const a = geo.a0 + 60 * i, rr = 3.33 * R, x = Math.cos((a * Math.PI) / 180) * rr, y = Math.sin((a * Math.PI) / 180) * rr;
+    const lg = svg("g", { class: "plabel", "data-slot": i });
+    const rect = svg("rect", { class: "lhit", x: x - 55, y: y - 24, width: 110, height: 48, fill: "transparent" });
+    const text = svg("text", { x: f2(x), y: f2(y - 3), "text-anchor": "middle", class: "petal-label" });
+    lg.append(rect, text);
     if (dashboard) {
       lg.setAttribute("tabindex", "0"); lg.setAttribute("role", "button"); lg.setAttribute("aria-pressed", "false");
-      lg.addEventListener("click", () => onPetal(d.id));
-      lg.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPetal(d.id); } });
+      const go = () => { const d = slots()[i]; if (d) onPetal(d.id); };
+      lg.addEventListener("click", go);
+      lg.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
     }
-    labels.append(lg); labelEls.push(lg); pctEls.push(null);
-  });
-
-  // lattice circles
-  const pts = latticePoints();
-  const bySector = domains.map(() => []);
-  let hubCircle = null;
-  for (const p of pts) {
-    const c = svg("circle", { cx: CX + p.x, cy: CY + p.y, r: LAT_D, class: "lat" });
-    lattice.append(c);
-    if (p.dist < 1) { hubCircle = c; continue; }
-    const sec = (((Math.round((p.ang + 90) / 72) % 5) + 5) % 5);
-    (bySector[sec] ||= []).push({ c, dist: p.dist });
-  }
-  bySector.forEach((list, i) => { list.sort((a, b) => a.dist - b.dist); list.forEach((x) => { if (domains[i]) setColor(x.c, domains[i].id); }); });
-  if (hubCircle) hubCircle.style.setProperty("--c", ACCENT.fill);
-
-  for (const y of RING_YEARS) {
-    const r = radiusForYear(y);
-    rings.append(svg("circle", { cx: CX, cy: CY, r, class: "yr", fill: "none", "stroke-dasharray": "3 4" }));
-    const t = svg("text", { x: CX + 4, y: CY + r - 3, class: "year-label", "paint-order": "stroke" });
-    t.textContent = String(y);
-    rings.append(t);
+    gLab.append(lg); labEls.push({ lg, text, x, y });
   }
 
-  // Hub: momentum number with an arrow, a ring that fills with today's check-in, the name small underneath.
-  const hubRingC = 2 * Math.PI * (HUB_R + 5);
-  const hubGroup = svg("g", { class: "hubbtn" });
-  if (dashboard) { hubGroup.setAttribute("tabindex", "0"); hubGroup.setAttribute("role", "button"); hubGroup.setAttribute("aria-label", "Open today's check-in"); }
-  hubGroup.append(svg("circle", { cx: CX, cy: CY, r: HUB_R + 5, class: "hub-track" }));
-  const hubProg = svg("circle", { cx: CX, cy: CY, r: HUB_R + 5, class: "hub-prog", "stroke-dasharray": `0 ${hubRingC}`, transform: `rotate(-90 ${CX} ${CY})` });
-  hubGroup.append(hubProg, svg("circle", { cx: CX, cy: CY, r: HUB_R, class: "hub-disc" }));
-  const hubNum = svg("text", { x: CX, y: CY + 2, "text-anchor": "middle", class: "hub-num" });
-  const hubSub = svg("text", { x: CX, y: CY + 18, "text-anchor": "middle", class: "hub-sub" });
-  const hubName = svg("text", { x: CX, y: CY + 33, "text-anchor": "middle", class: "center-label" });
+  // ---- hub: momentum number, check-in ring, name ----
+  const HUB = 0.5 * R, RING = HUB + 5, ringC = 2 * Math.PI * RING;
+  const hubBtn = svg("g", { class: "hubbtn" });
+  if (dashboard) { hubBtn.setAttribute("tabindex", "0"); hubBtn.setAttribute("role", "button"); hubBtn.setAttribute("aria-label", "Open today's check-in"); }
+  hubBtn.append(svg("circle", { cx: 0, cy: 0, r: RING + 6, fill: "transparent", class: "hubhit" }));
+  hubBtn.append(svg("circle", { cx: 0, cy: 0, r: RING, class: "hub-track" }));
+  const hubProg = svg("circle", { cx: 0, cy: 0, r: RING, class: "hub-prog", "stroke-dasharray": `0 ${f2(ringC)}`, transform: "rotate(-90)" });
+  hubBtn.append(hubProg, svg("circle", { cx: 0, cy: 0, r: HUB, class: "hub-disc" }));
+  const hubNum = svg("text", { x: 0, y: 1, "text-anchor": "middle", class: "hub-num" });
+  const hubName = svg("text", { x: 0, y: 15, "text-anchor": "middle", class: "hub-name" });
   hubName.textContent = centerLabel;
-  hubGroup.append(hubNum, hubSub, hubName);
-  if (!dashboard) { hubNum.textContent = ""; hubSub.textContent = ""; hubName.setAttribute("y", CY + 8); hubName.classList.add("plain"); }
-  center.append(hubGroup);
-  if (dashboard) {
-    hubGroup.addEventListener("click", () => onHub());
-    hubGroup.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onHub(); } });
+  hubBtn.append(hubNum, hubName);
+  gHub.append(hubBtn);
+  if (dashboard) { hubBtn.addEventListener("click", () => onHub()); hubBtn.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onHub(); } }); }
+
+  // ---- state ----
+  let model = { goals: [], todayIso: "", focusDomain: null, showAll: true, yearLimit: 2050, checkin: 0 };
+  let prog = {}, far = {}, lensP = [], overall = null, centerLevel = 0, pos = {}, prevStatus = {}, zoom = 1, shownGoals = [];
+  let introAnims = [];
+
+  function scalePx() { const w = container.clientWidth || VB.w, h = container.clientHeight || VB.h; return Math.min(w / VB.w, h / VB.h); }
+  const avg = (list) => (list.length ? list.reduce((s, g) => s + (g.status === "done" ? 100 : g.progress), 0) / list.length : null);
+
+  function compute(goals) {
+    const sl = slots();
+    prog = {}; far = {}; lensP = [];
+    const live = goals.filter((g) => g.status !== "parked" && g.visible !== false);
+    sl.forEach((d, i) => {
+      if (!d) return;
+      const mine = live.filter((g) => g.domain === d.id);
+      prog[d.id] = mine.length ? Math.round(avg(mine)) : null;
+      const fg = mine.filter((g) => g.due >= "2030-01-01");
+      far[d.id] = fg.length ? avg(fg) : null;
+    });
+    geo.lenses.forEach((l) => {
+      const a = sl[l.between[0]], b = sl[l.between[1]];
+      const list = a && b ? live.filter((g) => g.bridge && ((g.domain === a.id && g.bridge === b.id) || (g.domain === b.id && g.bridge === a.id))) : [];
+      lensP.push(list.length ? avg(list) : null);
+    });
+    const vals = [];
+    sl.forEach((d) => { if (d) { if (prog[d.id] != null) vals.push(prog[d.id]); if (far[d.id] != null) vals.push(far[d.id]); } });
+    lensP.forEach((v) => { if (v != null) vals.push(v); });
+    vals.push(centerLevel * 100);
+    overall = vals.length ? vals.reduce((s, v) => s + v, 0) / vals.length : null;
   }
 
-  function setLabels() {
-    labelEls.forEach((lg, i) => {
-      const d = domains.find((x) => x.id === lg.dataset.domain); if (!d) return;
-      const text = lg.querySelector("text"), lx = text.dataset.lx;
-      text.replaceChildren();
-      const pct = domainPct[d.id];
-      const name = svg("tspan", { x: lx, dy: 0 });
-      name.textContent = d.label;
-      text.append(name);
-      if (dashboard) {
-        const p = svg("tspan", { x: lx, dy: 17, class: "pct" }); p.textContent = `${pct == null ? 0 : pct}%`; text.append(p);
-        lg.setAttribute("aria-label", `${d.label}, ${pct || 0} percent. Focus this area.`);
-      }
+  function paintStatic() {
+    const sl = slots();
+    sl.forEach((d, i) => {
+      const e = fillEls[i], empty = !d;
+      const c = colorOf(d);
+      for (const el of [e.grp, bloomNear[i], bloomFar[i]]) el.style.setProperty("--c", c);
+      e.grp.classList.toggle("empty", empty);
+      const pat = d && d.pattern ? d.pattern : PATTERNS[i];
+      for (const el of [e.ap, e.bp]) el.setAttribute("fill", `url(#${prefix}h-${PATTERNS.includes(pat) ? pat : PATTERNS[i]})`);
+      const lab = labEls[i];
+      lab.lg.style.setProperty("--c", c);
+      lab.lg.classList.toggle("empty", empty);
     });
-  }
-  // Keep every label inside the canvas, left and right.
-  function fitLabels() {
-    labels.querySelectorAll("text").forEach((text) => {
-      try {
-        const lx = Number(text.dataset.lx), a = text.getAttribute("text-anchor"), w = text.getBBox().width;
-        if (!w) return;
-        let x = lx;
-        if (a === "end" && lx - w < 6) x = 6 + w;
-        if (a === "start" && lx + w > 674) x = 674 - w;
-        if (a === "middle") x = Math.max(6 + w / 2, Math.min(674 - w / 2, lx));
-        text.setAttribute("x", x);
-        text.querySelectorAll("tspan").forEach((t) => t.setAttribute("x", x));
-      } catch { /* not rendered yet */ }
-    });
-  }
-
-  let model = { goals: [], pos: {}, yearLimit: 2050, focusDomain: null, showAll: true, todayIso: "" };
-  const domainPct = {};
-  let prevStatus = {};
-  let overall = 0;
-
-  function computeProgress(goals) {
-    let sum = 0, n = 0;
-    domains.forEach((d, i) => {
-      const live = goals.filter((g) => g.domain === d.id && g.status !== "parked" && g.visible !== false);
-      const avg = live.length ? live.reduce((s, g) => s + (g.status === "done" ? 100 : g.progress), 0) / live.length : 0;
-      domainPct[d.id] = Math.round(avg);
-      sum += avg; n++;
-      bloomEls[i].style.transform = `scale(${(0.25 + 0.75 * (avg / 100)).toFixed(4)})`;
-      const list = bySector[i] || [];
-      const lit = Math.round((avg / 100) * list.length);
-      list.forEach((x, k) => x.c.classList.toggle("lit", k < lit));
-    });
-    overall = n ? sum / n : 0;
-    if (hubCircle) hubCircle.classList.toggle("lit", overall > 0);
-  }
-  function applyFocus() {
-    domains.forEach((d, i) => {
-      const dim = model.focusDomain && model.focusDomain !== d.id;
-      petalEls[i].classList.toggle("dim", !!dim);
-      bloomEls[i].classList.toggle("dim", !!dim);
-      labelEls[i].classList.toggle("dim", !!dim);
-      labelEls[i].classList.toggle("on", model.focusDomain === d.id);
-      if (dashboard) labelEls[i].setAttribute("aria-pressed", String(model.focusDomain === d.id));
+    geo.lenses.forEach((l, k) => {
+      const a = sl[l.between[0]], b = sl[l.between[1]];
+      lensGrad[k][0].style.setProperty("stop-color", colorOf(a)); lensGrad[k][1].style.setProperty("stop-color", colorOf(b));
     });
   }
 
-  const domainLabel = (id) => domains.find((d) => d.id === id)?.label || id;
+  function paintLight() {
+    const sl = slots(), foc = model.focusDomain;
+    sl.forEach((d, i) => {
+      const p = d && prog[d.id] != null ? prog[d.id] : null, f = d && far[d.id] != null ? far[d.id] : null;
+      bloomNear[i].style.transform = `scale(${p == null ? 0.0001 : (0.14 + 0.86 * (p / 100)).toFixed(4)})`;
+      bloomNear[i].style.opacity = p == null ? 0 : 1;
+      bloomFar[i].style.transform = `scale(${f == null ? 0.0001 : (0.14 + 0.86 * (f / 100)).toFixed(4)})`;
+      bloomFar[i].style.opacity = f == null ? 0 : 1;
+      const dim = foc && d && d.id !== foc;
+      for (const el of [fillEls[i].grp, bloomNear[i], bloomFar[i], labEls[i].lg]) el.classList.toggle("dim", !!(foc && (!d || d.id !== foc)));
+      const lab = labEls[i];
+      lab.text.replaceChildren();
+      if (d) {
+        const n = svg("tspan", { x: f2(lab.x), dy: 0 }); n.textContent = d.label;
+        const pc = svg("tspan", { x: f2(lab.x), dy: 17, class: "pct" }); pc.textContent = p == null ? "not started" : `${p}%`;
+        lab.text.append(n, pc);
+        lab.lg.setAttribute("aria-label", p == null ? `${d.label}, not started. Focus this area.` : `${d.label}, ${p} percent. Focus this area.`);
+        lab.lg.setAttribute("aria-pressed", String(foc === d.id));
+      } else lab.lg.setAttribute("aria-label", "Empty slot");
+      lab.lg.classList.toggle("on", !!d && foc === d.id);
+    });
+    geo.lenses.forEach((l, k) => {
+      const v = lensP[k];
+      lensEls[k].style.setProperty("--lit", v == null ? 0 : (0.12 + 0.5 * (v / 100)).toFixed(3));
+      const a = sl[l.between[0]], b = sl[l.between[1]];
+      const dim = foc && !(a && b && (a.id === foc || b.id === foc));
+      lensEls[k].classList.toggle("dim", !!dim);
+    });
+    const cl = Math.max(0, Math.min(1, centerLevel));
+    centerBloom.style.transform = `scale(${(0.15 + 0.85 * cl).toFixed(3)})`;
+    centerBloom.style.opacity = cl > 0 ? 1 : 0;
+  }
+
   const fmt = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const dlabel = (id) => domains.find((d) => d.id === id)?.label || id;
   const dotLabel = (g) => `${g.name}. Due ${fmt(g.due)}. ${g.status === "done" ? "Done" : g.status === "parked" ? "Parked" : g.progress + " percent"}.${g.flag ? " Marked for review." : ""}`;
 
   function showCard(g, p) {
     card.replaceChildren();
-    const hd = document.createElement("strong"); hd.textContent = g.name;
-    const l1 = document.createElement("span"); l1.textContent = `Due ${fmt(g.due)}`;
-    const l2 = document.createElement("span"); l2.textContent = `${domainLabel(g.domain)}${g.bridge ? " and " + domainLabel(g.bridge) : ""}`;
-    const l3 = document.createElement("span"); l3.textContent = `${["Core now", "Supporting", "Standalone"][g.tier]}. ${g.status === "live" ? g.progress + "%" : g.status === "done" ? "Done" : "Parked"}`;
-    card.append(hd, l1, l2, l3);
+    const mk = (t, tag = "span") => { const e = document.createElement(tag); e.textContent = t; return e; };
+    card.append(mk(g.name, "strong"), mk(`Due ${fmt(g.due)}`), mk(`${dlabel(g.domain)}${g.bridge ? " and " + dlabel(g.bridge) : ""}`), mk(`${["Core now", "Supporting", "Standalone"][g.tier]}. ${g.status === "live" ? g.progress + "%" : g.status === "done" ? "Done" : "Parked"}`));
     card.hidden = false;
-    const w = container.clientWidth, scale = w / 680;
-    const px = p.x * scale, py = p.y * scale;
-    const cw = card.offsetWidth, ch = card.offsetHeight;
-    let left = px + 14, top = py - ch - 10;
-    if (left + cw > w - 4) left = px - cw - 14;
+    const cr = container.getBoundingClientRect(), m = root.getScreenCTM();
+    if (!m) return;
+    const sp = world.getScreenCTM();
+    const px = sp.a * p.x + sp.c * p.y + sp.e - cr.left, py = sp.b * p.x + sp.d * p.y + sp.f - cr.top;
+    const w = container.clientWidth, cw = card.offsetWidth, ch = card.offsetHeight;
+    let left = px + 16, top = py - ch - 12;
+    if (left + cw > w - 4) left = px - cw - 16;
     if (left < 4) left = Math.max(4, Math.min(px - cw / 2, w - cw - 4));
-    if (top < 4) top = py + 16;
+    if (top < 4) top = py + 18;
     card.style.left = `${left}px`; card.style.top = `${top}px`;
   }
   const hideCard = () => { card.hidden = true; };
 
-  // Which goals are drawn. At rest: core goals and anything due in the next 90 days. Show all, or a focused petal, reveals the rest.
   function isShown(g) {
     if (g.visible === false) return false;
+    const foc = model.focusDomain;
+    if (foc) return g.domain === foc || g.bridge === foc;
     if (!dashboard || model.showAll) return true;
-    if (model.focusDomain && (g.domain === model.focusDomain || g.bridge === model.focusDomain)) return true;
     if (g.tier === 0) return true;
-    if (model.todayIso && g.due <= addIso(model.todayIso, 90)) return true;
-    return false;
+    return !!model.todayIso && g.due <= addIso(model.todayIso, 90);
   }
-  const addIso = (iso, n) => { const [y, m, d] = iso.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
-
-  function hitRadius() {
-    const w = container.clientWidth || 680, scale = w / 680;
-    return Math.max(12, Math.min(44, 22 / Math.max(scale, 0.2)));
-  }
+  const zoomTarget = () => {
+    const foc = model.focusDomain; if (!foc) return { z: 1, x: 0, y: 0 };
+    const i = slots().findIndex((d) => d && d.id === foc); if (i < 0) return { z: 1, x: 0, y: 0 };
+    const a = ((geo.a0 + 60 * i) * Math.PI) / 180, w = container.clientWidth || 600;
+    const z = w < 520 ? 2.3 : 1.65;
+    return { z, x: Math.cos(a) * 1.55 * R, y: Math.sin(a) * 1.55 * R };
+  };
 
   function drawDots() {
     const prevFocus = document.activeElement && root.contains(document.activeElement) ? document.activeElement.dataset.id : null;
-    dots.replaceChildren();
-    const limit = model.yearLimit, hr = hitRadius();
-    for (const g of model.goals) {
-      if (!isShown(g)) continue;
-      const p = model.pos[g.id]; if (!p) continue;
-      const r = p.r;
-      const late = Number(g.due.slice(0, 4)) > limit;
-      const dim = model.focusDomain && model.focusDomain !== g.domain && model.focusDomain !== g.bridge;
-      const done = g.status === "done";
-      const grp = svg("g", { class: "dot" + (late ? " late" : "") + (dim ? " dim" : "") + (g.status === "parked" ? " parked" : "") + ` t${g.tier}` + (done ? " done" : ""), "data-id": g.id });
-      setColor(grp, g.domain);
-      if (interactive) { grp.setAttribute("tabindex", "0"); grp.setAttribute("role", "button"); }
-      else grp.setAttribute("role", "img");
+    gDots.replaceChildren(); gLink.replaceChildren();
+    const zt = zoomTarget(); zoom = zt.z;
+    const sc = scalePx() * zoom, u = (px) => px / sc;
+    const order = slots().map((d) => (d ? d.id : null));
+    shownGoals = model.goals.filter(isShown);
+    const idsInOrder = order.map((x, i) => x || `__empty${i}`);
+    pos = layoutGoals(shownGoals, geo, idsInOrder, { pxPerUnit: sc, minPx: 22 });
+    for (const g of shownGoals) {
+      const p = pos[g.id]; if (!p) continue;
+      const late = Number(g.due.slice(0, 4)) > model.yearLimit;
+      const done = g.status === "done", parked = g.status === "parked";
+      const rr = u(g.tier === 0 ? 7 : 5), hr = u(22);
+      const grp = svg("g", { class: `dot t${g.tier}` + (late ? " late" : "") + (parked ? " parked" : "") + (done ? " done" : ""), "data-id": g.id });
+      const dm = domains.find((d) => d.id === g.domain);
+      grp.style.setProperty("--c", colorOf(dm));
+      if (interactive) { grp.setAttribute("tabindex", "0"); grp.setAttribute("role", "button"); } else grp.setAttribute("role", "img");
       grp.setAttribute("aria-label", dotLabel(g));
-      grp.append(svg("circle", { cx: p.x, cy: p.y, r: hr, fill: "transparent", class: "hit" }));
-      grp.append(svg("circle", { cx: p.x, cy: p.y, r: r + 9, fill: "none", class: "fring" }));
-      const ar = r + 3, C = 2 * Math.PI * ar;
-      grp.append(svg("circle", { cx: p.x, cy: p.y, r: ar, fill: "none", class: "track", "stroke-width": 2 }));
+      grp.append(svg("circle", { cx: f2(p.x), cy: f2(p.y), r: f2(hr), fill: "transparent", class: "hit" }));
+      grp.append(svg("circle", { cx: f2(p.x), cy: f2(p.y), r: f2(rr + u(8)), fill: "none", class: "fring", "stroke-width": f2(u(2)) }));
+      const ar = rr + u(3.5), C = 2 * Math.PI * ar;
+      grp.append(svg("circle", { cx: f2(p.x), cy: f2(p.y), r: f2(ar), fill: "none", class: "track", "stroke-width": f2(u(2)) }));
       const frac = done ? 1 : Math.max(0, Math.min(1, g.progress / 100));
-      if (frac > 0) grp.append(svg("circle", { cx: p.x, cy: p.y, r: ar, fill: "none", class: "arc", "stroke-width": 2, "stroke-dasharray": `${(C * frac).toFixed(2)} ${C.toFixed(2)}`, transform: `rotate(-90 ${p.x} ${p.y})` }));
+      if (frac > 0) grp.append(svg("circle", { cx: f2(p.x), cy: f2(p.y), r: f2(ar), fill: "none", class: "arc", "stroke-width": f2(u(2)), "stroke-dasharray": `${f2(C * frac)} ${f2(C)}`, transform: `rotate(-90 ${f2(p.x)} ${f2(p.y)})` }));
       const body = svg("g", { class: "dotbody" });
-      body.append(svg("circle", { cx: p.x, cy: p.y, r, class: "dbody" }));
-      if (done) body.append(svg("path", { d: `M${p.x - r * 0.45} ${p.y} L${p.x - r * 0.1} ${p.y + r * 0.38} L${p.x + r * 0.5} ${p.y - r * 0.38}`, fill: "none", class: "tick", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round" }));
-      if (g.status === "parked") body.append(svg("path", { d: `M${p.x - r - 3} ${p.y + r + 3} L${p.x + r + 3} ${p.y - r - 3}`, class: "slash", "stroke-width": 1.6 }));
+      body.append(svg("circle", { cx: f2(p.x), cy: f2(p.y), r: f2(rr), class: "dbody", "stroke-width": f2(u(g.tier === 2 ? 2 : 1.5)) }));
+      if (done) body.append(svg("path", { d: `M${f2(p.x - rr * 0.5)} ${f2(p.y)} L${f2(p.x - rr * 0.1)} ${f2(p.y + rr * 0.4)} L${f2(p.x + rr * 0.55)} ${f2(p.y - rr * 0.4)}`, fill: "none", class: "tick", "stroke-width": f2(u(2)), "stroke-linecap": "round", "stroke-linejoin": "round" }));
+      if (parked) body.append(svg("path", { d: `M${f2(p.x - rr - u(3))} ${f2(p.y + rr + u(3))} L${f2(p.x + rr + u(3))} ${f2(p.y - rr - u(3))}`, class: "slash", "stroke-width": f2(u(2)) }));
       grp.append(body);
-      if (g.flag) grp.append(svg("circle", { cx: p.x, cy: p.y, r: r + 6, fill: "none", class: "flagring", "stroke-width": 1.4, "stroke-dasharray": "2.5 2.5" }));
-      if (!done && g.due < (model.todayIso || "9999")) {
-        const ang = -45, [x1, y1] = [p.x + (ar + 1) * Math.cos(rad(ang)), p.y + (ar + 1) * Math.sin(rad(ang))];
-        const [x2, y2] = [p.x + (ar + 6) * Math.cos(rad(ang)), p.y + (ar + 6) * Math.sin(rad(ang))];
-        grp.append(svg("path", { d: `M${x1} ${y1} L${x2} ${y2}`, class: "late-mark", "stroke-width": 1.6, fill: "none" }));
-      }
+      if (g.flag) grp.append(svg("circle", { cx: f2(p.x), cy: f2(p.y), r: f2(rr + u(6.5)), fill: "none", class: "flagring", "stroke-width": f2(u(1.6)), "stroke-dasharray": `${f2(u(2.5))} ${f2(u(2.5))}` }));
+      if (!done && !parked && g.due < (model.todayIso || "0000")) grp.append(svg("circle", { cx: f2(p.x + (ar + u(3)) * 0.7), cy: f2(p.y - (ar + u(3)) * 0.7), r: f2(u(2.2)), class: "late-mark" }));
+      if (p.chord && p.links) for (const [lx, ly] of p.links) gLink.append(svg("line", { x1: f2(p.x), y1: f2(p.y), x2: f2(lx), y2: f2(ly), class: "chord", "vector-effect": "non-scaling-stroke" }));
       if (interactive) {
-        grp.addEventListener("pointerenter", () => showCard(g, p));
-        grp.addEventListener("pointerleave", hideCard);
-        grp.addEventListener("focus", () => showCard(g, p));
-        grp.addEventListener("blur", hideCard);
+        grp.addEventListener("pointerenter", () => showCard(g, p)); grp.addEventListener("pointerleave", hideCard);
+        grp.addEventListener("focus", () => showCard(g, p)); grp.addEventListener("blur", hideCard);
         grp.addEventListener("click", (e) => { e.stopPropagation(); hideCard(); onOpen(g.id); });
         grp.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); hideCard(); onOpen(g.id); } });
       }
-      dots.append(grp);
+      gDots.append(grp);
     }
-    if (prevFocus) dots.querySelector(`[data-id="${CSS.escape(prevFocus)}"]`)?.focus({ preventScroll: true });
+    world.style.transform = zt.z === 1 ? "none" : `scale(${zt.z}) translate(${f2(-zt.x)}px, ${f2(-zt.y)}px)`;
+    root.classList.toggle("zoomed", zt.z !== 1);
+    if (prevFocus) gDots.querySelector(`[data-id="${CSS.escape(prevFocus)}"]`)?.focus({ preventScroll: true });
   }
 
-  if (typeof ResizeObserver !== "undefined" && dashboard) new ResizeObserver(() => { if (model.goals.length) drawDots(); }).observe(container);
+  if (typeof ResizeObserver !== "undefined" && dashboard) { let t = null; new ResizeObserver(() => { root.classList.toggle("compact", (container.clientWidth || 999) < 520); clearTimeout(t); t = setTimeout(() => { if (model.goals.length) drawDots(); }, 60); }).observe(container); }
 
   const api = {
-    root,
+    root, geo,
     update(goals, view = {}) {
       model = { ...model, ...view, goals };
-      model.pos = layout(goals, domains);
-      computeProgress(goals);
-      setLabels(); fitLabels();
-      applyFocus();
-      drawDots();
-      // A goal that just became done: bloom its petal.
+      compute(goals); paintStatic(); paintLight(); drawDots();
       for (const g of goals) { if (prevStatus[g.id] && prevStatus[g.id] !== "done" && g.status === "done") api.bloom(g.domain); prevStatus[g.id] = g.status; }
     },
     setDomains(d) { domains = d; },
-    setView(view) { model = { ...model, ...view }; applyFocus(); drawDots(); },
+    setView(view) { model = { ...model, ...view }; paintLight(); drawDots(); },
     setInstant(on) { root.classList.toggle("instant", on); },
-    positions: () => model.pos,
-    domainProgress: () => ({ ...domainPct }),
+    setStructure(on) { if (on) gStruct.removeAttribute("hidden"); else gStruct.setAttribute("hidden", ""); root.classList.toggle("show-struct", on); },
+    positions: () => pos,
+    domainProgress: () => ({ ...prog }),
+    farProgress: () => ({ ...far }),
     overall: () => overall,
-    setHub({ number = "", sub = "", ring = 0, label = "" } = {}) {
-      hubNum.textContent = number; hubSub.textContent = sub;
-      hubProg.setAttribute("stroke-dasharray", `${(hubRingC * Math.max(0, Math.min(1, ring))).toFixed(1)} ${hubRingC.toFixed(1)}`);
-      if (label) hubGroup.setAttribute("aria-label", label);
+    // today's check-in completion, 0 to 1. Lights the center circle.
+    setCenter(level) { centerLevel = level; compute(model.goals); paintLight(); },
+    setHub({ number = "", ring = 0, label = "" } = {}) {
+      hubNum.textContent = number;
+      hubProg.setAttribute("stroke-dasharray", `${f2(ringC * Math.max(0, Math.min(1, ring)))} ${f2(ringC)}`);
+      if (label) hubBtn.setAttribute("aria-label", label);
     },
-    pulseHub() { hubGroup.classList.remove("pulse"); void hubGroup.getBoundingClientRect(); hubGroup.classList.add("pulse"); },
-    bloom(domainId) { const i = domains.findIndex((d) => d.id === domainId); if (i < 0) return; petalEls[i].classList.remove("flash"); void petalEls[i].getBoundingClientRect(); petalEls[i].classList.add("flash"); },
-    hubEl: hubGroup,
+    pulseHub() { hubBtn.classList.remove("pulse"); void hubBtn.getBoundingClientRect(); hubBtn.classList.add("pulse"); },
+    bloom(domainId) { const i = slots().findIndex((d) => d && d.id === domainId); if (i < 0) return; const e = bloomNear[i]; e.classList.remove("flash"); void e.getBoundingClientRect(); e.classList.add("flash"); },
+    hubEl: hubBtn,
+    // The construction: center, the six of the Seed of Life, the twelve beyond, the bounding circle, the fills, then goals one by one.
+    // Opacity and transform only. Any key or click skips it. Returns a function that finishes it at once.
+    intro() {
+      if (reduce() || typeof Element.prototype.animate !== "function") return () => {};
+      const anims = [];
+      const pop = (el, delay, dur = 260) => { try { anims.push(el.animate([{ opacity: 0, transform: "scale(0.82)" }, { opacity: 1, transform: "scale(1)" }], { duration: dur, delay, easing: "ease-out", fill: "backwards" })); } catch { /* ignore */ } };
+      const fade = (el, delay, dur = 400) => { try { anims.push(el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: dur, delay, easing: "ease-out", fill: "backwards" })); } catch { /* ignore */ } };
+      const by = (ring) => geo.circles.map((c, i) => [c, latEls[i]]).filter(([c]) => c.ring === ring).map(([, e]) => e);
+      pop(latEls[0], 0);
+      by("r1").forEach((e, k) => pop(e, 300 + k * 70));
+      [...by("r2a"), ...by("r2d")].forEach((e, k) => pop(e, 850 + k * 60));
+      fade(bound, 1650, 300); fade(bound2, 1750, 300);
+      fade(gFill, 1900, 500); fade(gLens, 2000, 500); fade(gBloom, 2100, 500); fade(gLab, 2100, 400); fade(gHub, 1500, 600);
+      [...gDots.children].forEach((d, k, all) => pop(d, 2300 + Math.min(850, k * (850 / Math.max(1, all.length))), 220));
+      const finish = () => { anims.forEach((a) => { try { a.finish(); } catch { /* done */ } }); document.removeEventListener("keydown", finish, true); container.removeEventListener("pointerdown", finish, true); };
+      document.addEventListener("keydown", finish, true); container.addEventListener("pointerdown", finish, true);
+      setTimeout(finish, 3300);
+      return finish;
+    },
   };
   return api;
 }
+export { BANDS, timeRadius, decimalYear };
