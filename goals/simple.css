@@ -69,7 +69,7 @@ div.dash [hidden] { display: none !important; }
 
 /* Night glass: lifted, luminous, never muddy. */
 :root[data-theme="dark"] {
-  --bg: #223565; --bg-a: #26396F; --bg-b: #38558C; --bg-c: #4C5896;
+  --bg: #263D75; --bg-a: #2A4379; --bg-b: #3A5C98; --bg-c: #5266A0;
   --glass: rgba(120, 150, 235, 0.22); --glass-2: rgba(36, 56, 112, 0.94); --edge: rgba(255, 255, 255, 0.34); --hi: rgba(255, 255, 255, 0.3);
   --shadow: rgba(4, 10, 40, 0.28); --aura-o: 0.2; --sheen-a: rgba(255, 255, 255, 0.1); --sheen-b: rgba(255, 255, 255, 0.03);
   --lat: rgba(225, 236, 255, 0.5); --muted: #E8EEFF; --fg: #FFFFFF;
@@ -85,4 +85,6 @@ div.dash [hidden] { display: none !important; }
 :root[data-theme="dark"] .prog, :root[data-theme="dark"] .ov, :root[data-theme="dark"] .drawer, :root[data-theme="dark"] .guide { background: rgba(36, 56, 112, 0.96); }
 :root[data-theme="dark"] .prog .pintro, :root[data-theme="dark"] .prog .prog-foot { color: var(--fg); }
 .boot { position: fixed; left: 16px; top: 16px; margin: 0; }
-@media (max-width: 700px) { :root[data-theme="dark"] .flower .lhit, :root[data-theme="dark"] .flower .plabel .lhit { fill: #14224F; fill-opacity: 1; transform: translateY(-12%) scale(1.06, 1); } }
+@media (max-width: 700px) { :root[data-theme="dark"] .flower .lhit, :root[data-theme="dark"] .flower .plabel .lhit { fill: #0C1740; fill-opacity: 1; transform: translateY(-12%) scale(0.88, 1); } }
+
+:root[data-theme="dark"] .figwrap::before { content: ""; position: absolute; inset: 4% 14%; border-radius: 50%; background: radial-gradient(closest-side, rgba(200, 220, 255, 0.24), rgba(200, 220, 255, 0) 100%); pointer-events: none; }
