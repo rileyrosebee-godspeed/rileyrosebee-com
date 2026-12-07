@@ -219,3 +219,9 @@ body.drawer-open .dfilter { display: none; }
 body.menu-open .stage { filter: none; }
 .mdash { -webkit-backdrop-filter: blur(34px) saturate(1.1); backdrop-filter: blur(34px) saturate(1.1); }
 body.menu-open .dock, body.menu-open .dfilter { opacity: 0; pointer-events: none; }
+
+/* Amendment: Menu cards are ivory, 6 px corners, no shadows; the flower sits softly blurred behind. No other glass. */
+.mdash { background: color-mix(in srgb, var(--scrim) 55%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.mcard, .mcard:first-child { --ink: #1B2F5C; --ink-2: #43567F; --gold: #86672A; color: var(--ink); background: var(--ivory-card, #FBF8F0); border: var(--hair) solid rgba(134, 103, 42, 0.38); border-radius: 6px; padding: var(--s3) var(--s4); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.mcard:first-child .mline { font-size: var(--t-xl); }
+.bcard, .apanel, .phone, .lcard { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }

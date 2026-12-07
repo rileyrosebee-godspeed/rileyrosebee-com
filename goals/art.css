@@ -1,7 +1,7 @@
 /* Panels, I am editor and Line page. Reads tokens.css. */
 /* Panels over glass: large poem-like typography. */
 .pback { position: fixed; inset: 0; z-index: 40; background: rgba(10, 19, 48, 0.28); }
-.apanel { position: fixed; z-index: 41; top: 0; right: 0; bottom: 0; width: min(610px, 100vw); overflow-y: auto; padding: var(--s4) var(--s4) var(--s5); background: var(--glass-2); -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5); border-left: 1px solid var(--edge); }
+.apanel { position: fixed; z-index: 41; top: 0; right: 0; bottom: 0; width: min(610px, 100vw); overflow-y: auto; padding: var(--s4) var(--s4) var(--s5); background: var(--glass-2); -webkit-  border-left: 1px solid var(--edge); }
 .apanel .pclose { position: absolute; top: var(--s2); right: var(--s2); min-height: 44px; }
 .iam-kicker { margin: var(--s4) 0 var(--s1); font-size: var(--t1); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
 .iam-name { margin: 0 0 var(--s3); font-family: var(--serif); font-size: var(--t3); font-weight: 400; }
@@ -31,7 +31,7 @@
 .ldots { grid-template-columns: repeat(7, 34px); gap: var(--s1); max-width: none; justify-content: center; }
 .ld { min-width: 0; width: 34px; height: 34px; aspect-ratio: auto; }
 .llegend { font-size: var(--t1); line-height: 1.5; text-align: center; max-width: 377px; white-space: normal; overflow-wrap: anywhere; }
-.phone { background: var(--glass-2); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-color: var(--edge); }
+.phone { background: var(--glass-2); -webkit-  border-color: var(--edge); }
 .lthread { max-height: none; overflow: visible; padding: 0; width: 100%; }
 .lcard { padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--s3); background: var(--glass-2); font-size: var(--t1); text-align: center; display: flex; flex-direction: column; gap: var(--s1); align-items: center; }
 .lcard b { font-weight: 600; }
