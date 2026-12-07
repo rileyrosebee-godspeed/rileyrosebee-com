@@ -184,7 +184,7 @@ async function askModel(env, db, x, message, now) {
   const [doms, goals, checks, msgs, chunks] = await Promise.all([
     domainsOf(db), liveGoals(db),
     db.prepare("SELECT date, aligned, note FROM line_checkins ORDER BY date DESC LIMIT 14").all(),
-    db.prepare("SELECT direction, body FROM line_messages WHERE kind NOT IN ('crisis','foreign') AND status != 'flag' AND body != '' ORDER BY id DESC LIMIT 10").all(),
+    db.prepare("SELECT direction, body FROM line_messages WHERE kind NOT IN ('crisis','foreign','verify') AND status != 'flag' AND body != '' ORDER BY id DESC LIMIT 10").all(),
     db.prepare("SELECT id, source, authority, text FROM coach_knowledge").all(),
   ]);
   const label = Object.fromEntries(doms.map((d) => [d.id, d.label]));

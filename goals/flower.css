@@ -412,3 +412,24 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 }
 .mdash .msmall:empty { display: none; }
 :root[data-theme="dark"] .bloom .b-name { font-weight: 650; }
+
+/* Polish: prominent area names, quiet landing line, the Line card */
+.bloom .b-name { font-weight: 600; letter-spacing: 0.16em; }
+.bloom.compact .b-name { letter-spacing: 0.16em; }
+:root[data-theme="dark"] .bloom .b-name { font-weight: 600; }
+.dverdict .vh { text-wrap: balance; }
+.lcta { display: flex; justify-content: center; }
+.lline { background: none; border: 0; padding: 0; min-height: 44px; display: inline-flex; align-items: center; gap: 12px; font: 400 var(--t-l, 19px) var(--serif); color: var(--ink); text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 6px; text-decoration-thickness: 1px; cursor: pointer; }
+.lline:hover { text-decoration-color: var(--ink); }
+.lline .lnum { font-variant-numeric: tabular-nums; color: var(--ink-2); text-decoration: none; display: inline-block; }
+.mdash .mq { font-family: var(--serif); font-size: 30px; line-height: 1.22; text-wrap: balance; margin: 0; }
+.mdash .mcard.mline-card { padding-top: 24px; }
+.mdash .mhist { display: flex; flex-direction: column; margin-top: 21px; }
+.mdash .mhist-row { display: flex; align-items: center; justify-content: space-between; gap: 21px; min-height: 48px; padding: 8px 0; border-top: var(--hair) solid rgba(134, 103, 42, 0.16); font-family: var(--serif); font-size: 17px; line-height: 1.35; }
+.mdash .mhist-row.you { color: var(--ink); }
+.mdash .mhist-row.line { color: var(--ink-2); }
+.mdash .mdots { display: inline-flex; gap: 5px; flex: none; align-items: center; }
+.mdash .mdots i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--ac, var(--gold)); background: transparent; display: block; }
+.mdash .mdots i.on { background: var(--ac, var(--gold)); }
+.mdash .mopt { display: flex; flex-direction: column; gap: 14px; margin-top: 21px; }
+@media (max-width: 639px) { .mdash .mq { font-size: 26px; } .mdash .mhist-row { font-size: 16px; } }

@@ -4,7 +4,7 @@ import { h, addDays, daysBetween, longDate, shortDate, dayOfWeek, saved, SAVE_ER
 import { svg, COLORS } from "./flower.js?v=22";
 import { whyHere } from "./flower-geometry.js?v=2";
 import { renderGrowth } from "./growth.js?v=5";
-import { createDash } from "./dash.js?v=72";
+import { createDash } from "./dash.js?v=74";
 import { createGuide } from "./guide.js?v=4";
 import { createPrograms } from "./programs.js?v=3";
 

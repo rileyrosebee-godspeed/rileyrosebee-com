@@ -64,9 +64,9 @@ export function createBloom(container, opts = {}) {
     if (!W || !H) return false;
     // the outer ring (3R) with a small margin is the largest thing that fits; area names sit on the ring itself
     const compact = W < 640; root.classList.toggle("compact", compact);
-    const fs0 = compact ? 10 : Math.max(10.5, Math.min(13, Math.min(W, H) / 2 / 3.32 * 0.2));
+    const fs0 = compact ? 12.5 : 14;
     const longest = Math.max(8, ...slots().map((d) => (d ? d.label.length : 0)));
-    const half = longest * fs0 * 0.92 + 40;
+    const half = longest * fs0 * 1.02 + 40;
     R = compact ? Math.min(Math.min(W, H) / 2 / 3.1, (W / 2 - 4) / 3) : Math.max(30, Math.min(Math.min(W, H) / 2 / 3.14, (W / 2 - half) / 2.6));
     cx = W / 2; cy = H / 2;
     geo = flowerGeometry(R);
@@ -87,9 +87,6 @@ export function createBloom(container, opts = {}) {
       const N = 96, rr = T * 1.5; for (let i = 0; i < N; i++) { const a0 = ((i - 0.6) / N) * 2 * Math.PI, a1 = ((i + 1.6) / N) * 2 * Math.PI, w = svg("path", { d: `M0 0L${f2(Math.cos(a0) * rr)} ${f2(Math.sin(a0) * rr)}L${f2(Math.cos(a1) * rr)} ${f2(Math.sin(a1) * rr)}Z` }); w.dataset.deg = String(((i + 0.5) / N) * 360); wedges.push(w); wg.append(w); } defs.append(pat); }
     sun.append(svg("ellipse", { class: "b-sunbloom", cx: f2(cx), cy: f2(H + R * 0.6), rx: f2(Math.max(W * 0.7, R * 6)), ry: f2(R * 5.2), fill: `url(#${prefix}sun)` }));
     // atmosphere: a larger, blurred second copy of the geometry
-    const at = svg("g", { class: "b-atm", transform: "scale(1.34)" });
-    for (const c of geo.circles) at.append(svg("circle", { cx: f2(c.x), cy: f2(c.y), r: f2(R) }));
-    atmos.append(at);
     // echoes: the ring keeps radiating into the sky, slowly, so the space around the flower is lit rather than empty
     [3.5, 4.3, 5.3].forEach((m, i) => { const e = svg("circle", { r: f2(R * m), class: "b-echo" }); e.style.setProperty("--i", i); atmos.append(e); });
     // the lattice. Seed circles (centre and the six around it) and the outer ring are a little stronger
@@ -121,7 +118,7 @@ export function createBloom(container, opts = {}) {
       gPetal.append(lit, hit);
     });
     // area names on the ring: small spaced caps, a tiny tinted dot, nothing else
-    const fs = W < 640 ? 10 : Math.max(10.5, Math.min(13, R * 0.2));
+    const fs = W < 640 ? 12.5 : 14;
     gLab.style.setProperty("--lab", `${fs}px`);
     slots().forEach((d, i) => {
       if (!d) return; const a = AREA_ANGLE(i), c = Math.cos((a * Math.PI) / 180), sn = Math.sin((a * Math.PI) / 180), x = c * 3 * R, y = sn * 3 * R, side = Math.abs(c) > 0.5, comp = W < 640;
@@ -142,9 +139,9 @@ export function createBloom(container, opts = {}) {
           let best = 0, bs = hit(0); for (const dy of [7, -7, 14, -14, 21, -21, 28, -28, 36, -36]) { const sc = hit(dy) + Math.abs(dy) / 40; if (sc < bs) { bs = sc; best = dy; } }
           if (best) { t.setAttribute("y", f2(+t.getAttribute("y") + best)); g.__y += best; bb = t.getBBox(); }
         }
-        const hit = svg("rect", { x: f2(bb.x - 21), y: f2(bb.y - padY), width: f2(bb.width + 30), height: f2(bb.height + 2 * padY), class: "b-lhit", fill: "transparent" });
+        const py = Math.max(padY, (44 - bb.height) / 2), hit = svg("rect", { x: f2(bb.x - 21), y: f2(bb.y - py), width: f2(Math.max(bb.width + 30, 44)), height: f2(bb.height + 2 * py), class: "b-lhit", fill: "transparent" });
         g.prepend(hit);
-        { const dot = svg("circle", { cx: f2(bb.x - 9), cy: f2(bb.y + bb.height / 2 - 0.5), r: 3, class: "b-ldot" }); dot.style.fill = areaColor(g.__d.id); g.append(dot); }
+        { const dot = svg("circle", { cx: f2(bb.x - 12), cy: f2(bb.y + bb.height / 2 - 0.5), r: 4, class: "b-ldot" }); dot.style.fill = areaColor(g.__d.id); g.append(dot); }
         if (labelMask) { const hole = svg("rect", { x: f2(bb.x - 22), y: f2(bb.y - 8), width: f2(bb.width + 44), height: f2(bb.height + 16), rx: 7, fill: "#000" }); hole.style.filter = "blur(4px)"; labelMask.append(hole); }
         if (!g.__side) holes.push(svg("rect", { x: f2(bb.x - 27), y: f2(bb.y - 5), width: f2(bb.width + 42), height: f2(bb.height + 8), fill: "#000" }));
       }
@@ -174,7 +171,7 @@ export function createBloom(container, opts = {}) {
   /* ---------- the signet ---------- */
   function drawHub() {
     gHub.replaceChildren();
-    const r = W < 640 ? 20 : 22;
+    const r = W < 640 ? 28 : 34;
     const cp = svg("clipPath", { id: `${prefix}hc` }); cp.append(svg("circle", { r: f2(r) })); defs.append(cp);
     const mono = svg("text", { x: 0, y: f2(r * 0.34), "text-anchor": "middle", class: "b-mono", "font-size": f2(r * 1.05) }); mono.textContent = (monogram || centerName || "R").slice(0, 1).toUpperCase();
     const ringC = svg("circle", { r: f2(r), class: "b-hubring" });

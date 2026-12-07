@@ -1,12 +1,14 @@
 // The dashboard shell: top bar, Today panel, the flower, Next Move, Scoreboard, the 13 week quilt, overlays and the mobile sheet.
 // It reads state through ctx.getS() and writes only through the ctx functions, so every save goes down the same paths as before.
 import { h, addDays, daysBetween, shortDate, longDate, dayOfWeek, reducedMotion } from "./util.js?v=2";
-import { createBloom, svg } from "./bloom.js?v=42";
+import { createBloom, svg } from "./bloom.js?v=43";
 const colorOf = (d) => (d && d.color) || "#C9A24A";
 import { paceStat } from "./growth.js?v=5";
 import { whyHere, fullDate, RING_YEARS } from "./flower-geometry.js?v=2";
 import { verdictFor } from "./verdict.js?v=1";
 import { buildLine } from "./line.js?v=4";
+import { buildOptin } from "./optin.js?v=4";
+import { api } from "./api.js";
 
 const dcolor = (S, id) => colorOf(S.domains.find((d) => d.id === id));
 const GR = "grate" + "ful", GR_CAP = "Grate" + "ful";
@@ -100,6 +102,7 @@ export function createDash(ctx) {
     el.nav = h("div", { class: "mdash", id: "dnav", role: "dialog", "aria-modal": "true", "aria-label": "Menu", hidden: true },
       h("div", { class: "mtop" }, h("span", { class: "dbrand" }, "Menu"), el.mClose),
       h("div", { class: "mgrid2" },
+        ...(ctx.demoBar ? [] : [card("line", "The Line", h("p", { class: "mq" }, "How aligned do you feel with your future self today?"), h("p", { class: "msmall" }, "One text a day. Reply with anything, any time."), (el.optin = buildOptin()).el)]),
         card("today", "Today", el.mNext = h("p", { class: "mline" }), el.mStreak = h("p", { class: "msmall" }), act("today-open", "Check in")),
         card("iam", "My I ams", el.mIams = h("div", { class: "miams" })),
         card("goals", "Goals", el.mGoals = h("div", { class: "mgoals" })),
@@ -530,7 +533,8 @@ export function createDash(ctx) {
     const s = S(), live = s.goals.filter((g) => g.status !== "parked");
     const nx = nextMove();
     el.mNext.textContent = nx ? `Next: ${nx.name}. Due ${fullDate(nx.due)}.` : "Nothing is due. A quiet day.";
-    const st = streak(); el.mStreak.textContent = st ? `${st} ${st === 1 ? "day" : "days"} in a row.` : "";
+    const st = streak(); if (el.optin) el.optin.load();
+    el.mStreak.textContent = st ? `${st} ${st === 1 ? "day" : "days"} in a row.` : "";
     el.mIams.replaceChildren(...s.domains.map((d) => { const t = (d.declaration || "").trim(); const b = h("button", { type: "button", class: "miam" + (t ? "" : " empty"), "data-keep": "1" }, h("span", { class: "mik" }, d.label), h("span", { class: "mit" }, t || "I am"), ...(t ? [] : [h("span", { class: "miq" }, "Tap to write yours.")])); b.addEventListener("click", () => { setMenuClosed(); openArea(d.id); }); return b; }));
     const dot = (id) => { const d = h("span", { class: "mdot", "aria-hidden": "true" }); d.style.setProperty("--ac", `var(--a-${id}, var(--gold))`); return d; };
     el.mGoals.replaceChildren(...s.domains.flatMap((d) => { const l = live.filter((g) => g.domain === d.id).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0)); if (!l.length) return []; return [h("h3", { class: "mgh" }, dot(d.id), d.label), ...l.map((g) => { const b = h("button", { type: "button", class: "mg" }, h("span", { class: "mgn" }, g.name), h("time", { datetime: g.due }, fullDate(g.due))); b.addEventListener("click", () => { setMenuClosed(); ctx.openRoute(`goal/${g.id}`); }); return b; })]; }));
@@ -685,23 +689,25 @@ export function createDash(ctx) {
     for (let w = 12; w >= 0; w--) { const start = addDays(s.weekStart, -7 * w); let sum = 0, n = 0; for (let k = 0; k < 7; k++) { const d = addDays(start, k); if (d > s.today) break; sum += completeness(d); n++; } out.push(n ? sum / n : 0); }
     return out;
   }
+  let lineNumber;   // undefined until asked, "" when none is configured
+  async function openLineLink() {
+    const coarse = matchMedia("(pointer: coarse)").matches, openMenu = () => { el.setMenu(true); requestAnimationFrame(() => { el.nav.scrollTop = 0; }); };
+    const draw = (num) => {
+      const digits = (num || "").replace(/[^\d+]/g, "");
+      const link = num && coarse ? h("a", { class: "lline", href: `sms:${digits}` }, "Open the Line") : h("button", { type: "button", class: "lline" }, "Open the Line", ...(num && !coarse ? [h("span", { class: "lnum" }, num)] : []));
+      if (!(num && coarse)) link.addEventListener("click", openMenu);
+      el.cta.replaceChildren(link);
+    };
+    draw(lineNumber || "");
+    if (lineNumber === undefined && !ctx.demoBar) { try { lineNumber = (await api("GET", "line/optin")).number || ""; } catch { lineNumber = ""; } draw(lineNumber); }
+  }
   const verdictText = () => verdictFor(goalsInView(), S().today);
   function fillVerdict() {
     const s = S(), text = verdictText(), any = s.checkins.some((c) => c.done) || s.wins.length > 0 || s.gratitudes.length > 0 || (s.answers || []).some((a) => !a.sample);
     el.verdict.className = `dverdict ${text ? "has" : "none"}`;
-    el.verdict.replaceChildren(h("span", { class: "vh" }, text.replace(/ (\S+,)/, "\u00A0$1").replace(/ (\d+)\b/g, "\u00A0$1")));
-    // What do I do now
-    const st = steps(), checkedIn = answeredOn(s.today) || (st[0] && st[1]), g = nextMove();
-    if (!checkedIn || !g) {
-      const b = h("button", { type: "button", class: "dprimary lbtn", id: "checkin-btn" }, "Check in");
-      b.addEventListener("click", () => openToday());
-      el.cta.replaceChildren(b);
-    } else {
-      const msg = h("span", { class: "dr-msg sr", role: "status" });
-      const log = h("button", { type: "button", class: "dprimary lbtn", id: "log-it", "aria-label": `Log it, a step on ${g.name}` }, "Log it");
-      log.addEventListener("click", async () => { log.disabled = true; const ok = await ctx.logMove(g); msg.textContent = ok ? "Logged." : "Couldn't save."; log.disabled = false; });
-      el.cta.replaceChildren(h("p", { class: "lnext" }, h("span", { class: "lk" }, "Next step"), h("b", {}, g.name)), log, msg);
-    }
+    el.verdict.replaceChildren(h("span", { class: "vh" }, text.replace(/^Next up: /, "Next: ").replace(/ (\S+,)/, "\u00A0$1").replace(/ (\d+)\b/g, "\u00A0$1")));
+    // The landing points at the Line, never at a button: a text link that opens it
+    openLineLink();
     // Am I moving
     if (!any || streak() === 0) { el.moving.replaceChildren(); el.moving.hidden = true; return; }
     el.moving.hidden = false;
