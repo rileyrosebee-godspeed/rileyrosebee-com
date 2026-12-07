@@ -15,8 +15,8 @@ for (const theme of ["light", "dark"]) for (const [w, h] of [[1440, 900], [390, 
   for (const state of ["dash", "menu", "checkin", "progress", "programs"]) {
     if (state === "menu") { await p.click(".dmenu"); await p.waitForTimeout(300); }
     if (state === "checkin") { await p.keyboard.press("Escape"); await p.click(".dmenu"); await p.click("#today-open"); await p.waitForTimeout(500); }
-    if (state === "progress") { await p.click("#today-close"); await p.click(".dmenu"); await p.click("#open-progress"); await p.waitForTimeout(600); }
-    if (state === "programs") { await p.click("#ov-close"); await p.click(".dmenu"); await p.click("#programs-open"); await p.waitForSelector(".prog:not([hidden]) .orb"); await p.click('.orb[data-n="2"]'); await p.waitForTimeout(400); }
+    if (state === "progress") { await p.click("#today-close"); await p.click(".dmenu"); await p.click("#more-open"); await p.click("#open-progress"); await p.waitForTimeout(600); }
+    if (state === "programs") { await p.click("#ov-close"); await p.click(".dmenu"); await p.click("#more-open"); await p.click("#programs-open"); await p.waitForSelector(".prog:not([hidden]) .orb"); await p.click('.orb[data-n="2"]'); await p.waitForTimeout(400); }
     for (const wait of [0, 4000]) {   // two animation states
       if (wait) await p.waitForTimeout(wait);
       const items = await p.evaluate((state) => {

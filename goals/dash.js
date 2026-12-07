@@ -102,6 +102,7 @@ export function createDash(ctx) {
           h("button", { type: "button", class: "dlink", id: "more-back" }, "Back"),
           h("button", { type: "button", class: "dlink", id: "open-progress" }, "Progress"),
           h("button", { type: "button", class: "dlink", id: "open-review" }, "Review"),
+          h("button", { type: "button", class: "dlink", id: "open-history" }, "History"),
           h("button", { type: "button", class: "dlink", id: "open-growth" }, "Growth"),
           h("button", { type: "button", class: "dlink", id: "programs-open" }, "Programs and principles"),
           h("button", { type: "button", class: "dlink", id: "open-layout" }, "How this is laid out"),
@@ -117,6 +118,7 @@ export function createDash(ctx) {
     el.nav.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && b.id === "more-open") { setMore(true); return; } if (b && b.id === "more-back") { setMore(false); return; } if (b && b.id !== "demo-reset") setMenu(false); });
     document.addEventListener("click", (e) => { if (el.top.classList.contains("menu") && !e.target.closest(".dtop")) setMenu(false); });
     const nav = (id, fn) => el.nav.querySelector("#" + id).addEventListener("click", fn);
+    nav("open-history", () => ctx.openRoute("review/journal"));
     nav("open-growth", () => ctx.openRoute("growth"));
     nav("open-review", () => ctx.openRoute("review"));
     nav("open-goals", () => ctx.openRoute("review/goals"));
