@@ -12,9 +12,8 @@ const form = document.getElementById("login-form");
 const msg = document.getElementById("login-msg");
 const app = document.getElementById("app");
 let started = false;
-// Start the heavy module and the data request at once, so nothing waits on a round trip it does not need.
+// Start the heavy module right away so it loads while the session check runs.
 const modP = import("./app.js?v=23"); modP.catch(() => {});
-const stateP = api("GET", "state"); stateP.catch(() => {});
 
 async function start(state) {
   login.hidden = true;
@@ -37,7 +36,7 @@ async function boot() {
   try {
     const { authed } = await api("GET", "session");
     if (!authed) { showLogin(); return; }
-    await start(await stateP);
+    await start(await api("GET", "state"));
   }
   catch (e) { if (e instanceof ApiError && e.status === 401) showLogin(); else { showLogin(); msg.textContent = "Couldn't load. Try again."; } }
 }
