@@ -1,7 +1,8 @@
 // The dashboard shell: top bar, Today panel, the flower, Next Move, Scoreboard, the 13 week quilt, overlays and the mobile sheet.
 // It reads state through ctx.getS() and writes only through the ctx functions, so every save goes down the same paths as before.
 import { h, addDays, daysBetween, shortDate, longDate, dayOfWeek, reducedMotion } from "./util.js?v=2";
-import { createFlower, svg, colorOf } from "./flower.js?v=22";
+import { createBloom, svg } from "./bloom.js?v=1";
+const colorOf = (d) => (d && d.color) || "#C9A24A";
 import { paceStat } from "./growth.js?v=5";
 import { whyHere, fullDate, RING_YEARS } from "./flower-geometry.js?v=2";
 import { verdictFor } from "./verdict.js?v=1";
@@ -18,7 +19,7 @@ export function createDash(ctx) {
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private browsing */ } };
   const view = { focusDomain: null, showAll: true, yearLimit: 2050 };
-  let flower = null, tab = "today", sheetFull = false, pushed = 0, noteMode = null;
+  let playIntro = false, flower = null, tab = "today", sheetFull = false, pushed = 0, noteMode = null;
   const el = {};
 
   /* ================= metrics (all computed from real rows) ================= */
@@ -88,35 +89,43 @@ export function createDash(ctx) {
 
   function buildShell() {
     const top = h("header", { class: "dtop" },
-      h("span", { class: "dbrand" }, ctx.demoBar ? "Goals" : (S().name || "Goals"), ctx.demoBar ? h("span", { class: "dsample" }, "Sample") : null),
+      h("span", { class: "dbrand" }, ctx.demoBar ? "Goals" : (S().name || "Goals")),
       el.chip = h("span", { class: "dchip sr", role: "status" }),
-      el.menuBtn = h("button", { type: "button", class: "dlink dmenu", "aria-expanded": "false", "aria-controls": "dnav" }, "Menu"),
-      el.nav = h("nav", { class: "dnav", id: "dnav", "aria-label": "Menu" },
-        el.navMain = h("div", { class: "nmain" },
-          h("button", { type: "button", class: "dlink", id: "today-open" }, "Today"),
-          h("button", { type: "button", class: "dlink", id: "open-goals" }, "Goals"),
-          h("button", { type: "button", class: "dlink", id: "open-line" }, "Line"),
-          h("button", { type: "button", class: "dlink", id: "guide-open" }, "Guide"),
-          h("button", { type: "button", class: "dlink", id: "more-open", "aria-expanded": "false" }, "More")),
-        el.navMore = h("div", { class: "nmore", hidden: true },
-          h("button", { type: "button", class: "dlink", id: "more-back" }, "Back"),
-          h("button", { type: "button", class: "dlink", id: "open-progress" }, "Progress"),
-          h("button", { type: "button", class: "dlink", id: "open-review" }, "Review"),
-          h("button", { type: "button", class: "dlink", id: "open-history" }, "History"),
-          h("button", { type: "button", class: "dlink", id: "open-growth" }, "Growth"),
-          h("button", { type: "button", class: "dlink", id: "programs-open" }, "Programs and principles"),
-          h("button", { type: "button", class: "dlink", id: "open-layout" }, "How this is laid out"),
-          h("button", { type: "button", class: "dlink", id: "opts-open", "aria-pressed": "false" }, "Flower options"),
-          el.themeBtn = h("button", { type: "button", class: "dlink dtheme", id: "theme-toggle", "aria-label": "Switch theme" }, "Day and night"),
-          ctx.demoBar || null,
-          h("button", { type: "button", class: "dlink", id: "lock" }, "Lock"))));
+      el.menuBtn = h("button", { type: "button", class: "dlink dmenu", "aria-expanded": "false", "aria-controls": "dnav" }, "Menu"));
+    // The Menu is a full-screen glass room over a blurred flower. Static skeleton here, live content in fillMenu().
+    const card = (id, title, ...kids) => h("section", { class: "mcard", "aria-labelledby": `mc-${id}` }, h("h2", { class: "mk", id: `mc-${id}` }, title), ...kids);
+    const act = (id, label) => h("button", { type: "button", class: "mact", id }, label);
+    el.mClose = h("button", { type: "button", class: "dlink dmenu", id: "menu-close" }, "Close");
+    el.mWho = h("p", { class: "mwho" });
+    el.nav = h("div", { class: "mdash", id: "dnav", role: "dialog", "aria-modal": "true", "aria-label": "Menu", hidden: true },
+      h("div", { class: "mtop" }, h("span", { class: "dbrand" }, "Menu"), el.mClose),
+      h("div", { class: "mgrid2" },
+        card("today", "Today", el.mNext = h("p", { class: "mline" }), el.mStreak = h("p", { class: "msmall" }), act("today-open", "Check in")),
+        card("iam", "My I ams", el.mIams = h("div", { class: "miams" })),
+        card("goals", "Goals", el.mGoals = h("div", { class: "mgoals" }), act("open-goals", "All goals")),
+        card("line", "The Line", el.mLine = h("p", { class: "mline" }), act("open-line", "Open the Line")),
+        card("guide", "Guide", h("p", { class: "mline" }, "Ask anything. It answers plainly."), act("guide-open", "Ask the Guide")),
+        card("prog", "Progress and review", el.mProg = h("div", { class: "mprog" }), h("div", { class: "mrow" }, act("open-progress", "Progress"), act("open-review", "Review"), act("open-history", "History"), act("open-growth", "Growth"))),
+        card("set", "Settings", el.mWho, h("div", { class: "mrow" },
+          el.themeBtn = h("button", { type: "button", class: "mact", id: "theme-toggle", "aria-label": "Switch theme" }, "Twilight"),
+          act("programs-open", "Programs and principles"), act("open-layout", "How this is laid out")),
+          ctx.demoBar || null, act("lock", "Lock"))));
     el.top = top;
-    const setMore = (o) => { el.navMain.hidden = o; el.navMore.hidden = !o; el.nav.querySelector("#more-open").setAttribute("aria-expanded", String(o)); (o ? el.navMore : el.navMain).querySelector("button")?.focus(); };
-    const setMenu = (o) => { el.top.classList.toggle("menu", o); el.menuBtn.setAttribute("aria-expanded", String(o)); if (!o) { el.navMain.hidden = false; el.navMore.hidden = true; } };
+    const setMenu = (o) => {
+      el.nav.hidden = !o; el.menuBtn.setAttribute("aria-expanded", String(o)); document.body.classList.toggle("menu-open", o);
+      if (o) { fillMenu(); (el.nav.querySelector("button") || el.mClose).focus({ preventScroll: true }); } else if (menuReturn) { menuReturn.focus?.({ preventScroll: true }); }
+    };
+    let menuReturn = null;
     el.setMenu = setMenu;
-    el.menuBtn.addEventListener("click", () => { const o = !el.top.classList.contains("menu"); setMenu(o); if (o) el.nav.querySelector("button")?.focus(); });
-    el.nav.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && b.id === "more-open") { setMore(true); return; } if (b && b.id === "more-back") { setMore(false); return; } if (b && b.id !== "demo-reset") setMenu(false); });
-    document.addEventListener("click", (e) => { if (el.top.classList.contains("menu") && !e.target.closest(".dtop")) setMenu(false); });
+    el.menuBtn.addEventListener("click", () => { menuReturn = el.menuBtn; setMenu(el.nav.hidden); });
+    el.mClose.addEventListener("click", () => setMenu(false));
+    el.nav.addEventListener("keydown", (e) => {
+      if (e.key !== "Tab") return;
+      const f = [...el.nav.querySelectorAll("button")].filter((n) => !n.disabled && n.offsetParent !== null);
+      if (!f.length) return;
+      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    });
+    el.nav.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !["demo-reset", "theme-toggle", "menu-close"].includes(b.id) && !b.dataset.keep) setMenu(false); });
     const nav = (id, fn) => el.nav.querySelector("#" + id).addEventListener("click", fn);
     nav("open-history", () => ctx.openRoute("review/journal"));
     nav("open-growth", () => ctx.openRoute("growth"));
@@ -126,14 +135,15 @@ export function createDash(ctx) {
     nav("today-open", () => openToday({ more: true }));
     nav("open-layout", () => ctx.openRoute("layout"));
     nav("open-line", () => ctx.openRoute("line"));
-    nav("opts-open", () => { const on = !el.stage.classList.contains("opts"); el.stage.classList.toggle("opts", on); el.nav.querySelector("#opts-open").setAttribute("aria-pressed", String(on)); });
 
     el.today = buildToday();
     // Center: the flower, the rail, the controls
     const figure = h("div", { class: "fig" });
-    flower = createFlower(figure, { prefix: "f-", domains: S().domains, interactive: true, dashboard: true, centerLabel: S().name ? S().name.split(" ")[0] : "",
-      hubImage: ctx.demoBar ? null : "/api/headshot", monogram: S().name || "R",
-      onOpen: (id) => ctx.openRoute(`goal/${id}`), onPetal: (id) => { const on = view.focusDomain !== id; setFocus(on ? id : null); if (on) openArea(id); }, onHub: () => openCenter() });
+    let seenIntro = false; try { seenIntro = sessionStorage.getItem("goals_intro") === "1"; sessionStorage.setItem("goals_intro", "1"); } catch { /* play */ }
+    playIntro = !seenIntro && !reducedMotion();
+    flower = createBloom(figure, { prefix: "b-", domains: S().domains, interactive: true, centerName: S().name || "", playIntro,
+      hubImage: ctx.demoBar ? null : "/api/headshot?v=2", monogram: S().name || "R",
+      onOpen: (id) => ctx.openRoute(`goal/${id}`), onPetal: (id) => { const on = view.focusDomain !== id; setFocus(on ? id : null); if (on) openArea(id); }, onHub: () => (flower.isGathered() ? flower.gather.close() : openCenter()) });
     el.fig = figure;
     el.filterChip = h("button", { type: "button", class: "dfilter", hidden: true, "aria-label": "Back to all areas" });
     el.filterChip.addEventListener("click", () => setFocus(null));
@@ -164,7 +174,7 @@ export function createDash(ctx) {
     el.caption.querySelector("button").addEventListener("click", () => { lsSet("goals_caption_seen", "1"); el.caption.hidden = true; });
     el.cta = h("div", { class: "lcta" });
     el.moving = h("div", { class: "lmove" });
-    el.stage = h("section", { class: "stage", "aria-label": "Flower of goals" }, el.verdict, h("div", { class: "figwrap" }, figure), el.filterChip, el.emptyNote, h("div", { class: "lact" }, el.cta, el.moving), controls, el.legend, el.about, el.sr);
+    el.stage = h("section", { class: "stage", "aria-label": "Flower of goals" }, h("div", { class: "figwrap" }, figure), el.filterChip, el.emptyNote, h("div", { class: "dock" }, el.verdict, el.cta), el.sr);
 
     // Next step, Progress and the 13 week quilt live in the Progress panel behind Menu.
     el.next = h("section", { class: "card dcard", "aria-labelledby": "nx-t" });
@@ -190,7 +200,7 @@ export function createDash(ctx) {
     el.ov = buildOverlay();
     el.aura = h("div", { class: "aura", "aria-hidden": "true" }, ...Array.from({ length: 6 }, () => h("i")));
     el.strip = h("section", { class: "nstrip", "aria-label": "Next step" });
-    const root = h("div", { class: "dash" }, el.aura, top, el.main, el.rcard, el.tback, el.tdrawer, el.pback, el.apanel);
+    const root = h("div", { class: "dash" + (playIntro ? " holding" : "") }, el.aura, top, el.main, el.rcard, el.tback, el.tdrawer, el.pback, el.apanel, el.nav);
     return root;
   }
 
@@ -517,6 +527,25 @@ export function createDash(ctx) {
   }
 
 
+
+  /* ---------- Menu content ---------- */
+  function fillMenu() {
+    const s = S(), live = s.goals.filter((g) => g.status !== "parked");
+    const nx = nextMove();
+    el.mNext.textContent = nx ? `Next: ${nx.name}. Due ${fullDate(nx.due)}.` : "Nothing is due. A quiet day.";
+    const st = streak(); el.mStreak.textContent = st ? `${st} ${st === 1 ? "day" : "days"} in a row.` : "";
+    el.mIams.replaceChildren(...s.domains.map((d) => { const t = (d.declaration || "").trim(); const b = h("button", { type: "button", class: "miam" + (t ? "" : " empty"), "data-keep": "1" }, h("span", { class: "mik" }, d.label), h("span", { class: "mit" }, t || "I am")); b.addEventListener("click", () => { setMenuClosed(); openArea(d.id); }); return b; }));
+    el.mGoals.replaceChildren(...s.domains.flatMap((d) => { const l = live.filter((g) => g.domain === d.id).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0)); if (!l.length) return []; return [h("h3", { class: "mgh" }, d.label), ...l.slice(0, 3).map((g) => { const b = h("button", { type: "button", class: "mg" }, h("span", { class: "mgn" }, g.name), h("time", { datetime: g.due }, fullDate(g.due))); b.addEventListener("click", () => { setMenuClosed(); ctx.openRoute(`goal/${g.id}`); }); return b; })]; }));
+    const any = live.some((g) => (g.progress || 0) > 0 || g.status === "done");
+    const dp = flower ? flower.domainProgress() : {};
+    el.mProg.replaceChildren(...(any ? s.domains.filter((d) => dp[d.id] != null).map((d) => h("div", { class: "mp" }, h("span", {}, d.label), h("i", { class: "mpt" }, h("b", { style: `width:${dp[d.id]}%` })), h("span", { class: "mpn" }, `${dp[d.id]}%`))) : [h("p", { class: "msmall" }, "No steps logged yet.")]));
+    el.mWho.textContent = ctx.demoBar ? "Viewing the sample" : "Signed in as owner";
+    el.mLine.textContent = lineStatusText;
+    ctx.line().then((r) => { lineStatusText = ({ on: "On. One text a day, and you can text back any time.", paused: "Paused. No texts until you resume.", stopped: "Stopped. Text START to begin again." })[r && r.status] || "Not started. It texts only your own number, and only after you confirm."; el.mLine.textContent = lineStatusText; }).catch(() => {});
+  }
+  let lineStatusText = "One short text a day, and you can text back any time.";
+  const setMenuClosed = () => el.setMenu(false);
+
   /* ---------- Center and area panels: the "I am" statements ---------- */
   // Nothing is written for him. Area statements come from what is stored for the area. If there is none, there is an editor.
   // Draft with me asks the Guide for three options from his own goals in that area. Nothing is saved until he presses Save.
@@ -545,6 +574,7 @@ export function createDash(ctx) {
   function closePanel() {
     if (el.apanel.hidden) return;
     el.pback.hidden = true; el.apanel.hidden = true; document.body.classList.remove("drawer-open");
+    if (view.focusDomain) setFocus(null);
     panelOpener?.focus?.({ preventScroll: true }); panelOpener = null;
   }
   const isPanelOpen = () => !!el.apanel && !el.apanel.hidden;
@@ -693,7 +723,8 @@ export function createDash(ctx) {
   function draw() {
     const s = S();
     flower.setDomains(s.domains);
-    flower.update(s.goals, { ...view, todayIso: s.today });
+    const w = innerWidth, panel = !!view.focusDomain;
+    flower.update(s.goals, { ...view, todayIso: s.today, inset: panel ? (w >= 900 ? { r: Math.min(610, w), b: 0 } : { r: 0, b: Math.round(innerHeight * 0.4) }) : { r: 0, b: 0 } });
   }
   function updateAll() {
     if (!flower) return;
@@ -707,9 +738,10 @@ export function createDash(ctx) {
   function onKey(e) {
     const a = document.activeElement, typing = a && a.matches("input, textarea, select, [contenteditable]");
     if (e.key === "Escape") {
+      if (flower && flower.isGathered()) { flower.gather.close(); return; }
       if (isPanelOpen()) { closePanel(); return; }
       if (!el.rcard.hidden) { hideRing(); return; }
-      if (el.top.classList.contains("menu")) { el.setMenu(false); el.menuBtn.focus(); return; }
+      if (!el.nav.hidden) { el.setMenu(false); el.menuBtn.focus(); return; }
       if (!el.tdrawer.hidden && !ctx.anyOpen()) { closeToday(); return; }
       if (!el.legend.hidden) { toggleLegend(false); return; }
       if (view.focusDomain && !ctx.anyOpen()) { setFocus(null); return; }
@@ -742,8 +774,7 @@ export function createDash(ctx) {
       el.themeBtn.addEventListener("click", () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
       document.addEventListener("keydown", onKey);
       updateAll();
-      let seen = false; try { seen = sessionStorage.getItem("goals_intro") === "1"; sessionStorage.setItem("goals_intro", "1"); } catch { /* play */ }
-      if (!seen && !reducedMotion()) requestAnimationFrame(() => flower.intro());
+      if (playIntro) { const fin = () => el.root.classList.remove("holding"); requestAnimationFrame(() => flower.intro().then(fin, fin)); setTimeout(fin, 7000); }
       el.caption.hidden = !!lsGet("goals_caption_seen");
       el.line.glowDomain().then((d) => { if (d && flower) flower.bloom(d); });
     },

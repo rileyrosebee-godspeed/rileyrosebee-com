@@ -1,0 +1,378 @@
+// The Flower of Life as the whole experience. SVG, vanilla. Goals are small lights that grow out of the lattice.
+// API matches what dash.js needs: setDomains, update, setCenter, setHub, intro, bloom, pulseHub, domainProgress, overall, setFocus, gather, ungather.
+import { flowerGeometry, whyHere, fullDate } from "./flower-geometry.js?v=2";
+import { placeGoals, nearestCircle } from "./lattice.js?v=1";
+
+const NS = "http://www.w3.org/2000/svg";
+const f2 = (n) => Math.round(n * 100) / 100;
+export function svg(tag, attrs = {}, ...kids) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) if (v !== null && v !== undefined && v !== false) e.setAttribute(k, v === true ? "" : v);
+  for (const c of kids) if (c) e.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return e;
+}
+const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, t) => { const A = hex(a), B = hex(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
+export const AREA_ANGLE = (i) => -90 + 60 * i;
+
+export function createBloom(container, opts = {}) {
+  const { prefix = "b-", interactive = true, hubImage = null, monogram = "", onOpen = () => {}, onPetal = () => {}, onHub = () => {}, playIntro = false, centerName = "" } = opts;
+  let domains = opts.domains || [], goals = [], view = { focusDomain: null, todayIso: "", inset: { r: 0, b: 0 } };
+  let W = 0, H = 0, R = 60, cx = 0, cy = 0, geo = flowerGeometry(60), pos = {}, prog = {}, overallV = null, centerLevel = 0, gathered = false;
+  const timers = new Set(), anims = new Set();
+  let cardGoal = null;
+
+  const root = svg("svg", { class: "bloom", role: "group", "aria-label": "Flower of Life with your goals", focusable: "false" });
+  const defs = svg("defs");
+  const sun = svg("g", { class: "b-sun", "aria-hidden": "true" });
+  const world = svg("g", { class: "b-world" });
+  const atmos = svg("g", { class: "b-atmos", "aria-hidden": "true" });
+  const gLines = svg("g", { class: "b-lines", "aria-hidden": "true" });
+  const gPetal = svg("g", { class: "b-petals" });
+  const gTravel = svg("g", { class: "b-travel", "aria-hidden": "true" });
+  const gArcs = svg("g", { class: "b-arcs", "aria-hidden": "true" });
+  const gGoals = svg("g", { class: "b-goals" });
+  const gFx = svg("g", { class: "b-fx", "aria-hidden": "true" });
+  const gLab = svg("g", { class: "b-labels" });
+  const gHub = svg("g", { class: "b-hub" });
+  const gTrail = svg("g", { class: "b-trail", "aria-hidden": "true" });
+  world.append(atmos, gPetal, gLines, gTravel, gArcs, gGoals, gFx, gLab, gHub);
+  root.append(defs, sun, world, gTrail);
+  container.append(root);
+  const card = document.createElement("div"); card.className = "bcard"; card.hidden = true; card.setAttribute("role", "dialog"); card.setAttribute("aria-label", "Goal");
+  const iamLayer = document.createElement("div"); iamLayer.className = "biam"; iamLayer.hidden = true;
+  container.append(card, iamLayer);
+
+  const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const colors = () => ({ warm: css("--seed-warm") || "#E8B54A", cool: css("--seed-cool") || "#B9CCE8", core: css("--seed-core") || "#FFFFFF" });
+  const colorOf = (d) => (d && d.color) || { wealth: "#C9A24A", craft: "#6FAE92", body: "#D9915E", connection: "#7F93CC", home: "#D08AA0", contribution: "#A58BC9" }[d && d.id] || "#9AA";
+  const slots = () => { const n = domains.length ? domains : []; const out = n.slice(0, 6); while (out.length < 6) out.push(null); return out; };
+  const order = () => slots().map((d, i) => (d ? d.id : `__e${i}`));
+  const label = (id) => (domains.find((d) => d.id === id) || {}).label || id;
+  const avg = (l) => l.reduce((s, g) => s + (g.progress || 0), 0) / l.length;
+
+  /* ---------- sizing ---------- */
+  function measure() {
+    W = container.clientWidth; H = container.clientHeight;
+    if (!W || !H) return false;
+    // the outer ring (3R) with a small margin is the largest thing that fits; area names sit on the ring itself
+    R = Math.min(W, H) / 2 / 3.08;
+    cx = W / 2; cy = H / 2;
+    geo = flowerGeometry(R);
+    root.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    return true;
+  }
+
+  /* ---------- static drawing ---------- */
+  function drawStatic() {
+    defs.replaceChildren(); atmos.replaceChildren(); gLines.replaceChildren(); gPetal.replaceChildren(); gLab.replaceChildren(); gHub.replaceChildren(); sun.replaceChildren();
+    // gradient strokes: champagne at the top, deeper gold below
+    const lg = svg("linearGradient", { id: `${prefix}lg`, gradientUnits: "userSpaceOnUse", x1: 0, y1: f2(-3 * R), x2: 0, y2: f2(3 * R) });
+    lg.append(svg("stop", { offset: "0", class: "b-ln1" }), svg("stop", { offset: "1", class: "b-ln2" }));
+    const sg = svg("radialGradient", { id: `${prefix}sun` }); sg.append(svg("stop", { offset: "0", class: "b-sun1" }), svg("stop", { offset: ".55", class: "b-sun2" }), svg("stop", { offset: "1", class: "b-sun3" }));
+    defs.append(lg, sg);
+    sun.append(svg("ellipse", { class: "b-sunbloom", cx: f2(cx), cy: f2(H + R * 0.6), rx: f2(Math.max(W * 0.7, R * 6)), ry: f2(R * 5.2), fill: `url(#${prefix}sun)` }));
+    // atmosphere: a larger, blurred second copy of the geometry
+    const at = svg("g", { class: "b-atm", transform: "scale(1.34)" });
+    for (const c of geo.circles) at.append(svg("circle", { cx: f2(c.x), cy: f2(c.y), r: f2(R) }));
+    atmos.append(at);
+    // the lattice. Seed circles (centre and the six around it) and the outer ring are a little stronger
+    const ring = svg("g", { class: "b-ring" }), seed = svg("g", { class: "b-seed" }), rest = svg("g", { class: "b-rest" });
+    geo.circles.forEach((c) => {
+      const el = svg("circle", { cx: f2(c.x), cy: f2(c.y), r: f2(R), "data-c": c.id, pathLength: 1, class: "b-c" });
+      (c.ring === "center" || c.ring === "r1" ? seed : rest).append(el);
+    });
+    // the outer ring breaks around each area name, like an instrument dial
+    const mid = `${prefix}ringmask`, mask = svg("mask", { id: mid, maskUnits: "userSpaceOnUse", x: f2(-3.4 * R), y: f2(-3.4 * R), width: f2(6.8 * R), height: f2(6.8 * R) });
+    mask.append(svg("rect", { x: f2(-3.4 * R), y: f2(-3.4 * R), width: f2(6.8 * R), height: f2(6.8 * R), fill: "#fff" }));
+    const ringEl = svg("circle", { r: f2(3 * R), pathLength: 1, class: "b-c b-outer", mask: `url(#${mid})` });
+    defs.append(mask); ring.append(ringEl);
+    gLines.append(rest, seed, ring);
+    // petal light: a faint radial light in each area's petal that rises as steps accumulate
+    slots().forEach((d, i) => {
+      if (!d) return; const c = geo.circles[1 + i];
+      const gid = `${prefix}pl${i}`, rg = svg("radialGradient", { id: gid }); rg.append(svg("stop", { offset: "0", class: "b-pl1" }), svg("stop", { offset: "1", class: "b-pl2" }));
+      defs.append(rg);
+      const lit = svg("circle", { cx: f2(c.x), cy: f2(c.y), r: f2(R * 0.98), fill: `url(#${gid})`, class: "b-pl", "data-d": d.id });
+      const hit = svg("circle", { cx: f2(c.x), cy: f2(c.y), r: f2(R * 0.98), class: "b-phit", "data-d": d.id, fill: "transparent" });
+      if (interactive) hit.addEventListener("click", () => { if (gathered) return; hideCard(); onPetal(d.id); });
+      gPetal.append(lit, hit);
+    });
+    // area names on the ring: small spaced caps, a tiny tinted dot, nothing else
+    const fs = Math.max(10.5, Math.min(13, R * 0.2));
+    gLab.style.setProperty("--lab", `${fs}px`);
+    slots().forEach((d, i) => {
+      if (!d) return; const a = AREA_ANGLE(i), x = Math.cos((a * Math.PI) / 180) * 3 * R, y = Math.sin((a * Math.PI) / 180) * 3 * R;
+      const g = svg("g", { class: "b-lab", "data-d": d.id, role: "button", tabindex: interactive ? 0 : -1, "aria-label": `${d.label}. Open this area.` });
+      const t = svg("text", { x: f2(x), y: f2(y + fs * 0.36), "text-anchor": "middle", class: "b-name" }); t.textContent = d.label;
+      g.append(t); gLab.append(g);
+      g.__t = t; g.__x = x; g.__y = y; g.__d = d;
+    });
+    // names are measured once drawn so the ring can break around them and the hit areas fit them
+    requestAnimationFrame(() => {
+      const holes = [];
+      for (const g of gLab.children) {
+        const t = g.__t; if (!t || !t.getBBox) continue; const b = t.getBBox(); const padX = 13, padY = 8;
+        const dot = svg("circle", { cx: f2(b.x - 9), cy: f2(g.__y), r: 2.3, class: "b-dot" }); dot.style.fill = colorOf(g.__d);
+        const hit = svg("rect", { x: f2(b.x - 21), y: f2(b.y - padY), width: f2(b.width + 30), height: f2(b.height + 2 * padY), class: "b-lhit", fill: "transparent" });
+        g.prepend(hit); g.append(dot);
+        holes.push(svg("rect", { x: f2(b.x - 21), y: f2(b.y - 4), width: f2(b.width + 30), height: f2(b.height + 8), fill: "#000", transform: "" }));
+      }
+      const m = defs.querySelector(`#${prefix}ringmask`); if (m) holes.forEach((h) => m.append(h));
+    });
+    if (interactive) for (const g of gLab.children) { const go = () => { hideCard(); onPetal(g.__d.id); }; g.addEventListener("click", go); g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }); }
+    drawHub();
+    applyTheme();
+  }
+  function applyTheme() {
+    const v = (n, d) => css(n) || d;
+    const set = (sel, prop, val) => root.querySelectorAll(sel).forEach((e) => e.style.setProperty(prop, val));
+    set(".b-ln1", "stop-color", v("--line-1", "#C9AE6B")); set(".b-ln2", "stop-color", v("--line-2", "#8A6A28"));
+    set(".b-sun1", "stop-color", v("--sun-1", "#FFF6DC")); set(".b-sun2", "stop-color", v("--sun-2", "#F0DDAA")); set(".b-sun3", "stop-color", v("--sun-3", "#FFF"));
+    set(".b-pl1", "stop-color", v("--petal-1", "#FFF3C9")); set(".b-pl2", "stop-color", v("--petal-2", "#FFF3C9"));
+  }
+  new MutationObserver(() => { applyTheme(); drawGoals(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  /* ---------- the signet ---------- */
+  function drawHub() {
+    gHub.replaceChildren();
+    const r = R * 0.3, halo = svg("circle", { r: f2(r * 1.9), class: "b-hubhalo" });
+    const cp = svg("clipPath", { id: `${prefix}hc` }); cp.append(svg("circle", { r: f2(r) })); defs.append(cp);
+    const mono = svg("text", { x: 0, y: f2(r * 0.34), "text-anchor": "middle", class: "b-mono", style: `font-size:${f2(r * 1.05)}px` }); mono.textContent = (monogram || centerName || "R").slice(0, 1).toUpperCase();
+    const ringC = svg("circle", { r: f2(r), class: "b-hubring" });
+    const btn = svg("g", { class: "b-hubbtn", role: "button", tabindex: 0, "aria-label": hubLabel });
+    const hit = svg("circle", { r: f2(Math.max(r, 22)), fill: "transparent" });
+    btn.append(hit, halo, svg("circle", { r: f2(r), class: "b-hubdisc" }), mono);
+    if (hubImage) {
+      const im = svg("image", { href: hubImage, x: f2(-r), y: f2(-r), width: f2(2 * r), height: f2(2 * r), "clip-path": `url(#${prefix}hc)`, preserveAspectRatio: "xMidYMid slice", class: "b-photo" });
+      im.addEventListener("load", () => mono.setAttribute("hidden", "")); im.addEventListener("error", () => { im.remove(); mono.removeAttribute("hidden"); });
+      btn.append(im);
+    }
+    btn.append(ringC); gHub.append(btn);
+    if (interactive) { btn.addEventListener("click", () => onHub()); btn.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onHub(); } }); }
+  }
+  let hubLabel = "Open my I am";
+
+  /* ---------- goals ---------- */
+  const dotLabel = (g) => `${g.name}, ${label(g.domain)}, due ${fullDate(g.due)}, ${g.status === "done" ? "done" : (g.progress || 0) + " percent"}`;
+  function warmth(g) { const p = pos[g.id]; if (!p) return 0; return Math.max(0, Math.min(1, 1 - Math.hypot(p.x, p.y) / (3 * R))); }
+  function drawGoals() {
+    gGoals.replaceChildren(); gArcs.replaceChildren();
+    const live = goals.filter((g) => g.status !== "parked");
+    pos = placeGoals(live, geo, order());
+    const C = colors();
+    const sorted = live.filter((g) => pos[g.id]).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : a.id < b.id ? -1 : 1));
+    sorted.forEach((g, k) => {
+      const p = pos[g.id], w = warmth(g), done = g.status === "done", late = !done && g.due < (view.todayIso || "0");
+      const tier = g.tier === 0 ? 1 : g.tier === 1 ? 0.78 : 0.6, core = R * 0.05 * tier, halo = core * 3.4;
+      const grp = svg("g", { class: "b-g" + (done ? " done" : "") + (late ? " late" : "") + (g.bridge && p.bridge ? " lens" : ""), "data-id": g.id, "data-d": g.domain, transform: `translate(${f2(p.x)} ${f2(p.y)})`, tabindex: interactive ? 0 : -1, role: "button", "aria-label": dotLabel(g) });
+      grp.style.setProperty("--k", k); grp.style.setProperty("--ph", `${(k * 1.7) % 9}s`);
+      const col = mix(C.cool, C.warm, w);
+      const hg = svg("circle", { r: f2(halo), class: "b-halo" }); hg.style.fill = col; hg.style.opacity = f2(0.16 + 0.34 * w + (done ? 0.2 : 0));
+      const hit = svg("circle", { r: f2(Math.max(14, halo * 0.9)), fill: "transparent", class: "b-hit" });
+      grp.append(hit, hg);
+      const pct = Math.max(0, Math.min(100, done ? 100 : g.progress || 0));
+      if (pct > 0 && !done) { const ring = svg("circle", { r: f2(core * 2.3), class: "b-prog", pathLength: 100, "stroke-dasharray": `${pct} ${100 - pct}`, transform: "rotate(-90)" }); grp.append(svg("circle", { r: f2(core * 2.3), class: "b-track" }), ring); }
+      if (done) { // the reward: a tiny seven-circle flower opens around a brightened core
+        const rr = core * 1.75, ros = svg("g", { class: "b-rosette" });
+        ros.append(svg("circle", { r: f2(rr) }));
+        for (let i = 0; i < 6; i++) ros.append(svg("circle", { cx: f2(Math.cos((i * Math.PI) / 3) * rr), cy: f2(Math.sin((i * Math.PI) / 3) * rr), r: f2(rr) }));
+        grp.append(ros);
+      }
+      if (p.bridge && g.bridge) grp.append(svg("ellipse", { rx: f2(core * 1.1), ry: f2(core * 2.1), class: "b-vesica", transform: `rotate(${f2(p.a)})` }));
+      grp.append(svg("circle", { r: f2(core * (done ? 1.35 : 1)), class: "b-core" }), svg("circle", { r: f2(core * 2.6), class: "b-focus" }));
+      if (interactive) {
+        grp.addEventListener("pointerenter", (e) => { if (e.pointerType === "touch" || gathered) return; lightCircle(p); showCard(g, false); });
+        grp.addEventListener("pointerleave", (e) => { if (e.pointerType === "touch") return; if (!cardPinned) hideCard(); });
+        grp.addEventListener("click", (e) => { e.stopPropagation(); if (gathered) return; ripple(p); pin(g); });
+        grp.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ripple(p); pin(g, true); } if (e.key === "Escape") hideCard(); });
+        grp.addEventListener("focus", () => lightCircle(p));
+      }
+      gGoals.append(grp);
+    });
+    // faint arcs only inside a focused area, between goals that are lattice neighbours, in due order
+    if (view.focusDomain) {
+      const mine = sorted.filter((g) => g.domain === view.focusDomain);
+      for (let i = 1; i < mine.length; i++) { const a = pos[mine[i - 1].id], b = pos[mine[i].id]; if (Math.hypot(a.x - b.x, a.y - b.y) <= 1.15 * R) gArcs.append(svg("line", { x1: f2(a.x), y1: f2(a.y), x2: f2(b.x), y2: f2(b.y), class: "b-arc" })); }
+    }
+    luminosity();
+  }
+  function luminosity() {
+    // petal light follows honest progress: no logged steps keeps a calm baseline
+    const sl = slots();
+    sl.forEach((d) => {
+      if (!d) return; const p = prog[d.id]; const el = gPetal.querySelector(`.b-pl[data-d="${d.id}"]`); if (el) el.style.opacity = f2(0.16 + 0.7 * ((p || 0) / 100));
+    });
+  }
+
+  /* ---------- the card (a serif note beside the seed; a sheet on a phone) ---------- */
+  let cardPinned = false;
+  const mk = (t, c, tag = "span") => { const e = document.createElement(tag); if (c) e.className = c; e.textContent = t; return e; };
+  function showCard(g, pinned) {
+    cardGoal = g; const p = pos[g.id]; if (!p) return;
+    const dm = domains.find((d) => d.id === g.domain);
+    const why = whyHere(g, label, order(), view.todayIso || "");
+    card.replaceChildren(mk(label(g.domain) + (g.bridge ? ` and ${label(g.bridge)}` : ""), "bc-k"), mk(g.name, "bc-t", "strong"), mk(`Due ${fullDate(g.due)}. ${why.charAt(0).toUpperCase() + why.slice(1)}.`, "bc-w"));
+    if (pinned) { const b = mk("Open", "bc-open", "button"); b.type = "button"; b.addEventListener("click", () => { hideCard(); onOpen(g.id); }); card.append(b); }
+    card.hidden = false; card.classList.toggle("pinned", !!pinned);
+    place(p);
+  }
+  function place(p) {
+    const m = world.getScreenCTM(), cr = container.getBoundingClientRect(); if (!m) return;
+    const px = m.a * p.x + m.c * p.y + m.e - cr.left, py = m.b * p.x + m.d * p.y + m.f - cr.top;
+    if (W < 640) { card.style.left = ""; card.style.top = ""; card.classList.add("sheet"); return; }
+    card.classList.remove("sheet");
+    const cw = card.offsetWidth, ch = card.offsetHeight; let left = px + 21, top = py - ch / 2;
+    if (left + cw > W - 13) left = px - cw - 21; if (left < 13) left = 13;
+    top = Math.max(13, Math.min(H - ch - 13, top)); card.style.left = `${f2(left)}px`; card.style.top = `${f2(top)}px`;
+  }
+  function pin(g, focusOpen) { cardPinned = true; showCard(g, true); if (focusOpen) card.querySelector("button")?.focus(); }
+  function hideCard() { cardPinned = false; card.hidden = true; cardGoal = null; }
+  container.addEventListener("click", (e) => { if (cardPinned && !e.target.closest(".bcard,.b-g")) hideCard(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !card.hidden) hideCard(); });
+
+  /* ---------- light: hover, ripple, travelling pulse, trail ---------- */
+  let litEl = null, litT = 0;
+  function lightCircle(p) {
+    if (reduce()) return; const c = nearestCircle(geo, p.x, p.y); if (!c) return;
+    const el = gLines.querySelector(`[data-c="${c.id}"]`); if (!el) return;
+    if (litEl && litEl !== el) litEl.classList.remove("lit"); litEl = el; el.classList.add("lit"); clearTimeout(litT); litT = setTimeout(() => el.classList.remove("lit"), 1100);
+  }
+  function ripple(p) {
+    haptic(); if (reduce()) return;
+    for (let i = 0; i < 3; i++) {
+      const r = svg("circle", { cx: f2(p.x), cy: f2(p.y), r: 4, class: "b-ripple" }); gFx.append(r);
+      const a = r.animate([{ r: 4, opacity: 0.7 }, { r: f2(R * (1.1 + i * 0.5)), opacity: 0 }], { duration: 1400 + i * 260, delay: i * 180, easing: "cubic-bezier(.22,.61,.36,1)", fill: "forwards" });
+      a.onfinish = () => r.remove(); anims.add(a);
+    }
+  }
+  const haptic = () => { try { if (navigator.vibrate) navigator.vibrate(8); } catch { /* none */ } };
+  function travelOnce() {
+    if (reduce() || document.hidden || gathered) return;
+    const pick = Math.random() < 0.35 ? "ring" : "circle";
+    const list = pick === "ring" ? geo.circles.filter((c) => c.ring === "r1") : [geo.circles[Math.floor(Math.random() * geo.circles.length)]];
+    list.forEach((c, i) => {
+      const e = svg("circle", { cx: f2(c.x), cy: f2(c.y), r: f2(R), pathLength: 100, class: "b-pulse", "stroke-dasharray": "16 84" }); gTravel.append(e);
+      const a = e.animate([{ strokeDashoffset: 0, opacity: 0 }, { opacity: 0.95, offset: 0.2 }, { opacity: 0.95, offset: 0.7 }, { strokeDashoffset: -100, opacity: 0 }], { duration: 3600, delay: i * 240, easing: "cubic-bezier(.45,0,.2,1)", fill: "forwards" });
+      a.onfinish = () => e.remove(); anims.add(a);
+    });
+  }
+  function scheduleTravel() { if (reduce()) return; const t = setTimeout(() => { timers.delete(t); travelOnce(); scheduleTravel(); }, 12000 + Math.random() * 8000); timers.add(t); }
+  // parallax and trail share one frame loop, only while something is moving
+  let px = 0, py = 0, tx = 0, ty = 0, raf = 0; const trail = [];
+  function frame(t) {
+    raf = 0; px += (tx - px) * 0.08; py += (ty - py) * 0.08;
+    atmos.style.transform = `translate(${f2(px * 6)}px, ${f2(py * 6)}px)`; sun.style.transform = `translate(${f2(px * -9)}px, ${f2(py * -4)}px)`;
+    for (let i = trail.length - 1; i >= 0; i--) { const d = trail[i], age = (t - d.t) / 1000; if (age >= 1) { d.e.remove(); trail.splice(i, 1); } else { d.e.style.opacity = f2(0.5 * (1 - age)); } }
+    if (Math.abs(tx - px) > 0.002 || Math.abs(ty - py) > 0.002 || trail.length) raf = requestAnimationFrame(frame);
+  }
+  const kick = () => { if (!raf && !document.hidden) raf = requestAnimationFrame(frame); };
+  container.addEventListener("pointermove", (e) => {
+    if (reduce() || e.pointerType === "touch") return; const r = container.getBoundingClientRect();
+    tx = (e.clientX - r.left) / r.width - 0.5; ty = (e.clientY - r.top) / r.height - 0.5;
+    if (!gathered && trail.length < 14) { const c = svg("circle", { cx: f2(e.clientX - r.left), cy: f2(e.clientY - r.top), r: 3, class: "b-trailpt" }); gTrail.append(c); trail.push({ e: c, t: performance.now() }); }
+    kick();
+  });
+  document.addEventListener("visibilitychange", () => { root.classList.toggle("paused", document.hidden); if (!document.hidden) kick(); });
+
+  /* ---------- camera: ease into a petal ---------- */
+  function cameraFor(id) {
+    const home = { s: 1, x: cx, y: cy };
+    if (!id) return home;
+    const i = slots().findIndex((d) => d && d.id === id); if (i < 0) return home;
+    const c1 = geo.circles[1 + i], c2 = geo.circles[7 + i], mx = (c1.x + c2.x) / 2, my = (c1.y + c2.y) / 2;
+    const aw = Math.max(120, W - (view.inset.r || 0)), ah = Math.max(120, H - (view.inset.b || 0));
+    const s = Math.max(1.2, Math.min(2.6, Math.min(aw, ah) / (3.0 * R)));
+    return { s, x: aw / 2 - mx * s, y: ah / 2 - my * s };
+  }
+  function applyCamera() {
+    const c = cameraFor(view.focusDomain);
+    world.style.transform = `translate(${f2(c.x)}px, ${f2(c.y)}px) scale(${f2(c.s)})`;
+    root.classList.toggle("focused", !!view.focusDomain); root.dataset.focus = view.focusDomain || "";
+  }
+
+  /* ---------- the I am circle: the flower gathers inward and six statements take their petals ---------- */
+  function gather(items, { onPick = () => {}, onClose = () => {} } = {}) {
+    gathered = true; hideCard(); root.classList.add("gathered"); container.classList.add("is-gathered"); world.style.transform = `translate(${f2(cx)}px, ${f2(cy)}px) scale(0.62)`;
+    iamLayer.replaceChildren(); iamLayer.hidden = false;
+    const rr = Math.min(W, H) * (W < 640 ? 0.33 : 0.34), fs = W < 640 ? 17 : Math.min(26, Math.max(18, W * 0.016));
+    const sl = slots();
+    sl.forEach((d, i) => {
+      if (!d) return; const it = items.find((x) => x.id === d.id) || {}; const a = (AREA_ANGLE(i) * Math.PI) / 180;
+      const b = document.createElement("button"); b.type = "button"; b.className = "biam-s" + (it.text ? "" : " empty");
+      b.style.left = `${f2(cx + Math.cos(a) * rr * (Math.abs(Math.cos(a)) > 0.5 ? 1.18 : 1))}px`; b.style.top = `${f2(cy + Math.sin(a) * rr)}px`; b.style.fontSize = `${fs}px`; b.style.setProperty("--i", i);
+      b.append(mk(d.label, "biam-k"), mk(it.text || "I am", "biam-t")); b.setAttribute("aria-label", `${d.label}. ${it.text || "Write your I am."}`);
+      b.addEventListener("click", (e) => { e.stopPropagation(); onPick(d.id); });
+      iamLayer.append(b);
+    });
+    const nm = mk(centerName, "biam-name"); nm.style.left = `${f2(cx)}px`; nm.style.top = `${f2(cy + R * 0.3 + 34)}px`; if (centerName) iamLayer.append(nm);
+    const close = () => { ungather(); onClose(); };
+    iamLayer.onclick = close; gather.close = close;
+    iamLayer.querySelector("button")?.focus({ preventScroll: true });
+  }
+  function ungather() { gathered = false; applyCamera(); root.classList.remove("gathered"); container.classList.remove("is-gathered"); iamLayer.hidden = true; iamLayer.replaceChildren(); }
+
+  /* ---------- the opening ---------- */
+  let introRun = null;
+  function intro() {
+    if (reduce() || !W) { finishIntro(); return Promise.resolve(); }
+    root.classList.add("opening");
+    const A = (el, kf, o) => { const a = el.animate(kf, { fill: "both", ...o }); anims.add(a); return a; };
+    const seed = [...gLines.querySelectorAll(".b-seed .b-c")], rest = [...gLines.querySelectorAll(".b-rest .b-c")], outer = gLines.querySelector(".b-outer");
+    const draw = (el, delay, dur) => { el.style.strokeDasharray = "1"; return A(el, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: dur, delay, easing: "cubic-bezier(.22,.61,.36,1)" }); };
+    const hold = [];
+    seed.forEach((el, i) => hold.push(draw(el, 250 + i * 300, 900)));                       // seed of life, one circle at a time
+    const r2 = rest; r2.forEach((el, i) => hold.push(draw(el, 2500 + i * 120, 900)));      // then the rest, ring by ring
+    if (outer) hold.push(draw(outer, 3800, 1100));
+    hold.push(A(sun, [{ opacity: 0 }, { opacity: 1 }], { duration: 2200, delay: 3000, easing: "cubic-bezier(.22,.61,.36,1)" }));
+    hold.push(A(gHub, [{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 5000 }));
+    hold.push(A(gLab, [{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 4700 }));
+    hold.push(A(gPetal, [{ opacity: 0 }, { opacity: 1 }], { duration: 800, delay: 4200 }));
+    const gs = [...gGoals.children].sort((a, b) => Number(a.style.getPropertyValue("--k")) - Number(b.style.getPropertyValue("--k")));
+    gs.forEach((el, i) => hold.push(A(el, [{ opacity: 0, transform: el.getAttribute("transform") + " scale(.4)" }, { opacity: 1, transform: el.getAttribute("transform") + " scale(1)" }], { duration: 420, delay: 4300 + i * 40, easing: "cubic-bezier(.22,.61,.36,1)" })));
+    const total = 4300 + gs.length * 40 + 450;
+    introRun = new Promise((res) => {
+      const done = () => { clearTimeout(t); container.removeEventListener("pointerdown", skip); finishIntro(); res(); };
+      const skip = () => { hold.forEach((a) => { try { a.finish(); } catch { /* done */ } }); done(); };
+      const t = setTimeout(done, Math.min(5900, total)); timers.add(t);
+      container.addEventListener("pointerdown", skip, { once: true });
+    });
+    return introRun;
+  }
+  function finishIntro() { root.classList.remove("opening"); root.classList.add("ready"); anims.forEach((a) => { try { if (a.playState !== "running") a.cancel(); } catch { /* ok */ } }); scheduleTravel(); }
+
+  /* ---------- API ---------- */
+  function build() { if (!measure()) return; drawStatic(); drawGoals(); applyCamera(); }
+  const ro = new ResizeObserver(() => { const w = container.clientWidth, h = container.clientHeight; if (w === W && h === H) return; hideCard(); build(); });
+  ro.observe(container);
+  let started = false;
+  const api = {
+    root, el: root,
+    setDomains(d) { domains = d; },
+    update(g, v = {}) {
+      goals = g; const prevFocus = view.focusDomain; view = { ...view, ...v, inset: v.inset || view.inset };
+      if (!W && !measure()) return;
+      const sl = slots(), live = goals.filter((x) => x.status !== "parked");
+      prog = {}; sl.forEach((d) => { if (!d) return; const m = live.filter((x) => x.domain === d.id); prog[d.id] = m.length ? Math.round(avg(m)) : null; });
+      const vals = Object.values(prog).filter((x) => x != null); overallV = vals.length ? vals.reduce((s, x) => s + x, 0) / vals.length : null;
+      if (!started) { started = true; build(); if (playIntro && !reduce()) { root.classList.add("opening"); } else root.classList.add("ready"); if (!playIntro || reduce()) scheduleTravel(); } else { drawGoals(); if (prevFocus !== view.focusDomain || v.inset) applyCamera(); }
+    },
+    setCenter(l) { centerLevel = l; },
+    setHub(o) { hubLabel = o.label || hubLabel; gHub.querySelector(".b-hubbtn")?.setAttribute("aria-label", hubLabel); },
+    setRing() {}, setStructure() {}, setView() {},
+    intro, gather, ungather,
+    isGathered: () => gathered,
+    bloom(id) {
+      haptic(); if (reduce()) { luminosity(); return; }
+      const i = slots().findIndex((d) => d && d.id === id); if (i < 0) return; const c = geo.circles[1 + i];
+      const e = svg("circle", { cx: f2(c.x), cy: f2(c.y), r: f2(R * 0.2), class: "b-bloom" }); gFx.append(e);
+      const a = e.animate([{ r: f2(R * 0.2), opacity: 0.8, transform: "translateY(0)" }, { r: f2(R * 0.9), opacity: 0, transform: `translateY(${f2(-R * 0.25)}px)` }], { duration: 1800, easing: "cubic-bezier(.22,.61,.36,1)", fill: "forwards" }); a.onfinish = () => e.remove();
+    },
+    pulseHub() { if (reduce()) return; const e = svg("circle", { r: f2(R * 0.3), class: "b-bloom" }); gHub.append(e); const a = e.animate([{ r: f2(R * 0.3), opacity: 0.8 }, { r: f2(R * 0.9), opacity: 0 }], { duration: 1500, easing: "cubic-bezier(.22,.61,.36,1)", fill: "forwards" }); a.onfinish = () => e.remove(); },
+    domainProgress: () => prog, overall: () => overallV,
+    positions: () => pos, geometry: () => geo, size: () => ({ W, H, R, cx, cy }),
+    destroy() { ro.disconnect(); timers.forEach(clearTimeout); anims.forEach((a) => { try { a.cancel(); } catch { /* ok */ } }); root.remove(); card.remove(); iamLayer.remove(); },
+  };
+  return api;
+}

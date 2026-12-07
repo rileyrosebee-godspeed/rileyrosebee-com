@@ -5,7 +5,7 @@ import { api, ApiError } from "./api.js";
 try {
   const q = new URLSearchParams(location.search).get("theme"); if (q === "light" || q === "dark") localStorage.setItem("goals_theme", q);
   const saved = localStorage.getItem("goals_theme");
-  document.documentElement.dataset.theme = saved === "light" || saved === "dark" ? saved : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  document.documentElement.dataset.theme = saved === "light" || saved === "dark" ? saved : "light";
 } catch { document.documentElement.dataset.theme = "light"; }
 const login = document.getElementById("login");
 const form = document.getElementById("login-form");
@@ -13,7 +13,7 @@ const msg = document.getElementById("login-msg");
 const app = document.getElementById("app");
 let started = false;
 // Start the heavy module right away so it loads while the session check runs.
-const modP = import("./app.js?v=35"); modP.catch(() => {});
+const modP = import("./app.js?v=36"); modP.catch(() => {});
 
 async function start(state) {
   login.hidden = true;
