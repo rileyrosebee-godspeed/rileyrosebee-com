@@ -2,7 +2,7 @@
 import { h } from "./util.js?v=2";
 import { api } from "./api.js";
 
-export function createPrograms({ onUse }) {
+export function createPrograms({ onUse, getAnswers, isSample }) {
   const backdrop = h("div", { class: "backdrop prog-backdrop", hidden: true });
   const el = h("aside", { class: "prog", role: "dialog", "aria-modal": "true", "aria-labelledby": "prog-title", hidden: true, tabindex: "-1" });
   const closeBtn = h("button", { type: "button", class: "dlink", id: "prog-close" }, "Close");
@@ -46,10 +46,25 @@ export function createPrograms({ onUse }) {
       use.addEventListener("click", () => { onUse({ n: p.n, title: p.title, use: p.use || "", note: p.note }); close(); });
       note.replaceChildren(h("h4", {}, `Principle ${p.n}: ${p.title}`), h("p", {}, p.note), p.use ? h("p", { class: "suse" }, h("strong", {}, "Try this: "), p.use) : null, use);
     }
+    // Principles by use over the last 90 days, from the owner's own answers. In the demo these are plainly labelled sample.
+    function usage() {
+      const cut = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
+      const rows = (getAnswers ? getAnswers() : []).filter((a) => a.day >= cut);
+      const counts = list.map((p) => ({ p, n: rows.filter((a) => a.principle === p.n).length }));
+      const max = Math.max(0, ...counts.map((c) => c.n));
+      const top = counts.filter((c) => c.n === max && max > 0);
+      const head = !max ? "No answers yet. Use a principle in the daily question and it shows here." : top.length === 1 ? `You lean on ${top[0].p.title} most.` : "You are spreading your attention evenly.";
+      const bars = h("ol", { class: "ubars", "aria-label": "Principles by use in the last 90 days" }, counts.map((c) => {
+        const li = h("li", {}, h("span", { class: "un" }, String(c.p.n)), h("span", { class: "ut", "aria-hidden": "true" }, h("i", { class: "uf" })), h("span", { class: "uc" }, `${c.n}`), h("span", { class: "sr" }, ` ${c.p.title}`));
+        li.querySelector(".uf").style.width = max ? `${Math.round((c.n / max) * 100)}%` : "0%";
+        return li;
+      }));
+      return h("div", { class: "usage" }, h("h4", {}, head), bars, isSample && isSample() ? h("p", { class: "usample" }, "Sample data") : null);
+    }
     return h("article", { class: "pcard feature", "aria-label": item.title },
       h("div", { class: "pmeta" }, h("span", { class: "pkind" }, item.kind)),
       h("h3", {}, item.title), h("p", { class: "paud" }, item.audience || ""), h("p", { class: "psum" }, item.summary || ""),
-      arc, note,
+      arc, note, usage(),
       item.url ? h("a", { class: "plink", href: item.url, target: "_blank", rel: "noopener noreferrer" }, "Public page", h("span", { class: "sr" }, " (opens in a new tab)")) : null);
   }
   function render() {

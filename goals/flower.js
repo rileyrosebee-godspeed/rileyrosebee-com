@@ -1,6 +1,6 @@
 // The goal flower: 19 circles drawn from flower-geometry.js. Colors come from CSS variables so both themes work.
 // No goal data lives in this file. All coordinates come from the geometry module.
-import { flowerGeometry, layoutGoals, lensPath, timeRadius, decimalYear, BANDS } from "./flower-geometry.js?v=1";
+import { flowerGeometry, layoutGoals, lensPath, timeRadius, decimalYear, BANDS, whyHere } from "./flower-geometry.js?v=2";
 const NS = "http://www.w3.org/2000/svg";
 export const R = 100;
 const VB = { x: -345, y: -356, w: 690, h: 726 };
@@ -52,9 +52,9 @@ export function createFlower(container, opts) {
   const gLat = svg("g", { class: "lattice", "aria-hidden": "true" });
   const gFill = svg("g", { class: "fills" }), gLens = svg("g", { class: "lenses", "aria-hidden": "true" });
   const gBloom = svg("g", { class: "blooms", "aria-hidden": "true" }), gStruct = svg("g", { class: "struct", "aria-hidden": "true" });
-  const gFx = svg("g", { class: "fx", "aria-hidden": "true" });
+  const gFx = svg("g", { class: "fx", "aria-hidden": "true" }), gRing = svg("g", { class: "pring", role: "group", "aria-label": "Principle ring" });
   const gLink = svg("g", { class: "links", "aria-hidden": "true" }), gDots = svg("g", { class: "dots" }), gLab = svg("g", { class: "labels" }), gHub = svg("g", { class: "hub" });
-  world.append(gLat, gFill, gLens, gBloom, gStruct, gFx, gLink, gLab, gDots, gHub);
+  world.append(gLat, gFill, gLens, gBloom, gStruct, gFx, gRing, gLink, gLab, gDots, gHub);
   root.append(world);
   container.append(root);
   const card = document.createElement("div");
@@ -241,7 +241,7 @@ export function createFlower(container, opts) {
   function showCard(g, p) {
     card.replaceChildren();
     const mk = (t, tag = "span") => { const e = document.createElement(tag); e.textContent = t; return e; };
-    card.append(mk(g.name, "strong"), mk(`Due ${fmt(g.due)}`), mk(`${dlabel(g.domain)}${g.bridge ? " and " + dlabel(g.bridge) : ""}`), mk(`${["Core now", "Supporting", "Standalone"][g.tier]}. ${g.status === "live" ? g.progress + "%" : g.status === "done" ? "Done" : "Parked"}`));
+    card.append(mk(g.name, "strong"), mk(whyHere(g, dlabel, slots().map((d) => (d ? d.id : null)), model.todayIso || ""), "span"), mk(`Due ${fmt(g.due)}`), mk(`${dlabel(g.domain)}${g.bridge ? " and " + dlabel(g.bridge) : ""}`), mk(`${["Core now", "Supporting", "Standalone"][g.tier]}. ${g.status === "live" ? g.progress + "%" : g.status === "done" ? "Done" : "Parked"}`));
     card.hidden = false;
     const cr = container.getBoundingClientRect(), m = root.getScreenCTM();
     if (!m) return;
@@ -339,6 +339,25 @@ export function createFlower(container, opts) {
       for (const g of goals) { if (prevStatus[g.id] && prevStatus[g.id] !== "done" && g.status === "done") api.bloom(g.domain); prevStatus[g.id] = g.status; }
     },
     setDomains(d) { domains = d; },
+    // The principle ring: nine quiet nodes just outside the flower. Each has its own shape, so it reads without color.
+    // list = [{ n, title, count, last }]. Brightness is opacity only. Never red, never a deficit.
+    setRing(list, onTap) {
+      gRing.replaceChildren();
+      const rr = 3.1 * R, SIDES = [3, 4, 5, 6, 8, 4, 5, 3, 7], ROT = [-90, -90, -90, -90, -90, -45, 90, 90, -90];
+      const max = Math.max(1, ...list.map((x) => x.count));
+      list.forEach((it, i) => {
+        const a = ((-80 + i * 40) * Math.PI) / 180, cx = Math.cos(a) * rr, cy = Math.sin(a) * rr, k = SIDES[i % 9], r0 = 7.5;
+        const pts = Array.from({ length: k }, (_, j) => { const t = ((ROT[i % 9] + (360 / k) * j) * Math.PI) / 180; return `${f2(cx + Math.cos(t) * r0)},${f2(cy + Math.sin(t) * r0)}`; }).join(" ");
+        const lvl = it.count ? 0.4 + 0.6 * Math.min(1, it.count / max) : 0;
+        const g = svg("g", { class: "pnode" + (it.count ? " on" : ""), role: "button", tabindex: "0", "data-n": it.n, "aria-label": `${it.title}, used ${it.count} ${it.count === 1 ? "time" : "times"} in 90 days` });
+        g.append(svg("circle", { cx: f2(cx), cy: f2(cy), r: 30, class: "phit" }), svg("circle", { cx: f2(cx), cy: f2(cy), r: 13, class: "pglow" }), svg("polygon", { points: pts, class: "pshape" }));
+        g.style.setProperty("--lv", String(lvl));
+        const go = () => onTap(it, g);
+        g.addEventListener("click", (e) => { e.stopPropagation(); go(); });
+        g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+        gRing.append(g);
+      });
+    },
     setView(view) { model = { ...model, ...view }; paintLight(); drawDots(); },
     setInstant(on) { root.classList.toggle("instant", on); },
     setStructure(on) { if (on) gStruct.removeAttribute("hidden"); else gStruct.setAttribute("hidden", ""); root.classList.toggle("show-struct", on); },

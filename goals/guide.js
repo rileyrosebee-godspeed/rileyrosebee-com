@@ -277,5 +277,7 @@ export function createGuide({ useThis }) {
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   });
 
-  return { el, backdrop, open, close, isOpen: () => !el.hidden };
+  // The Ask button: opens the guide and sends one plain question. Only runs when the person taps Ask.
+  async function ask(text) { await open(); if (info && info.online && !streaming) send(text, "talk"); }
+  return { el, backdrop, open, close, ask, isOpen: () => !el.hidden };
 }
