@@ -218,3 +218,4 @@ body.drawer-open .dfilter { display: none; }
 .dverdict .vh { text-wrap: balance; }
 body.menu-open .stage { filter: none; }
 .mdash { -webkit-backdrop-filter: blur(34px) saturate(1.1); backdrop-filter: blur(34px) saturate(1.1); }
+body.menu-open .dock, body.menu-open .dfilter { opacity: 0; pointer-events: none; }
