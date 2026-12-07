@@ -97,7 +97,7 @@ export function createBloom(container, opts = {}) {
     // a second mask clears the lattice, and the sky echoes, behind every area name: type on clean sky, no halo
     const lmid = `${prefix}lblmask`, lm = svg("mask", { id: lmid, maskUnits: "userSpaceOnUse", x: f2(-W), y: f2(-H), width: f2(2 * W), height: f2(2 * H) });
     lm.append(svg("rect", { x: f2(-W), y: f2(-H), width: f2(2 * W), height: f2(2 * H), fill: "#fff" })); defs.append(lm); labelMask = lm;
-    gLines.setAttribute("mask", `url(#${lmid})`); gPetal.setAttribute("mask", `url(#${lmid})`); atmos.setAttribute("mask", `url(#${lmid})`);
+    gLines.setAttribute("mask", `url(#${lmid})`); atmos.setAttribute("mask", `url(#${lmid})`);
     const sweep = svg("circle", { r: f2(3 * R), pathLength: 1, class: "b-sweep", mask: `url(#${mid})` });
     defs.append(mask); ring.append(ringEl, sweep);
     gLines.append(rest, seed, ring);
@@ -135,7 +135,7 @@ export function createBloom(container, opts = {}) {
         }
         const hit = svg("rect", { x: f2(bb.x - 21), y: f2(bb.y - padY), width: f2(bb.width + 30), height: f2(bb.height + 2 * padY), class: "b-lhit", fill: "transparent" });
         g.prepend(hit);
-        if (labelMask) labelMask.append(svg("rect", { x: f2(bb.x - 9), y: f2(bb.y - 4), width: f2(bb.width + 18), height: f2(bb.height + 8), rx: 5, fill: "#000" }));
+        if (labelMask) { const hole = svg("rect", { x: f2(bb.x - 9), y: f2(bb.y - 4), width: f2(bb.width + 18), height: f2(bb.height + 8), rx: 7, fill: "#000" }); hole.style.filter = "blur(4px)"; labelMask.append(hole); }
         if (!g.__side) holes.push(svg("rect", { x: f2(bb.x - 27), y: f2(bb.y - 5), width: f2(bb.width + 42), height: f2(bb.height + 8), fill: "#000" }));
       }
       const m = defs.querySelector(`#${prefix}ringmask`); if (m) holes.forEach((h) => m.append(h));
