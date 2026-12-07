@@ -108,7 +108,7 @@ div.dash { background: none; display: grid; grid-template-rows: var(--s5) minmax
 /* The I am circle */
 .biam { position: absolute; inset: 0; z-index: 7; }
 .biam[hidden] { display: none; }
-.biam-s { position: absolute; transform: translate(-50%, -50%); max-width: min(34%, 15em); background: none; border: 0; color: var(--ink); cursor: pointer; text-align: center; font-family: var(--serif); line-height: 1.382; padding: var(--s1); animation: rise var(--d4) var(--ease-out) both; animation-delay: calc(var(--i) * 90ms); text-wrap: balance; }
+.biam-s { position: absolute; transform: translate(-50%, -50%); max-width: min(34%, 15em); background: none; border: 0; color: var(--ink); cursor: pointer; text-align: center; font-family: var(--serif); line-height: 1.382; padding: var(--s1); animation: fade var(--d4) var(--ease-out) both; animation-delay: calc(var(--i) * 90ms); text-wrap: balance; }
 .biam-k { display: block; font: 500 var(--t-s) var(--sans); letter-spacing: var(--track); text-transform: uppercase; color: var(--ink-2); margin-bottom: 4px; }
 .biam-s.empty .biam-t { opacity: 0.55; }
 .biam-name { position: absolute; transform: translateX(-50%); font-family: var(--serif); font-size: var(--t-l); color: var(--ink); }
