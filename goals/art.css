@@ -38,7 +38,7 @@ div.dash { grid-template-rows: var(--s5) minmax(0, 1fr); height: 100dvh; }
 
 /* Area names: small caps, a dot, a hairline progress arc. Never a pill. */
 .flower .plabel .lhit { fill-opacity: 0; }
-.flower .petal-label { font-family: var(--sans); font-size: 21px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; fill: var(--fg); stroke: none; paint-order: normal; }
+.flower .petal-label { font-family: var(--sans); font-size: 21px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; fill: var(--fg); stroke: none; paint-order: normal; }
 .flower .petal-label .pct { display: none; }
 .flower .ldot { fill: var(--c, var(--gold)); }
 .flower .parc-track { fill: none; stroke: var(--line); stroke-width: 1.5; }
@@ -47,8 +47,8 @@ div.dash { grid-template-rows: var(--s5) minmax(0, 1fr); height: 100dvh; }
 
 /* Stars. */
 .flower .star { cursor: pointer; outline: none; --c: var(--star); }
-.flower .star .sg1 { fill: var(--c); fill-opacity: calc(0.07 * var(--b, 1)); }
-.flower .star .sg2 { fill: var(--c); fill-opacity: calc(0.16 * var(--b, 1)); }
+.flower .star .sg1 { fill: var(--c); fill-opacity: calc(0.12 * var(--b, 1)); }
+.flower .star .sg2 { fill: var(--c); fill-opacity: calc(0.26 * var(--b, 1)); }
 .flower .star .score { fill: var(--star); stroke: var(--c); stroke-width: 1; fill-opacity: calc(0.55 + 0.45 * var(--b, 1)); }
 .flower .star.t0 .score { fill: var(--star-core); stroke: var(--c); stroke-width: 1.2; }
 .flower .star .score.hollow { fill: var(--bg); fill-opacity: 0.85; stroke: var(--c); }
