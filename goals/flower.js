@@ -106,8 +106,7 @@ export function createFlower(container, opts) {
     const rect = svg("rect", { class: "lhit", x: x - 110, y: y - 28, width: 220, height: 56 });
     const text = svg("text", { x: f2(x), y: f2(y - 3), "text-anchor": "middle", class: "petal-label" });
     lg.append(rect, text);
-    const arcR = geo.bounding.r, A0 = a - 13, pt = (deg) => [Math.cos((deg * Math.PI) / 180) * arcR, Math.sin((deg * Math.PI) / 180) * arcR];
-    const arcPath = (d0, d1) => { const [x0, y0] = pt(d0), [x1, y1] = pt(d1); return `M${f2(x0)} ${f2(y0)} A${f2(arcR)} ${f2(arcR)} 0 0 1 ${f2(x1)} ${f2(y1)}`; };
+    const A0 = 0, arcPath = (d0, d1) => `M${f2(x - 50 + d0 * 100 / 26)} ${f2(y + 25)} L${f2(x - 50 + d1 * 100 / 26)} ${f2(y + 25)}`;
     const ldot = svg("circle", { cx: f2(x), cy: f2(y - 24), r: 3.4, class: "ldot", "aria-hidden": "true" });
     const atrack = svg("path", { d: arcPath(A0, A0 + 26), class: "parc-track", "vector-effect": "non-scaling-stroke", "aria-hidden": "true" });
     const afill = svg("path", { d: arcPath(A0, A0 + 0.01), class: "parc-fill", "vector-effect": "non-scaling-stroke", "aria-hidden": "true" });
