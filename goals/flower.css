@@ -46,7 +46,8 @@ div.dash { background: none; display: grid; grid-template-rows: var(--s5) minmax
 .bloom .b-lines { animation: breathe 10s var(--ease-io) infinite; }
 .bloom .b-sunbloom { animation: drift 14s var(--ease-io) infinite; }
 @keyframes breathe { 50% { opacity: 0.9; } }
-@keyframes drift { 50% { transform: translateY(-8px); opacity: 0.88; } }
+@keyframes drift { 50% { transform: translateY(-8px); } }
+:root[data-theme="dark"] .bloom .b-sunbloom { opacity: 0.4; }
 .bloom.paused *, .bloom.opening .b-lines, .bloom.opening .b-sunbloom { animation-play-state: paused; }
 .bloom .b-world { transform-origin: 0 0; transform-box: view-box; transition: transform 700ms var(--ease-io); }
 .bloom .b-sun, .bloom .b-atmos { transition: transform var(--d4) var(--ease-out); }
@@ -166,3 +167,14 @@ body.drawer-open .dock { opacity: 0; pointer-events: none; }
 .apanel time, .apanel .due { font-family: var(--sans); font-size: var(--t-s); color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .mg { font-family: var(--serif); }
 .bloom .b-halo circle { mix-blend-mode: normal; }
+.bloom .b-bridge { fill: none; stroke: var(--gold); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: 0.7; }
+:root[data-theme="dark"] .bloom .b-core { stroke: var(--gold-l); }
+/* panel rows: sentence case, room to breathe, gold hairlines */
+.alist { list-style: none; margin: var(--s3) 0 0; padding: 0; }
+.alist-row { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s3); align-items: baseline; width: 100%; padding: var(--s2) 0 !important; min-height: 44px; text-align: left; text-transform: none !important; letter-spacing: 0 !important; font: 400 var(--t-m) / 1.5 var(--serif) !important; color: var(--ink); background: none !important; border: 0 !important; border-bottom: var(--hair) solid var(--hairc) !important; border-radius: 0 !important; }
+.alist-row time { font: 400 var(--t-s) var(--sans); color: var(--ink-2); letter-spacing: 0.04em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bloom.focused .b-name { fill: var(--ink); opacity: 1; } .bloom.focused .b-lab { opacity: 0.55; }
+.mact, .lbtn, .bc-open { border-radius: var(--r1); }
+.mact { border: 0; border-bottom: var(--hair) solid var(--gold); border-radius: 0; padding: 0; min-height: 44px; display: inline-flex; align-items: center; letter-spacing: 0.18em; }
+.mact:hover { background: none; color: var(--gold); }
+.mcard { border-color: var(--hairc); background: var(--glass); }

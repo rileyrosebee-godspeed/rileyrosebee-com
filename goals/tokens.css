@@ -32,13 +32,13 @@
   color-scheme: light;
 }
 :root[data-theme="dark"] {   /* Twilight: luminous sapphire, never black */
-  --sky-1: #1D3C78; --sky-2: #456BB4; --sky-3: #E3C487;
+  --sky-1: #1D3C78; --sky-2: #3A60AA; --sky-3: #5F72B8;
   --ink: #FAF5E8; --ink-2: #D9DFEE; --gold: #EBD292; --gold-l: #F6E7BC; --ivory: #FAF5E8;
   --line-1: #F6E7BC; --line-2: #DDBE79; --sun-1: #FFF1CB; --sun-2: #E9CB8C; --sun-3: #FFFFFF;
   --petal-1: #FFF1C2; --petal-2: #FFF1C2; --seed-warm: #FFD36E; --seed-cool: #BFD2F2; --seed-core: #FFFFFF;
   --glass: rgba(30, 58, 118, 0.52); --glass-2: rgba(33, 62, 124, 0.84); --edge: rgba(235, 210, 146, 0.5);
   --hairc: rgba(250, 245, 232, 0.26); --focus: #F6E7BC; --sel: rgba(235, 210, 146, 0.35);
-  --veil: rgba(40, 70, 134, 0.7); --scrim: rgba(29, 60, 120, 0.5);
+  --veil: rgba(250, 245, 232, 0.12); --scrim: rgba(29, 60, 120, 0.5);
   --bg: #2A4C92; --bg-a: #2A4C92; --bg-b: #2A4C92; --bg-c: #2A4C92; --fg: var(--ink); --muted: var(--ink-2); --line: var(--hairc); --soft: rgba(250, 245, 232, 0.08);
   --accent: var(--gold); --shadow: rgba(10, 20, 60, 0.12); --sheen-a: rgba(255, 255, 255, 0.06); --sheen-b: rgba(255, 255, 255, 0.02); --aura-o: 0;
   color-scheme: dark;

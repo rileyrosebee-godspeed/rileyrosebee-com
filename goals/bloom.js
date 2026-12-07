@@ -169,11 +169,11 @@ export function createBloom(container, opts = {}) {
     const sorted = live.filter((g) => pos[g.id]).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : a.id < b.id ? -1 : 1));
     sorted.forEach((g, k) => {
       const p = pos[g.id], w = warmth(g), done = g.status === "done", late = !done && g.due < (view.todayIso || "0");
-      const tier = g.tier === 0 ? 1 : g.tier === 1 ? 0.78 : 0.6, core = R * 0.05 * tier, halo = core * 3.4;
+      const tier = g.tier === 0 ? 1 : g.tier === 1 ? 0.78 : 0.6, core = R * 0.05 * tier, halo = core * 4.6;
       const grp = svg("g", { class: "b-g" + (done ? " done" : "") + (late ? " late" : "") + (g.bridge && p.bridge ? " lens" : ""), "data-id": g.id, "data-d": g.domain, transform: `translate(${f2(p.x)} ${f2(p.y)})`, tabindex: interactive ? 0 : -1, role: "button", "aria-label": dotLabel(g) });
       grp.style.setProperty("--k", k); grp.style.setProperty("--ph", `${(k * 1.7) % 9}s`);
       const col = mix(C.cool, C.warm, w);
-      const hg = svg("g", { class: "b-halo" }), ho = svg("circle", { r: f2(halo) }), hi = svg("circle", { r: f2(halo * 0.5) }); ho.style.fill = col; hi.style.fill = col; ho.style.opacity = f2(0.14 + 0.2 * w + (done ? 0.12 : 0)); hi.style.opacity = f2(0.22 + 0.34 * w + (done ? 0.2 : 0)); hg.append(ho, hi);
+      const hg = svg("g", { class: "b-halo" }), ho = svg("circle", { r: f2(halo) }), hi = svg("circle", { r: f2(halo * 0.5) }); ho.style.fill = col; hi.style.fill = col; ho.style.opacity = f2(0.2 + 0.28 * w + (done ? 0.12 : 0)); hi.style.opacity = f2(0.34 + 0.4 * w + (done ? 0.2 : 0)); hg.append(ho, hi);
       const hit = svg("circle", { r: f2(Math.max(14, halo * 0.9)), fill: "transparent", class: "b-hit" });
       grp.append(hit, hg);
       const pct = Math.max(0, Math.min(100, done ? 100 : g.progress || 0));
@@ -184,8 +184,8 @@ export function createBloom(container, opts = {}) {
         for (let i = 0; i < 6; i++) ros.append(svg("circle", { cx: f2(Math.cos((i * Math.PI) / 3) * rr), cy: f2(Math.sin((i * Math.PI) / 3) * rr), r: f2(rr) }));
         grp.append(ros);
       }
-      if (p.bridge && g.bridge) grp.append(svg("ellipse", { rx: f2(core * 1.1), ry: f2(core * 2.1), class: "b-vesica", transform: `rotate(${f2(p.a)})` }));
-      grp.append(svg("circle", { r: f2(core * (done ? 1.35 : 1)), class: "b-core" }), svg("circle", { r: f2(core * 2.6), class: "b-focus" }));
+      if (p.bridge && g.bridge) grp.append(svg("circle", { r: f2(core * 2), class: "b-bridge" }));
+      grp.append((() => { const c = svg("circle", { r: f2(core * (done ? 1.35 : 1)), class: "b-core" }); c.style.fill = mix("#FFFFFF", C.warm, 0.18 + 0.5 * w); return c; })(), svg("circle", { r: f2(core * 2.6), class: "b-focus" }));
       if (interactive) {
         grp.addEventListener("pointerenter", (e) => { if (e.pointerType === "touch" || gathered) return; lightCircle(p); showCard(g, false); });
         grp.addEventListener("pointerleave", (e) => { if (e.pointerType === "touch") return; if (!cardPinned) hideCard(); });
