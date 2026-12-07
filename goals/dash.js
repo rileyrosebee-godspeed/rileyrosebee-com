@@ -88,7 +88,7 @@ export function createDash(ctx) {
 
   function buildShell() {
     const top = h("header", { class: "dtop" },
-      h("span", { class: "dbrand" }, ctx.demoBar ? "Goals" : "Riley Rosebee", ctx.demoBar ? h("span", { class: "dsample" }, "Sample") : null),
+      h("span", { class: "dbrand" }, ctx.demoBar ? "Goals" : (S().name || "Goals"), ctx.demoBar ? h("span", { class: "dsample" }, "Sample") : null),
       el.chip = h("span", { class: "dchip sr", role: "status" }),
       el.menuBtn = h("button", { type: "button", class: "dlink dmenu", "aria-expanded": "false", "aria-controls": "dnav" }, "Menu"),
       el.nav = h("nav", { class: "dnav", id: "dnav", "aria-label": "Menu" },
@@ -521,7 +521,7 @@ export function createDash(ctx) {
   // Nothing is written for him. Area statements come from what is stored for the area. If there is none, there is an editor.
   // Draft with me asks the Guide for three options from his own goals in that area. Nothing is saved until he presses Save.
   let iam = { master: "", history: [] }, panelOpener = null;
-  const nameOf = () => (ctx.demoBar ? "Sample Leader" : "Riley Rosebee");
+  const nameOf = () => S().name || "";
   async function loadIam() { try { iam = await ctx.iam(); } catch { /* keep what we have */ } return iam; }
   function buildPanel() {
     el.pback = h("div", { class: "pback", hidden: true }); el.pback.addEventListener("click", () => closePanel());
