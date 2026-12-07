@@ -411,3 +411,4 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
   .mdash .mit { font-size: 24px; }
 }
 .mdash .msmall:empty { display: none; }
+:root[data-theme="dark"] .bloom .b-name { font-weight: 650; }

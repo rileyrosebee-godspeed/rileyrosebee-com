@@ -240,7 +240,7 @@ export function createBloom(container, opts = {}) {
     // petal light follows honest progress: no logged steps keeps a calm baseline
     const sl = slots();
     sl.forEach((d) => {
-      if (!d) return; const p = prog[d.id]; const el = gPetal.querySelector(`.b-pl[data-d="${d.id}"]`); if (el) el.style.opacity = f2((document.documentElement.dataset.theme === "dark" ? 0.12 : 0.1) + 0.6 * ((p || 0) / 100));
+      if (!d) return; const p = prog[d.id]; const el = gPetal.querySelector(`.b-pl[data-d="${d.id}"]`); if (el) el.style.opacity = f2((document.documentElement.dataset.theme === "dark" ? 0.06 : 0.1) + 0.6 * ((p || 0) / 100));
     });
   }
 
