@@ -14,6 +14,7 @@ function dots(days, today) {
   }
   return grid;
 }
+const legend = () => h("p", { class: "llegend" }, "Filled: fully aligned. Half: a little. Ring: not today. Empty: no answer.");
 const bubble = (m) => h("p", { class: "lb " + (m.from === "you" ? "lb-you" : "lb-line") }, m.text);
 
 export function buildLine(ctx) {
@@ -40,7 +41,7 @@ export function buildLine(ctx) {
     showAll();
     return [
       h("p", { class: "lnote" }, "Sample. Invented person, invented goals. One text a day, and you can text back any time."),
-      phone, play, h("div", { class: "ldots-wrap" }, h("p", { class: "lcap" }, "Sample: the last 31 days of answers"), dots(s.days, s.today)),
+      phone, play, h("div", { class: "ldots-wrap" }, h("p", { class: "lcap" }, "Sample: the last 31 days of answers"), dots(s.days, s.today), legend())),
     ];
   }
 
@@ -48,7 +49,7 @@ export function buildLine(ctx) {
     const list = h("div", { class: "lthread" });
     if (!s.exchanges.length) list.append(h("p", { class: "lempty" }, "No texts yet."));
     for (const g of s.exchanges) list.append(h("div", { class: "lx" }, ...g.map(bubble)));
-    return [h("div", { class: "ldots-wrap" }, h("p", { class: "lcap" }, "Your answers, last 31 days"), dots(s.days, s.today)), h("p", { class: "lcap" }, "The last seven exchanges"), list];
+    return [h("div", { class: "ldots-wrap" }, h("p", { class: "lcap" }, "Your answers, last 31 days"), dots(s.days, s.today), legend()), h("p", { class: "lcap" }, "The last seven exchanges"), list];
   }
 
   async function refresh() {

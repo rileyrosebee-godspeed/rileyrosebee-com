@@ -164,3 +164,7 @@ div.dash [hidden] { display: none !important; }
 .lplay { align-self: center; min-height: 44px; padding: 0 20px; border-radius: 22px; border: 1px solid var(--line); background: var(--glass-2); color: var(--fg); font: inherit; cursor: pointer; }
 .lplay:disabled { opacity: 0.6; }
 @media (prefers-reduced-motion: reduce) { .lplay { transition: none; } }
+.ldots-wrap { width: min(520px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 6px; }
+.llegend { margin: 0; font-size: 0.75rem; color: var(--muted); }
+.lcap { text-align: left; }
+.linepage > .lcap, .linepage > .lthread { width: min(520px, 100%); margin-inline: auto; }
