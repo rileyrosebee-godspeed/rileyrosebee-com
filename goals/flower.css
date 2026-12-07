@@ -17,7 +17,7 @@ div.dash { background: none; display: grid; grid-template-rows: var(--s5) minmax
 
 /* Stage: the flower, then one line and one button. */
 .dmain { min-height: 0; position: relative; display: block; }
-.stage { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 0; gap: 0; position: relative; }
+.stage { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; align-items: stretch; justify-items: stretch; padding: 0; gap: 0; position: relative; }
 .stage > .figwrap { grid-row: 1; grid-column: 1; min-height: 0; height: auto; width: 100%; position: relative; }
 .stage > .dock { grid-row: 2; grid-column: 1; }
 .stage > .dfilter, .stage > .demptynote { grid-row: 1; grid-column: 1; }
