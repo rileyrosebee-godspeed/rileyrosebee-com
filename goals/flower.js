@@ -356,7 +356,7 @@ export function createFlower(container, opts) {
     let k = 0;
     for (const g of shownGoals) {
       const p = pos[g.id]; if (!p) continue;
-      if (dashboard) { drawStar(g, p, u, k++); continue; }
+      if (dashboard) { if (g.status !== "parked") drawStar(g, p, u, k++); continue; }
       const late = Number(g.due.slice(0, 4)) > model.yearLimit;
       const done = g.status === "done", parked = g.status === "parked";
       const rr = u(g.tier === 0 ? 7 : 5), hr = u(22);
