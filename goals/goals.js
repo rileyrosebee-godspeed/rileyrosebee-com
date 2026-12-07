@@ -13,7 +13,7 @@ const msg = document.getElementById("login-msg");
 const app = document.getElementById("app");
 let started = false;
 // Start the heavy module right away so it loads while the session check runs.
-const modP = import("./app.js?v=33"); modP.catch(() => {});
+const modP = import("./app.js?v=34"); modP.catch(() => {});
 
 async function start(state) {
   login.hidden = true;

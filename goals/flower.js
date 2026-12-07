@@ -107,7 +107,7 @@ export function createFlower(container, opts) {
     const text = svg("text", { x: f2(x), y: f2(y - 3), "text-anchor": "middle", class: "petal-label" });
     lg.append(rect, text);
     const A0 = 0, arcPath = (d0, d1) => `M${f2(x - 50 + d0 * 100 / 26)} ${f2(y + 25)} L${f2(x - 50 + d1 * 100 / 26)} ${f2(y + 25)}`;
-    const ldot = svg("circle", { cx: f2(x), cy: f2(y - 24), r: 3.4, class: "ldot", "aria-hidden": "true" });
+    const ldot = svg("circle", { cx: f2(x - 62), cy: f2(y + 25), r: 4, class: "ldot", "aria-hidden": "true" });
     const atrack = svg("path", { d: arcPath(A0, A0 + 26), class: "parc-track", "vector-effect": "non-scaling-stroke", "aria-hidden": "true" });
     const afill = svg("path", { d: arcPath(A0, A0 + 0.01), class: "parc-fill", "vector-effect": "non-scaling-stroke", "aria-hidden": "true" });
     if (dashboard) lg.append(ldot, atrack, afill);
