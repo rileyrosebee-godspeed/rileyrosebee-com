@@ -337,3 +337,4 @@ body.menu-open .dock, body.menu-open .dfilter { opacity: 0; pointer-events: none
 @media (prefers-reduced-motion: reduce) { .bloom .b-sweep, .bloom .b-g .b-core, .bloom .b-g .b-halo { animation: none; } }
 .bloom.opening .b-sweep { opacity: 0; }
 :root[data-theme="dark"] .bloom .b-hubhalo { opacity: 0.16; }
+:root[data-theme="dark"] .bloom .b-sunbloom { opacity: 0.09; } :root[data-theme="dark"] .dverdict, :root[data-theme="dark"] .dock { text-shadow: 0 1px 10px rgba(16,24,80,.55); }
