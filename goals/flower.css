@@ -182,3 +182,12 @@ body.drawer-open .dock { opacity: 0; pointer-events: none; }
 :root[data-theme="dark"] .bloom .b-pl { mix-blend-mode: screen; }
 :root[data-theme="dark"] .bloom .b-hubhalo { opacity: 0.22; }
 :root[data-theme="dark"] .bloom .b-halo circle { mix-blend-mode: screen; }
+
+/* Gate: the flower, one line, one field */
+.login { background: none; min-height: 100dvh; }
+.login-box { background: none !important; border: 0 !important; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; width: min(320px, 100%); justify-items: center; text-align: center; gap: var(--s3); }
+.gate-flower { width: min(55vw, 233px); color: var(--gold); animation: breathe 10s var(--ease-io) infinite; }
+.gate-line { margin: 0; font-family: var(--serif); font-size: var(--t-l); color: var(--ink); }
+.login-box input { width: 100%; height: 48px; text-align: center; font: 400 var(--t-m) var(--sans); letter-spacing: 0.3em; color: var(--ink); background: var(--veil); border: var(--hair) solid var(--gold); border-radius: var(--r1); }
+.login-box .btn { min-height: 44px; padding: 0 var(--s4); border-radius: var(--r1); border: var(--hair) solid var(--gold); background: none; color: var(--ink); font: 500 var(--t-s) var(--sans); letter-spacing: 0.28em; text-transform: uppercase; box-shadow: none; cursor: pointer; }
+.login-msg { color: var(--ink-2); font-size: var(--t-s); min-height: 1.6em; margin: 0; }
