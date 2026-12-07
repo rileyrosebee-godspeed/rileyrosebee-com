@@ -350,7 +350,7 @@ export function createFlower(container, opts) {
         const pts = Array.from({ length: k }, (_, j) => { const t = ((ROT[i % 9] + (360 / k) * j) * Math.PI) / 180; return `${f2(cx + Math.cos(t) * r0)},${f2(cy + Math.sin(t) * r0)}`; }).join(" ");
         const lvl = it.count ? 0.4 + 0.6 * Math.min(1, it.count / max) : 0;
         const g = svg("g", { class: "pnode" + (it.count ? " on" : ""), role: "button", tabindex: "0", "data-n": it.n, "aria-label": `${it.title}, used ${it.count} ${it.count === 1 ? "time" : "times"} in 90 days` });
-        g.append(svg("circle", { cx: f2(cx), cy: f2(cy), r: 30, class: "phit" }), svg("circle", { cx: f2(cx), cy: f2(cy), r: 13, class: "pglow" }), svg("polygon", { points: pts, class: "pshape" }));
+        const tt = svg("title"); tt.textContent = it.title; g.append(tt, svg("circle", { cx: f2(cx), cy: f2(cy), r: 30, class: "phit" }), svg("circle", { cx: f2(cx), cy: f2(cy), r: 13, class: "pglow" }), svg("polygon", { points: pts, class: "pshape" }));
         g.style.setProperty("--lv", String(lvl));
         const go = () => onTap(it, g);
         g.addEventListener("click", (e) => { e.stopPropagation(); go(); });

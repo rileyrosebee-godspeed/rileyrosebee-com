@@ -1,7 +1,7 @@
 // The dashboard shell: top bar, Today panel, the flower, Next Move, Scoreboard, the 13 week quilt, overlays and the mobile sheet.
 // It reads state through ctx.getS() and writes only through the ctx functions, so every save goes down the same paths as before.
 import { h, addDays, daysBetween, shortDate, longDate, dayOfWeek, reducedMotion } from "./util.js?v=2";
-import { createFlower, svg, colorOf } from "./flower.js?v=14";
+import { createFlower, svg, colorOf } from "./flower.js?v=15";
 import { paceStat } from "./growth.js?v=5";
 import { whyHere, fullDate, RING_YEARS } from "./flower-geometry.js?v=2";
 import { verdictFor } from "./verdict.js?v=1";
@@ -169,7 +169,7 @@ export function createDash(ctx) {
     el.tclose.addEventListener("click", () => closeToday());
     el.tback = h("div", { class: "tback", hidden: true }); el.tback.addEventListener("click", () => closeToday());
     el.q = h("div", { class: "qsheet" });
-    el.moreBtn = h("button", { type: "button", class: "dlink qmore", id: "q-more", "aria-expanded": "false" }, "More");
+    el.moreBtn = h("button", { type: "button", class: "dlink qmore", id: "q-more", "aria-expanded": "false" }, "Today's plan");
     el.moreBtn.addEventListener("click", () => { el.today.hidden = false; el.moreBtn.hidden = true; el.moreBtn.setAttribute("aria-expanded", "true"); (el.s2.querySelector(".ptog:not(.auto)") || el.today).focus?.({ preventScroll: true }); });
     el.today.hidden = true;
     el.tdrawer = h("aside", { class: "tdrawer", hidden: true, role: "dialog", "aria-label": "Check in", tabindex: "-1" }, h("div", { class: "thd" }, h("span", { class: "grabber", "aria-hidden": "true" }), el.tclose), el.q, el.moreBtn, el.today);
@@ -529,7 +529,7 @@ export function createDash(ctx) {
     const x = h("button", { type: "button", class: "dlink small", "aria-label": "Close" }, "Close"); x.addEventListener("click", hideRing);
     el.rcard.replaceChildren(h("h3", {}, it.title), first ? h("p", {}, first) : null,
       h("p", { class: "rstat" }, it.count ? `Used ${it.count} ${it.count === 1 ? "time" : "times"} in 90 days. Last: ${fullDate(it.last)}.` : "Not used in the last 90 days."),
-      names.length ? h("p", { class: "rgoals" }, `Goals: ${names.join(", ")}`) : null,
+      names.length ? h("p", { class: "rgoals" }, `Goals: ${names.slice(0, 3).join(", ")}${names.length > 3 ? `, and ${names.length - 3} more` : ""}`) : null,
       S().sampleAnswers ? h("p", { class: "rsample" }, "Sample data") : null, h("div", { class: "rrow" }, use, x));
     el.rcard.hidden = false; use.focus({ preventScroll: true });
   }
