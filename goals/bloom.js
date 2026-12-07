@@ -57,7 +57,10 @@ export function createBloom(container, opts = {}) {
     W = container.clientWidth; H = container.clientHeight;
     if (!W || !H) return false;
     // the outer ring (3R) with a small margin is the largest thing that fits; area names sit on the ring itself
-    R = Math.min(W, H) / 2 / 3.08;
+    const fs0 = Math.max(10.5, Math.min(13, Math.min(W, H) / 2 / 3.32 * 0.2));
+    const longest = Math.max(8, ...slots().map((d) => (d ? d.label.length : 0)));
+    const half = longest * fs0 * 0.92 / 2 + 22;
+    R = Math.max(30, Math.min(Math.min(W, H) / 2 / 3.32, (W / 2 - half - 6) / 2.6));
     cx = W / 2; cy = H / 2;
     geo = flowerGeometry(R);
     root.setAttribute("viewBox", `0 0 ${W} ${H}`);
@@ -70,7 +73,7 @@ export function createBloom(container, opts = {}) {
     // gradient strokes: champagne at the top, deeper gold below
     const lg = svg("linearGradient", { id: `${prefix}lg`, gradientUnits: "userSpaceOnUse", x1: 0, y1: f2(-3 * R), x2: 0, y2: f2(3 * R) });
     lg.append(svg("stop", { offset: "0", class: "b-ln1" }), svg("stop", { offset: "1", class: "b-ln2" }));
-    const sg = svg("radialGradient", { id: `${prefix}sun` }); sg.append(svg("stop", { offset: "0", class: "b-sun1" }), svg("stop", { offset: ".55", class: "b-sun2" }), svg("stop", { offset: "1", class: "b-sun3" }));
+    const sg = svg("radialGradient", { id: `${prefix}sun` }); sg.append(svg("stop", { offset: "0", class: "b-sun1" }), svg("stop", { offset: ".55", class: "b-sun2" }), svg("stop", { offset: "1", class: "b-sun3", "stop-opacity": "0" }));
     defs.append(lg, sg);
     sun.append(svg("ellipse", { class: "b-sunbloom", cx: f2(cx), cy: f2(H + R * 0.6), rx: f2(Math.max(W * 0.7, R * 6)), ry: f2(R * 5.2), fill: `url(#${prefix}sun)` }));
     // atmosphere: a larger, blurred second copy of the geometry
@@ -139,7 +142,7 @@ export function createBloom(container, opts = {}) {
     gHub.replaceChildren();
     const r = R * 0.3, halo = svg("circle", { r: f2(r * 1.9), class: "b-hubhalo" });
     const cp = svg("clipPath", { id: `${prefix}hc` }); cp.append(svg("circle", { r: f2(r) })); defs.append(cp);
-    const mono = svg("text", { x: 0, y: f2(r * 0.34), "text-anchor": "middle", class: "b-mono", style: `font-size:${f2(r * 1.05)}px` }); mono.textContent = (monogram || centerName || "R").slice(0, 1).toUpperCase();
+    const mono = svg("text", { x: 0, y: f2(r * 0.34), "text-anchor": "middle", class: "b-mono", "font-size": f2(r * 1.05) }); mono.textContent = (monogram || centerName || "R").slice(0, 1).toUpperCase();
     const ringC = svg("circle", { r: f2(r), class: "b-hubring" });
     const btn = svg("g", { class: "b-hubbtn", role: "button", tabindex: 0, "aria-label": hubLabel });
     const hit = svg("circle", { r: f2(Math.max(r, 22)), fill: "transparent" });
@@ -169,7 +172,7 @@ export function createBloom(container, opts = {}) {
       const grp = svg("g", { class: "b-g" + (done ? " done" : "") + (late ? " late" : "") + (g.bridge && p.bridge ? " lens" : ""), "data-id": g.id, "data-d": g.domain, transform: `translate(${f2(p.x)} ${f2(p.y)})`, tabindex: interactive ? 0 : -1, role: "button", "aria-label": dotLabel(g) });
       grp.style.setProperty("--k", k); grp.style.setProperty("--ph", `${(k * 1.7) % 9}s`);
       const col = mix(C.cool, C.warm, w);
-      const hg = svg("circle", { r: f2(halo), class: "b-halo" }); hg.style.fill = col; hg.style.opacity = f2(0.16 + 0.34 * w + (done ? 0.2 : 0));
+      const hg = svg("g", { class: "b-halo" }), ho = svg("circle", { r: f2(halo) }), hi = svg("circle", { r: f2(halo * 0.5) }); ho.style.fill = col; hi.style.fill = col; ho.style.opacity = f2(0.14 + 0.2 * w + (done ? 0.12 : 0)); hi.style.opacity = f2(0.22 + 0.34 * w + (done ? 0.2 : 0)); hg.append(ho, hi);
       const hit = svg("circle", { r: f2(Math.max(14, halo * 0.9)), fill: "transparent", class: "b-hit" });
       grp.append(hit, hg);
       const pct = Math.max(0, Math.min(100, done ? 100 : g.progress || 0));

@@ -1,7 +1,7 @@
 // The dashboard shell: top bar, Today panel, the flower, Next Move, Scoreboard, the 13 week quilt, overlays and the mobile sheet.
 // It reads state through ctx.getS() and writes only through the ctx functions, so every save goes down the same paths as before.
 import { h, addDays, daysBetween, shortDate, longDate, dayOfWeek, reducedMotion } from "./util.js?v=2";
-import { createBloom, svg } from "./bloom.js?v=1";
+import { createBloom, svg } from "./bloom.js?v=2";
 const colorOf = (d) => (d && d.color) || "#C9A24A";
 import { paceStat } from "./growth.js?v=5";
 import { whyHere, fullDate, RING_YEARS } from "./flower-geometry.js?v=2";
@@ -538,7 +538,7 @@ export function createDash(ctx) {
     el.mGoals.replaceChildren(...s.domains.flatMap((d) => { const l = live.filter((g) => g.domain === d.id).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0)); if (!l.length) return []; return [h("h3", { class: "mgh" }, d.label), ...l.slice(0, 3).map((g) => { const b = h("button", { type: "button", class: "mg" }, h("span", { class: "mgn" }, g.name), h("time", { datetime: g.due }, fullDate(g.due))); b.addEventListener("click", () => { setMenuClosed(); ctx.openRoute(`goal/${g.id}`); }); return b; })]; }));
     const any = live.some((g) => (g.progress || 0) > 0 || g.status === "done");
     const dp = flower ? flower.domainProgress() : {};
-    el.mProg.replaceChildren(...(any ? s.domains.filter((d) => dp[d.id] != null).map((d) => h("div", { class: "mp" }, h("span", {}, d.label), h("i", { class: "mpt" }, h("b", { style: `width:${dp[d.id]}%` })), h("span", { class: "mpn" }, `${dp[d.id]}%`))) : [h("p", { class: "msmall" }, "No steps logged yet.")]));
+    el.mProg.replaceChildren(...(any ? s.domains.filter((d) => dp[d.id] != null).map((d) => h("div", { class: "mp" }, h("span", {}, d.label), h("i", { class: "mpt" }, (() => { const b = h("b"); b.style.width = `${dp[d.id]}%`; return b; })()), h("span", { class: "mpn" }, `${dp[d.id]}%`))) : [h("p", { class: "msmall" }, "No steps logged yet.")]));
     el.mWho.textContent = ctx.demoBar ? "Viewing the sample" : "Signed in as owner";
     el.mLine.textContent = lineStatusText;
     ctx.line().then((r) => { lineStatusText = ({ on: "On. One text a day, and you can text back any time.", paused: "Paused. No texts until you resume.", stopped: "Stopped. Text START to begin again." })[r && r.status] || "Not started. It texts only your own number, and only after you confirm."; el.mLine.textContent = lineStatusText; }).catch(() => {});
