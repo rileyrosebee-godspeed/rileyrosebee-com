@@ -1,0 +1,414 @@
+/* The Flower of Life experience. Reads tokens.css only. Loaded last. */
+html { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; background: var(--sky-2); }
+::selection { background: var(--sel); color: var(--ink); }
+body { background: linear-gradient(180deg, var(--sky-1) 0%, var(--sky-m) 36%, var(--sky-2) 58%, var(--sky-3) 100%) fixed; color: var(--ink); font-family: var(--sans); font-size: var(--t-m); }
+input, textarea { caret-color: var(--gold); }
+:focus-visible { outline: var(--hair) solid var(--focus); outline-offset: 3px; border-radius: var(--r1); }
+* { scrollbar-width: thin; scrollbar-color: var(--gold-l) transparent; }
+::-webkit-scrollbar { width: var(--s1); } ::-webkit-scrollbar-thumb { background: var(--gold-l); border-radius: var(--r1); }
+div.dash { background: none; display: grid; grid-template-rows: var(--s5) minmax(0, 1fr); height: 100dvh; padding-bottom: env(safe-area-inset-bottom); }
+.dash .aura, .dash .dleft, .dash .dright { display: none; }
+
+/* Top bar: the name, and Menu. Nothing else. */
+.dtop { height: var(--s5); padding: 0 var(--s3); display: flex; align-items: center; justify-content: space-between; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom: var(--hair) solid var(--hairc); border-radius: 0; z-index: 12; }
+.dbrand { text-transform: none; font-family: var(--serif); font-size: var(--t-l); font-weight: 400; letter-spacing: 0.015em; font-kerning: normal; font-feature-settings: "kern", "liga"; color: var(--ink); }
+.dmenu, .dmenuc { font: 500 var(--t-s) var(--sans); letter-spacing: var(--track); text-transform: uppercase; color: var(--ink); min-height: 44px; padding: 0 var(--s1); margin: 0; background: none !important; border: 0; box-shadow: none; }
+.dchip, .dsample { display: none; }
+
+/* Stage: the flower, then one line and one button. */
+.dmain { min-height: 0; position: relative; display: block; }
+.stage { height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; align-items: stretch; justify-items: stretch; padding: 0; gap: 0; position: relative; }
+.stage > .figwrap { grid-row: 1; grid-column: 1; min-height: 0; height: auto; width: 100%; position: relative; }
+.stage > .dock { grid-row: 2; grid-column: 1; }
+.stage > .dfilter, .stage > .demptynote { grid-row: 1; grid-column: 1; }
+.fig { position: absolute; inset: 0; }
+.bloom { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; display: block; shape-rendering: geometricPrecision; }
+.dock { display: flex; flex-direction: column; align-items: center; gap: var(--s3); padding: 0 var(--s3) var(--s4); text-align: center; position: relative; z-index: 3; }
+.dverdict { margin: 0; padding: 0; }
+.dverdict .vh { font-family: var(--serif); font-size: var(--t-l); line-height: 1.5; font-weight: 400; max-width: 34em; text-wrap: balance; display: block; overflow: visible; -webkit-line-clamp: unset; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; hanging-punctuation: first; }
+.lact { display: contents; }
+.lcta { display: flex; flex-direction: column; align-items: center; gap: var(--s2); margin: 0; }
+.lnext { display: none; }
+.lmove { display: none; }
+.lbtn, .lcta .dprimary { min-height: 44px; padding: 0 var(--s4); border-radius: var(--r1); border: var(--hair) solid var(--gold); background: var(--veil); color: var(--ink); font: 500 var(--t-s) var(--sans); letter-spacing: 0.28em; text-transform: uppercase; box-shadow: none; transition: background var(--d2) var(--ease-io); cursor: pointer; }
+.lbtn:hover, .lcta .dprimary:hover { background: linear-gradient(180deg, var(--veil), color-mix(in srgb, var(--gold-l) 34%, transparent)); }
+.dctl, .dcaption, .stage > .dlegend, .stage > .dabout, .dwibg { display: none !important; }
+.dfilter { position: absolute; top: var(--s2); left: var(--s3); z-index: 6; font: 500 var(--t-s) var(--sans); letter-spacing: var(--track); text-transform: uppercase; color: var(--ink); background: none; border: 0; min-height: 44px; cursor: pointer; }
+.demptynote { position: absolute; top: var(--s5); left: 0; right: 0; text-align: center; color: var(--ink-2); font-size: var(--t-s); }
+
+/* The flower */
+.bloom .b-c { fill: none; stroke: url(#b-rb) var(--gold); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: 0.55; transition: opacity var(--d3) var(--ease-io), stroke-width var(--d3) var(--ease-io); }
+.bloom .b-seed .b-c { stroke-width: 1.25; opacity: 0.8; }
+.bloom .b-outer { stroke-width: 1.5; opacity: 0.95; }
+.bloom .b-c.lit { opacity: 1; stroke-width: 2; }
+.bloom .b-atm { fill: none; stroke: var(--gold-l); stroke-width: 1; opacity: 0.2; vector-effect: non-scaling-stroke; filter: blur(5px); }
+.bloom .b-atm circle { vector-effect: non-scaling-stroke; }
+.bloom .b-lines { animation: breathe 10s var(--ease-io) infinite; }
+.bloom .b-sunbloom { animation: drift 14s var(--ease-io) infinite; }
+@keyframes breathe { 50% { opacity: 0.9; } }
+@keyframes drift { 50% { transform: translateY(-8px); } }
+:root[data-theme="dark"] .bloom .b-sunbloom { opacity: 0.22; mix-blend-mode: screen; }
+.bloom.paused *, .bloom.opening .b-lines, .bloom.opening .b-sunbloom { animation-play-state: paused; }
+.bloom .b-world { transform-origin: 0 0; transform-box: view-box; transition: transform 700ms var(--ease-io); }
+.bloom .b-sun, .bloom .b-atmos { transition: transform var(--d4) var(--ease-out); }
+.bloom .b-pl { opacity: 0.16; mix-blend-mode: normal; transition: opacity var(--d4) var(--ease-out); pointer-events: none; }
+.bloom .b-phit { cursor: pointer; }
+.bloom .b-pulse { fill: none; stroke: var(--gold-l); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linecap: round; filter: drop-shadow(0 0 3px var(--gold-l)); }
+.bloom .b-ripple, .bloom .b-bloom { fill: none; stroke: var(--gold); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.bloom .b-bloom { fill: var(--sun-1); stroke: none; }
+.bloom .b-trailpt { fill: var(--gold-l); pointer-events: none; }
+.bloom .b-arc { stroke: var(--gold); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: 0.55; }
+
+/* Area names on the ring */
+.bloom .b-name { font: 500 var(--lab, 12px) var(--sans); letter-spacing: 0.22em; text-transform: uppercase; fill: var(--ink); font-kerning: normal; }
+.bloom .b-lab { cursor: pointer; outline: none; }
+.bloom.compact .b-name { letter-spacing: 0.14em; }
+.bloom .b-lab:focus-visible .b-lhit { stroke: var(--focus); stroke-width: 1; vector-effect: non-scaling-stroke; rx: 4; }
+.bloom .b-dot { stroke: var(--sky-2); stroke-width: 0.6; }
+
+/* Goals: small lights */
+.bloom .b-g { cursor: pointer; outline: none; transition: opacity var(--d3) var(--ease-io); }
+.bloom .b-halo { transition: opacity var(--d3) var(--ease-io); }
+.bloom .b-core { fill: var(--seed-core); stroke: var(--gold); stroke-width: 0.75; vector-effect: non-scaling-stroke; }
+.bloom .b-g .b-halo { animation: shimmer 11s var(--ease-io) var(--ph, 0s) infinite; }
+@keyframes shimmer { 50% { opacity: 0.6; } }
+.bloom .b-track { fill: none; stroke: var(--hairc); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.bloom .b-prog { fill: none; stroke: var(--gold); stroke-width: 1.25; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+.bloom .b-rosette circle { fill: none; stroke: var(--gold); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: 0.8; }
+.bloom .b-vesica { fill: none; stroke: var(--gold); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: 0.8; }
+.bloom .b-focus { fill: none; stroke: var(--focus); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: 0; }
+.bloom .b-g:focus-visible .b-focus { opacity: 1; }
+.bloom .b-g:hover .b-core, .bloom .b-g:focus-visible .b-core { stroke-width: 1.5; }
+.bloom .b-g.late { opacity: 0.7; }
+.bloom.focused .b-g:not([data-d="<none>"]) { transition: opacity var(--d4) var(--ease-io); }
+.bloom.focused .b-lab { opacity: 0.35; }
+
+/* The signet */
+.bloom .b-hubbtn { cursor: pointer; outline: none; }
+.bloom .b-hubhalo { fill: var(--sun-1); opacity: 0.55; }
+.bloom .b-hubdisc { fill: var(--ivory); stroke: none; }
+.bloom .b-hubring { fill: none; stroke: var(--gold); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.bloom .b-mono { font-family: var(--serif); fill: var(--ink); }
+.bloom .b-hubbtn:focus-visible .b-hubring { stroke-width: 2; }
+
+/* Opening state: nothing shows until the ceremony draws it */
+.bloom.opening .b-g, .bloom.opening .b-hub, .bloom.opening .b-labels, .bloom.opening .b-petals { opacity: 0; }
+.holding .dtop, .holding .dock { opacity: 0; }
+.dtop, .dock { transition: opacity var(--d4) var(--ease-out); }
+
+/* Card: a serif note beside the seed; a sheet on a phone */
+.bcard { position: absolute; z-index: 8; width: 244px; padding: var(--s3); background: var(--glass-2); border: var(--hair) solid var(--edge); border-radius: var(--r2); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); display: flex; flex-direction: column; gap: var(--s1); animation: rise var(--d3) var(--ease-out); }
+.bcard[hidden] { display: none; }
+.bcard.bsheet { left: var(--s2); right: var(--s2); bottom: var(--s2); width: auto; padding: var(--s3) var(--s3) var(--s3); }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+.bc-k { font: 500 var(--t-s) var(--sans); letter-spacing: var(--track); text-transform: uppercase; color: var(--ink-2); }
+.bc-t { font-family: var(--serif); font-size: var(--t-l); font-weight: 400; line-height: 1.382; text-wrap: balance; }
+.bc-w { font-size: var(--t-s); line-height: 1.55; color: var(--ink-2); text-wrap: pretty; }
+.bc-open { align-self: flex-start; margin-top: var(--s1); min-height: 44px; padding: 0 var(--s3); border-radius: var(--r1); border: var(--hair) solid var(--gold); background: none; color: var(--ink); font: 500 var(--t-s) var(--sans); letter-spacing: 0.24em; text-transform: uppercase; cursor: pointer; }
+
+/* The I am circle */
+.biam { position: absolute; inset: 0; z-index: 7; }
+.biam[hidden] { display: none; }
+.biam-s { position: absolute; transform: translate(-50%, -50%); max-width: min(34%, 15em); background: none; border: 0; color: var(--ink); cursor: pointer; text-align: center; font-family: var(--serif); line-height: 1.382; padding: var(--s1); animation: fade var(--d4) var(--ease-out) both; animation-delay: calc(var(--i) * 90ms); text-wrap: balance; }
+.biam-k { display: block; font: 500 var(--t-s) var(--sans); letter-spacing: var(--track); text-transform: uppercase; color: var(--ink-2); margin-bottom: 4px; }
+.biam-s.empty .biam-t { opacity: 0.55; }
+.biam-name { position: absolute; transform: translateX(-50%); font-family: var(--serif); font-size: var(--t-l); color: var(--ink); }
+.bloom.gathered .b-lines { opacity: 0.55; } .bloom.gathered .b-g, .bloom.gathered .b-labels, .bloom.gathered .b-petals { opacity: 0.18; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) { .bloom *, .bcard, .biam-s { animation: none !important; transition: none !important; } .bloom { opacity: 1; } }
+@media (forced-colors: active) { .bloom .b-c { stroke: CanvasText; } .bloom .b-core { fill: Canvas; stroke: CanvasText; } .lbtn { border-color: ButtonText; } }
+
+/* Menu: a full-screen glass room over a blurred flower */
+.mdash { position: fixed; inset: 0; z-index: 30; overflow-y: auto; background: var(--scrim); -webkit-backdrop-filter: blur(26px) saturate(1.2); backdrop-filter: blur(26px) saturate(1.2); animation: fade var(--d3) var(--ease-out); padding-bottom: env(safe-area-inset-bottom); }
+.mdash[hidden] { display: none; }
+@keyframes fade { from { opacity: 0; } }
+.mtop { height: var(--s5); padding: 0 var(--s3); display: flex; align-items: center; justify-content: space-between; border-bottom: var(--hair) solid var(--hairc); position: sticky; top: 0; z-index: 2; background: var(--scrim); }
+.mgrid2 { columns: 3 233px; column-gap: var(--s3); max-width: 1200px; margin: 0 auto; padding: var(--s4) var(--s4) var(--s5); }
+.mcard { break-inside: avoid; margin: 0 0 var(--s3); padding: var(--s4); background: var(--glass); border: var(--hair) solid var(--edge); border-radius: var(--r2); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); display: flex; flex-direction: column; gap: var(--s2); }
+.mk { margin: 0; font: 500 var(--t-s) var(--sans); letter-spacing: var(--track); text-transform: uppercase; color: var(--ink-2); }
+.mline { margin: 0; font-family: var(--serif); font-size: var(--t-l); line-height: 1.5; text-wrap: balance; }
+.msmall { margin: 0; font-size: var(--t-s); color: var(--ink-2); line-height: 1.55; font-variant-numeric: tabular-nums; }
+.mwho { margin: 0; font: 500 var(--t-s) var(--sans); letter-spacing: var(--track); text-transform: uppercase; color: var(--ink-2); }
+.mact { align-self: flex-start; min-height: 44px; padding: 0 var(--s3); border-radius: var(--r1); border: var(--hair) solid var(--gold); background: none; color: var(--ink); font: 500 var(--t-s) var(--sans); letter-spacing: 0.2em; text-transform: uppercase; cursor: pointer; transition: background var(--d2) var(--ease-io); }
+.mact:hover { background: color-mix(in srgb, var(--gold-l) 26%, transparent); }
+.mrow { display: flex; flex-wrap: wrap; gap: var(--s1); }
+.miams { display: flex; flex-direction: column; gap: var(--s1); }
+.miam { text-align: left; background: none; border: 0; padding: var(--s1) 0; color: var(--ink); cursor: pointer; min-height: 44px; }
+.mik { display: block; font: 500 var(--t-s) var(--sans); letter-spacing: var(--track); text-transform: uppercase; color: var(--ink-2); }
+.mit { display: block; font-family: var(--serif); font-size: var(--t-l); line-height: 1.382; }
+.miam.empty .mit { opacity: 0.55; }
+.mgh { margin: var(--s2) 0 0; font: 500 var(--t-s) var(--sans); letter-spacing: var(--track); text-transform: uppercase; color: var(--ink-2); }
+.mg { display: flex; justify-content: space-between; gap: var(--s2); width: 100%; min-height: 44px; align-items: center; background: none; border: 0; border-bottom: var(--hair) solid var(--hairc); color: var(--ink); font-size: var(--t-m); text-align: left; cursor: pointer; }
+.mg time { color: var(--ink-2); white-space: nowrap; font-size: var(--t-s); font-variant-numeric: tabular-nums; }
+.mp { display: grid; grid-template-columns: 7em 1fr 3em; gap: var(--s2); align-items: center; font-size: var(--t-s); }
+.mpt { display: block; height: 1px; background: var(--hairc); position: relative; } .mpt b { position: absolute; left: 0; top: -1px; height: 3px; background: var(--gold); }
+.mpn { text-align: right; font-variant-numeric: tabular-nums; }
+.mdash .demo-banner { display: flex; flex-direction: column; gap: var(--s1); font-size: var(--t-s); color: var(--ink-2); }
+.mdash .demo-banner .linklike { align-self: flex-start; min-height: 44px; background: none; border: 0; color: var(--ink); text-decoration: underline; cursor: pointer; }
+@media (max-width: 700px) { .mgrid2 { columns: 1; padding: var(--s3) var(--s2) var(--s5); } .mcard { padding: var(--s3); } }
+body.menu-open .stage { filter: blur(3px); }
+
+/* Area panel: a quiet sheet beside (or below) the zoomed petal */
+.pback { background: transparent; }
+.apanel { background: var(--glass-2); border-left: var(--hair) solid var(--edge); border-radius: 0; width: min(610px, 100vw); padding: var(--s4); }
+.iam-head, .iam-name, .iam-line { font-family: var(--serif); font-weight: 400; font-size: var(--t-xl); line-height: 1.236; text-wrap: balance; color: var(--ink); }
+.iam-empty { opacity: 0.55; }
+@media (max-width: 899px) { .apanel { top: auto; left: 0; right: 0; width: 100%; max-height: 56dvh; border-left: 0; border-top: var(--hair) solid var(--edge); padding: var(--s3); } .iam-head, .iam-line, .iam-name { font-size: var(--t-l); } }
+
+body.drawer-open .dock { opacity: 0; pointer-events: none; }
+.apanel button, .apanel .linklike { font: 500 var(--t-s) var(--sans); letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink); background: none; border: 0; box-shadow: none; min-height: 44px; padding: 0 var(--s2); border-radius: var(--r1); cursor: pointer; }
+.apanel button[type="submit"], .apanel .primary, .apanel button.save, .apanel .iam-save, .apanel .dprimary { border: var(--hair) solid var(--gold); background: var(--veil); padding: 0 var(--s3); }
+.apanel textarea { font-family: var(--serif); font-size: var(--t-l); line-height: 1.382; color: var(--ink); background: var(--veil); border: var(--hair) solid var(--gold); border-radius: var(--r1); padding: var(--s2); }
+.biam-s.l { transform: translate(-100%, -50%); text-align: right; } .biam-s.r { transform: translate(0, -50%); text-align: left; }
+.bloom.gathered .b-labels { opacity: 0 !important; }
+
+.apanel li, .apanel .gl, .apanel .grow, .apanel a, .apanel [class*="goal"] { font-family: var(--serif); }
+.apanel [class*="goal"], .apanel li { font-size: var(--t-m); color: var(--ink); }
+.apanel time, .apanel .due { font-family: var(--sans); font-size: var(--t-s); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.mg { font-family: var(--serif); }
+.bloom .b-halo circle { mix-blend-mode: normal; }
+.bloom .b-bridge { fill: none; stroke: var(--gold); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: 0.7; }
+:root[data-theme="dark"] .bloom .b-core { stroke: var(--gold-l); }
+/* panel rows: sentence case, room to breathe, gold hairlines */
+.alist { list-style: none; margin: var(--s3) 0 0; padding: 0; }
+.alist-row { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s3); align-items: baseline; width: 100%; padding: var(--s2) 0 !important; min-height: 44px; text-align: left; text-transform: none !important; letter-spacing: 0 !important; font: 400 var(--t-m) / 1.5 var(--serif) !important; color: var(--ink); background: none !important; border: 0 !important; border-bottom: var(--hair) solid var(--hairc) !important; border-radius: 0 !important; }
+.alist-row time { font: 400 var(--t-s) var(--sans); color: var(--ink-2); letter-spacing: 0.04em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.bloom.focused .b-name { fill: var(--ink); opacity: 1; } .bloom.focused .b-lab { opacity: 0.55; }
+.mact, .lbtn, .bc-open { border-radius: var(--r1); }
+.mact { border: 0; border-bottom: var(--hair) solid var(--gold); border-radius: 0; padding: 0; min-height: 44px; display: inline-flex; align-items: center; letter-spacing: 0.18em; }
+.mact:hover { background: none; color: var(--gold); }
+.mcard { border-color: var(--hairc); background: var(--glass); }
+
+:root[data-theme="dark"] .bloom .b-pl { mix-blend-mode: screen; }
+:root[data-theme="dark"] .bloom .b-hubhalo { opacity: 0.22; }
+:root[data-theme="dark"] .bloom .b-halo circle { mix-blend-mode: screen; }
+
+/* Gate: the flower, one line, one field */
+.login { background: none; min-height: 100dvh; }
+.login-box { background: none !important; border: 0 !important; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; width: min(320px, 100%); justify-items: center; text-align: center; gap: var(--s3); }
+.gate-flower { overflow: visible; width: min(60vw, 233px); color: var(--gold); animation: breathe 10s var(--ease-io) infinite; }
+.gate-line { margin: 0; font-family: var(--serif); font-size: var(--t-l); color: var(--ink); }
+.login-box input { width: 100%; height: 48px; text-align: center; font: 400 var(--t-m) var(--sans); letter-spacing: 0.3em; color: var(--ink); background: var(--veil); border: var(--hair) solid var(--gold); border-radius: var(--r1); }
+.login-box .btn { min-height: 44px; padding: 0 var(--s4); border-radius: var(--r1); border: var(--hair) solid var(--gold); background: none; color: var(--ink); font: 500 var(--t-s) var(--sans); letter-spacing: 0.28em; text-transform: uppercase; box-shadow: none; cursor: pointer; }
+.login-msg { color: var(--ink-2); font-size: var(--t-s); min-height: 1.6em; margin: 0; }
+.bloom .b-dot { fill: var(--gold); }
+.bloom .b-name { paint-order: stroke; stroke: var(--sky-2); stroke-width: 5px; stroke-linejoin: round; }
+.bloom .b-core { stroke-width: 0.5; }
+:root:not([data-theme="dark"]) .bloom .b-halo circle { filter: none; }
+
+.bloom .b-name { stroke: none; }
+.bloom.compact .b-name { stroke: var(--sky-2); stroke-width: 3px; stroke-opacity: 0.7; }
+.bloom .b-core { stroke: none; }
+.bloom .b-hubhalo { opacity: 0.35; }
+.bloom.focused .b-labels { opacity: 0; pointer-events: none; transition: opacity var(--d3) var(--ease-io); }
+body.drawer-open .dfilter { display: none; }
+.bloom .b-arc { fill: none; stroke: var(--gold); opacity: 0.45; }
+.lbtn, .lcta .dprimary { font-family: var(--serif); font-size: var(--t-m); letter-spacing: 0.26em; font-weight: 400; }
+.dock { padding-bottom: var(--s3); gap: var(--s2); }
+.biam.stack { display: flex; flex-direction: column; align-items: center; gap: var(--s2); padding: var(--top) var(--s3) var(--s4); overflow-y: auto; }
+.biam.stack[hidden] { display: none; }
+.biam.stack .biam-s { position: static; transform: none; max-width: 22em; width: 100%; padding: var(--s1) 0; font-size: var(--t-l); }
+.mcard { background: none; border: 0; border-top: var(--hair) solid var(--edge); border-radius: 0; padding: var(--s3) 0 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.mcard:first-child { background: var(--glass); border: var(--hair) solid var(--edge); border-radius: var(--r2); padding: var(--s4); }
+.mcard:first-child .mline { font-size: var(--t-xl); line-height: 1.236; }
+.dash:has(.is-gathered) .dock { opacity: 0; pointer-events: none; }
+.biam.stack { z-index: 9; }
+
+.dock { padding-top: var(--s2); }
+.dverdict .vh { text-wrap: balance; }
+body.menu-open .stage { filter: none; }
+.mdash { -webkit-backdrop-filter: blur(34px) saturate(1.1); backdrop-filter: blur(34px) saturate(1.1); }
+body.menu-open .dock, body.menu-open .dfilter { opacity: 0; pointer-events: none; }
+
+/* Amendment: Menu cards are ivory, 6 px corners, no shadows; the flower sits softly blurred behind. No other glass. */
+.mdash { background: color-mix(in srgb, var(--scrim) 55%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.mcard, .mcard:first-child { --ink: #1B2F5C; --ink-2: #43567F; --gold: #86672A; color: var(--ink); background: var(--ivory-card, #FBF8F0); border: var(--hair) solid rgba(134, 103, 42, 0.38); border-radius: 6px; padding: var(--s3) var(--s4); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.mcard:first-child .mline { font-size: var(--t-xl); }
+.bcard, .apanel, .phone, .lcard { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+
+/* Phone: the flower fills the width, and flower plus verdict sit as one group centred between bar and bottom */
+@media (max-width: 639px) {
+  .stage { grid-template-rows: auto auto; align-content: center; row-gap: var(--s2); }
+  .stage > .figwrap { aspect-ratio: 1 / 1; height: auto; width: min(100%, calc(100dvh - var(--s5) - 190px)); justify-self: center; min-width: 0; }
+  .stage > .dock { padding-bottom: 0; }
+  .dverdict .vh { line-height: 1.3; max-width: 15em; margin-inline: auto; text-wrap: balance; }
+}
+
+/* Echo rings in the sky: hairline, drifting outward and fading */
+.bloom .b-echo { fill: none; stroke: var(--gold-l); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: calc(0.3 - var(--i) * 0.09); transform-box: fill-box; transform-origin: center; animation: echo 9s var(--ease-io) infinite; animation-delay: calc(var(--i) * -3s); }
+@keyframes echo { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); opacity: calc(0.12 - var(--i) * 0.03); } }
+@media (prefers-reduced-motion: reduce) { .bloom .b-echo { animation: none; } }
+
+/* Twilight sky: saturated periwinkle that warms toward champagne at the foot; interpolated in OKLCH so it never greys */
+@supports (background: linear-gradient(in oklch, red, blue)) { :root[data-theme="dark"] body { background: linear-gradient(in oklch 180deg, var(--sky-1) 0%, var(--sky-m) 36%, var(--sky-2) 58%, var(--sky-3) 100%) fixed; } }
+
+/* The tap card: beside the flower when there is room, otherwise a sheet at the foot. Never over the lattice. */
+.bcard.bsheet { position: fixed; z-index: 20; left: 0; right: 0; bottom: var(--s2); top: auto; width: min(480px, calc(100% - 2 * var(--s2))); margin-inline: auto; }
+.dash:has(.bcard.bsheet:not([hidden])) .dock { opacity: 0; pointer-events: none; }
+
+/* Headshot grade toward the palette: a touch less saturation and a warm ivory cast. The source file is untouched. */
+.bloom .b-photo { filter: saturate(0.74) sepia(0.14) contrast(0.97) brightness(1.03); }
+
+/* Phone opt-in, inside the Menu Line card only */
+.mopt { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); margin-top: var(--s2); padding-top: var(--s2); border-top: var(--hair) solid var(--hairc); width: 100%; }
+.mopt:empty { display: none; }
+.mopt-in { width: 100%; min-height: 44px; padding: 0 var(--s2); font: 400 var(--t-m) var(--sans); letter-spacing: 0.06em; color: var(--ink); background: transparent; border: var(--hair) solid var(--gold); border-radius: var(--r1); }
+.mopt-in:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.mopt-consent { font-size: 0.8125rem; line-height: 1.5; }
+.mopt-link { background: none; border: 0; padding: 0; min-height: 44px; color: var(--ink-2); font: 500 var(--t-s) var(--sans); letter-spacing: 0.12em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.mopt-msg { margin: 0; font-size: var(--t-s); color: var(--ink); }
+.mopt-dev { color: var(--gold); }
+.mtop { background: var(--bar-solid, #EEF1F8); }
+:root[data-theme="dark"] .mtop { --bar-solid: #22448C; }
+
+/* An empty I am is an invitation, not a gray placeholder: the same serif at 55 percent ink, and one quiet line */
+.biam-s.empty .biam-t, .miam.empty .mit, .iam-empty { opacity: 1; color: color-mix(in srgb, var(--ink) 55%, transparent); }
+.biam-q, .miq, .iam-q { display: block; margin: 4px 0 0; font: 500 var(--t-s) var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 72%, transparent); }
+.iam-blank { display: flex; flex-direction: column; gap: var(--s1); }
+.iam-q { margin: 0; }
+
+/* Print: the flower alone, in ink on white. No menu, no dock, no sky. */
+@media print {
+  html, body { background: #fff !important; color: #000; }
+  .dtop, .dock, .dfilter, .mdash, .bcard, .biam, .b-echo, .b-sunbloom, .b-atm, .b-travel, .b-fx { display: none !important; }
+  div.dash { display: block; height: auto; }
+  .stage { height: 7in; }
+  .stage > .figwrap { width: 7in; height: 7in; margin: 0 auto; }
+  .bloom .b-c { stroke: #5b4515 !important; opacity: 0.8; }
+  .bloom .b-name { fill: #000 !important; stroke: #fff !important; }
+  .bloom .b-core { fill: #fff !important; stroke: #000 !important; stroke-width: 1.2px; }
+  .bloom .b-halo { display: none; }
+  .bloom, .bloom * { animation: none !important; transition: none !important; }
+  @page { margin: 0.5in; }
+}
+
+/* Legibility plates: the area names carry a wide halo of the sky so no line or seed shows between letters */
+.bloom .b-name { stroke-width: 8px; stroke-opacity: 0.92; }
+.bloom.compact .b-name { stroke-width: 6px; stroke-opacity: 0.9; }
+:root[data-theme="dark"] .dock { background: linear-gradient(180deg, transparent 0, rgba(20, 40, 108, 0.88) 26%); }
+
+.bloom .b-name, .bloom.compact .b-name { stroke-opacity: 1; }
+
+.bloom { transition: translate var(--d3) var(--ease-out); }
+.bcard.bsheet { padding: var(--s2) var(--s3); gap: 4px; }
+
+/* The halo behind an area name is a soft glow of the sky, not a pill: a blurred copy of the word sits under the crisp one */
+.bloom .b-name { stroke: none; paint-order: normal; }
+.bloom.compact .b-name { stroke: none; }
+/* The old hand-lettered face is no longer used anywhere visible; the hidden heading uses the serif so the font file is never fetched */
+.login-box h1, .brand, .hero h1, .kicker { font-family: var(--serif); }
+
+/* Seeds: a ring of sky separates each from the lattice, so the content of the page is what the eye lands on */
+.bloom .b-corering { fill: none; stroke: var(--sky-2); stroke-width: 1.6px; opacity: 0.95; pointer-events: none; }
+
+/* Round 7 */
+/* Twilight: no slab behind the verdict. The sky itself is dark enough where the words sit. */
+:root[data-theme="dark"] .dock { background: none; }
+/* The dock and the card must never ghost over each other: they leave fast, they come back slowly */
+.dash:has(.bcard:not([hidden])) .dock, .dash:has(.is-gathered) .dock, body.drawer-open .dock, body.menu-open .dock { transition-duration: 120ms; }
+.dtop { border-bottom: 0; }
+/* Primary action: solid ink, ivory type, 6 px corners like the cards */
+.lbtn, .lcta .dprimary { background: var(--ink); color: var(--ivory-inv, #FBF8F0); border: 0; border-radius: 6px; min-width: 188px; }
+.lbtn:hover, .lcta .dprimary:hover { background: color-mix(in srgb, var(--ink) 88%, var(--gold)); }
+:root[data-theme="dark"] .lbtn, :root[data-theme="dark"] .lcta .dprimary { background: var(--ivory); color: #1B2F5C; }
+:root[data-theme="dark"] .lbtn:hover, :root[data-theme="dark"] .lcta .dprimary:hover { background: var(--gold-l); }
+/* Menu: the flower shows through, softly; the first card leads */
+.mdash { background: color-mix(in srgb, var(--scrim) 22%, transparent); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.mcard:first-child { border-top: 2px solid var(--gold); }
+.mrow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s3); }
+/* Headshot: further toward the palette */
+.bloom .b-photo { filter: saturate(0.55) sepia(0.2) contrast(0.96) brightness(1.04); }
+/* Twilight inner light: calmer, warm, and the lattice stays readable inside it */
+:root[data-theme="dark"] .bloom .b-pl { mix-blend-mode: screen; }
+:root[data-theme="dark"] .bloom .b-hubhalo { opacity: 0.35; }
+.bc-x { position: absolute; top: 6px; right: 8px; min-height: 44px; min-width: 44px; background: none; border: 0; color: var(--ink-2); font: 500 var(--t-s) var(--sans); letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; }
+.bcard { padding-right: var(--s3); }
+.dverdict .vh { overflow-wrap: normal; }
+
+/* Breathing you can see at a glance: seeds pulse out of phase, the lines swell and settle, the sun lifts, a light travels the ring */
+@keyframes breathe { 50% { opacity: 0.62; } }
+@keyframes drift { 50% { transform: translateY(-22px) scale(1.04); } }
+.bloom .b-g .b-halo { transform-box: fill-box; transform-origin: center; animation: shimmer 6.5s var(--ease-io) var(--ph, 0s) infinite; }
+@keyframes shimmer { 50% { opacity: 0.4; transform: scale(1.28); } }
+.bloom .b-g .b-core { transform-box: fill-box; transform-origin: center; animation: pulse 5.2s var(--ease-io) var(--ph, 0s) infinite; }
+@keyframes pulse { 50% { transform: scale(1.18); } }
+.bloom .b-sweep { fill: none; stroke: var(--gold-l); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 0.07 0.93; opacity: 0.95; animation: sweep 16s linear infinite; filter: drop-shadow(0 0 4px var(--gold-l)); }
+@keyframes sweep { to { stroke-dashoffset: -1; } }
+@media (prefers-reduced-motion: reduce) { .bloom .b-sweep, .bloom .b-g .b-core, .bloom .b-g .b-halo { animation: none; } }
+.bloom.opening .b-sweep { opacity: 0; }
+:root[data-theme="dark"] .bloom .b-hubhalo { opacity: 0.16; }
+:root[data-theme="dark"] .bloom .b-sunbloom { opacity: 0.09; } :root[data-theme="dark"] .dverdict, :root[data-theme="dark"] .dock { text-shadow: 0 1px 10px rgba(16,24,80,.55); }
+
+/* The opening: dusk veil, a point of light, traced circles with a bright head, ripples, sun, seed flares */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: #101C44; opacity: 0; }
+.bloom .b-tr { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+.bloom .b-tail { stroke: #FFF3C8; stroke-width: 2; opacity: 0.5; }
+.bloom .b-head { stroke: #FFFFFF; stroke-width: 3.4; filter: drop-shadow(0 0 5px #FFD98A) drop-shadow(0 0 12px #FFC764); }
+:root[data-theme="dark"] .bloom .b-tail { stroke: #FFE9B0; }
+.bloom .b-pt1 { stop-color: var(--sun-1); }
+.bloom .b-ptc { fill: #fff; filter: drop-shadow(0 0 6px #FFE4A0) drop-shadow(0 0 16px #FFC764); }
+.bloom .b-ptg, .bloom .b-ptc, .bloom .b-sflare, .bloom .b-flare circle { transform-box: fill-box; transform-origin: center; }
+.bloom .b-ripple { fill: none; stroke: #FFF3C8; stroke-width: 22px; vector-effect: none; filter: blur(9px); transform-origin: 0 0; }
+.bloom .b-sflare { fill: none; stroke: #FFE4A0; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.bloom .b-flare .b-bloom { transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: reduce) { body::before { display: none; } }
+
+/* Round 9: the prism. Strokes take the angular hue pattern; the signet is a small quiet circle; area names carry a colour dot */
+.bloom .b-hubring { stroke: rgba(251, 248, 240, 0.6); stroke-width: 1; }
+.bloom .b-hubhalo { display: none; }
+.bloom .b-hubdisc { fill: var(--ivory); }
+.bloom .b-photo { filter: saturate(0.8) sepia(0.1) contrast(0.98) brightness(1.03); }
+.bloom .b-ldot { stroke: none; pointer-events: none; }
+.bloom .b-seed .b-c { opacity: 0.92; }
+.bloom .b-rest .b-c { opacity: 0.7; }
+:root[data-theme="dark"] .bloom .b-rest .b-c { opacity: 0.62; }
+
+/* Pattern paint and non-scaling strokes do not agree in Chromium, so the hairlines scale by the camera instead (--sw is 1 over the zoom) */
+.bloom .b-world .b-lines .b-c { vector-effect: none; stroke-width: calc(1px * var(--sw, 1)); }
+.bloom .b-world .b-lines .b-seed .b-c { stroke-width: calc(1.25px * var(--sw, 1)); }
+.bloom .b-world .b-lines .b-outer { stroke-width: calc(1.5px * var(--sw, 1)); }
+
+/* Round 9: the Menu. One centered column, one rhythm: 34 px between sections, 21 px inside. Ivory, 6 px corners, no shadows, the flower faintly blurred behind. */
+.mdash .mgrid2 { display: block; columns: auto; max-width: 880px; margin: 0 auto; padding: 34px 21px 55px; }
+.mdash .mcard, .mdash .mcard:first-child { display: block; margin: 0 0 34px; padding: 21px 24px 24px; border: var(--hair) solid rgba(134, 103, 42, 0.32); border-top-width: var(--hair); border-radius: 6px; box-shadow: none;
+  --a-wealth: #B8860B; --a-craft: #1F9E78; --a-connection: #2E86D1; --a-home: #D8508A; --a-body: #EB7424; --a-contribution: #7B5CC8; }
+.mdash .mcard > :not(.mk) + :not(.mk) { margin-top: 21px; }
+.mdash .mk { margin: 0 0 21px; padding-bottom: 12px; border-bottom: var(--hair) solid rgba(134, 103, 42, 0.32); font-size: 13px; }
+.mdash .mline { font-size: 22px; line-height: 1.4; text-wrap: balance; }
+.mdash .mcard:first-child .mline { font-size: 28px; line-height: 1.25; }
+.mdash .msmall { font-size: 16px; }
+.mdash .miams { display: flex; flex-direction: column; gap: 21px; }
+.mdash .miam { display: block; width: 100%; min-height: 48px; padding: 0; text-align: left; }
+.mdash .mik { display: block; margin-bottom: 4px; font: 500 12px var(--sans); letter-spacing: var(--track); text-transform: uppercase; color: var(--ink-2); }
+.mdash .mit { display: block; font-family: var(--serif); font-size: 26px; line-height: 1.25; text-wrap: balance; }
+.mdash .miam.empty .mit { color: color-mix(in srgb, var(--ink) 55%, transparent); }
+.mdash .miq { display: block; margin-top: 6px; font: 400 16px var(--serif); font-style: italic; color: color-mix(in srgb, var(--ink) 55%, transparent); }
+.mdash .mgoals { display: block; }
+.mdash .mgh { display: flex; align-items: center; gap: 10px; margin: 34px 0 6px; font-size: 13px; }
+.mdash .mgh:first-child { margin-top: 0; }
+.mdash .mdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--ac, var(--gold)); flex: none; }
+.mdash .mg { display: flex; align-items: center; justify-content: space-between; gap: 21px; min-height: 48px; padding: 8px 0; font-family: var(--serif); font-size: 18px; line-height: 1.3; text-align: left; }
+.mdash .mgn { flex: 1; min-width: 0; overflow-wrap: normal; word-break: normal; hyphens: none; }
+.mdash .mg time { flex: none; font: 400 15px var(--sans); font-variant-numeric: tabular-nums; text-align: right; color: var(--ink-2); }
+.mdash .mprog { display: block; }
+.mdash .mp { display: grid; grid-template-columns: 9em 1fr 3.4em; gap: 6px 14px; align-items: center; min-height: 48px; font-size: 16px; }
+.mdash .mp + .mp { border-top: var(--hair) solid rgba(134, 103, 42, 0.16); }
+.mdash .mpl { display: flex; align-items: center; gap: 10px; }
+.mdash .mpt { height: 4px; border-radius: 2px; background: rgba(27, 47, 92, 0.12); }
+.mdash .mpt b { top: 0; height: 4px; border-radius: 2px; background: var(--ac, var(--gold)); }
+.mdash .mpz { grid-column: 2 / -1; color: var(--ink-2); font-size: 16px; }
+.mdash .mrow { display: flex; flex-wrap: wrap; gap: 4px 28px; }
+.mdash .mact { min-height: 48px; font-size: 13px; }
+.mdash .mtop { position: sticky; top: 0; z-index: 3; }
+@media (max-width: 639px) {
+  .mdash .mgrid2 { padding: 21px 14px 55px; }
+  .mdash .mcard, .mdash .mcard:first-child { padding: 21px 18px 24px; margin-bottom: 34px; }
+  .mdash .mp { grid-template-columns: 1fr 3.4em; }
+  .mdash .mpl { grid-column: 1 / -1; }
+  .mdash .mpz { grid-column: 1 / -1; }
+  .mdash .mg time { font-size: 16px; }
+  .mdash .mcard:first-child .mline { font-size: 24px; }
+  .mdash .mit { font-size: 24px; }
+}
+.mdash .msmall:empty { display: none; }
+:root[data-theme="dark"] .bloom .b-name { font-weight: 650; }

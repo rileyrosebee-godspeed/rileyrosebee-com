@@ -48,6 +48,14 @@
   ! Referrer-Policy
   Referrer-Policy: no-referrer
 
+# Static code of the goals page. Revalidated on every load (ETag), but allowed to compress. Pages are still no-store.
+/goals/*.js
+  ! Cache-Control
+  Cache-Control: no-cache
+/goals/*.css
+  ! Cache-Control
+  Cache-Control: no-cache
+
 /api/*
   X-Robots-Tag: noindex, nofollow
   Cache-Control: no-store

@@ -5,7 +5,7 @@ import { api, ApiError } from "./api.js";
 try {
   const q = new URLSearchParams(location.search).get("theme"); if (q === "light" || q === "dark") localStorage.setItem("goals_theme", q);
   const saved = localStorage.getItem("goals_theme");
-  document.documentElement.dataset.theme = saved === "light" || saved === "dark" ? saved : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  document.documentElement.dataset.theme = saved === "light" || saved === "dark" ? saved : "light";
 } catch { document.documentElement.dataset.theme = "light"; }
 const login = document.getElementById("login");
 const form = document.getElementById("login-form");
@@ -13,7 +13,7 @@ const msg = document.getElementById("login-msg");
 const app = document.getElementById("app");
 let started = false;
 // Start the heavy module right away so it loads while the session check runs.
-const modP = import("./app.js?v=35"); modP.catch(() => {});
+const modP = import("./app.js?v=76"); modP.catch(() => {});
 
 async function start(state) {
   login.hidden = true;
@@ -38,7 +38,11 @@ async function boot() {
     if (!authed) { showLogin(); return; }
     await start(await api("GET", "state"));
   }
-  catch (e) { if (e instanceof ApiError && e.status === 401) showLogin(); else { showLogin(); msg.textContent = "Couldn't load. Try again."; } }
+  catch (e) {
+    if (e instanceof ApiError && e.status === 401) { showLogin(); try { if (sessionStorage.getItem("goals_expired")) { sessionStorage.removeItem("goals_expired"); msg.textContent = "Your session ended. Enter the password to come back."; } } catch {} }
+    else if (!(e instanceof ApiError) || !navigator.onLine) { showLogin(); msg.textContent = "You are offline. This opens again when you are back."; window.addEventListener("online", () => { msg.textContent = ""; boot(); }, { once: true }); }
+    else { showLogin(); msg.textContent = "Couldn't load. Try again."; }
+  }
 }
 
 form.addEventListener("submit", async (e) => {
@@ -55,5 +59,5 @@ form.addEventListener("submit", async (e) => {
   }
 });
 
-window.addEventListener("goals:locked", () => { if (started) location.reload(); });
+window.addEventListener("goals:locked", () => { if (started) { try { sessionStorage.setItem("goals_expired", "1"); } catch {} location.reload(); } });
 boot();

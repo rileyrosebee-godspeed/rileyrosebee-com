@@ -1,0 +1,47 @@
+/* One token file. Color, type, space, radii, hairlines, easing, duration. Everything else reads from here. */
+:root {
+  /* space: the golden scale */
+  --s1: 8px; --s2: 13px; --s3: 21px; --s4: 34px; --s5: 55px; --s6: 89px;
+  /* radii: two only */
+  --r1: 4px; --r2: 6px;
+  --hair: 1px;
+  /* motion: two easings, four durations */
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-io: cubic-bezier(0.45, 0, 0.2, 1);
+  --d1: 180ms; --d2: 320ms; --d3: 520ms; --d4: 840ms;
+  /* type */
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --t-s: clamp(0.75rem, 0.72rem + 0.12vw, 0.8125rem);       /* 13: labels, small caps */
+  --t-m: clamp(0.9375rem, 0.9rem + 0.2vw, 1.0625rem);        /* 15 to 17: body */
+  --t-l: clamp(1.1875rem, 1.05rem + 0.55vw, 1.5rem);         /* 19 to 24: statements, verdict */
+  --t-xl: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem);            /* 28 to 40: the I am headline */
+  --track: 0.22em;
+}
+:root, :root[data-theme="light"] {   /* Dawn */
+  --sky-1: #C9DAF3; --sky-m: #E9EEF7; --sky-2: #FBF6E9; --sky-3: #F2DFB0;
+  --ink: #1B2F5C; --ink-2: #43567F; --gold: #86672A; --gold-l: #C7AB68; --ivory: #FBF8F0;
+  --line-1: #C7AB68; --line-2: #86672A; --sun-1: #FFF4D2; --sun-2: #F4DFA6; --sun-3: #FFFFFF;
+  --petal-1: #FFF1C2; --petal-2: #FFF1C2; --seed-warm: #D98A1C; --seed-edge: #A5671A; --seed-cool: #8196D2; --seed-core: #FFFFFF;
+  --a-wealth: #C99A1E; --a-craft: #1F9E78; --a-connection: #2E86D1; --a-home: #D8508A; --a-body: #EB7424; --a-contribution: #7B5CC8;
+  --glass: rgba(251, 248, 240, 0.62); --glass-2: rgba(251, 248, 240, 0.86); --edge: rgba(134, 103, 42, 0.38);
+  --hairc: rgba(27, 47, 92, 0.22); --focus: #86672A; --sel: rgba(199, 171, 104, 0.4);
+  --veil: rgba(251, 248, 240, 0.74); --scrim: rgba(246, 245, 239, 0.82);
+  /* legacy names so older panels adopt the new palette */
+  --bg: #F6F5EF; --bg-a: #F6F5EF; --bg-b: #F6F5EF; --bg-c: #F6F5EF; --fg: var(--ink); --muted: var(--ink-2); --line: var(--hairc); --soft: rgba(251, 248, 240, 0.5);
+  --accent: var(--gold); --shadow: rgba(27, 47, 92, 0.06); --sheen-a: rgba(255, 255, 255, 0.2); --sheen-b: rgba(255, 255, 255, 0.04); --aura-o: 0;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {   /* Twilight: luminous sapphire, never black */
+  --sky-1: #1D3C78; --sky-m: #2F54B0; --sky-2: #3550B0; --sky-3: #3A3E92;
+  --ink: #FAF5E8; --ink-2: #D9DFEE; --gold: #EBD292; --gold-l: #F6E7BC; --ivory: #FAF5E8;
+  --line-1: #F6E7BC; --line-2: #DDBE79; --sun-1: #FFC77A; --sun-2: #FF9E73; --sun-3: #FF9E73;
+  --petal-1: #FFF1C2; --petal-2: #FFF1C2; --seed-warm: #FFD36E; --seed-edge: #F3C45E; --seed-cool: #BFD2F2; --seed-core: #FFFFFF;
+  --a-wealth: #FFD36E; --a-craft: #5FE0B0; --a-connection: #7CC4FF; --a-home: #FF8FC0; --a-body: #FF9A5E; --a-contribution: #B79BFF;
+  --glass: rgba(40, 72, 140, 0.62); --glass-2: rgba(33, 62, 124, 0.9); --edge: rgba(235, 210, 146, 0.5);
+  --hairc: rgba(250, 245, 232, 0.26); --focus: #F6E7BC; --sel: rgba(235, 210, 146, 0.35);
+  --veil: rgba(18, 42, 100, 0.62); --scrim: rgba(24, 50, 104, 0.8);
+  --bg: #2A4C92; --bg-a: #2A4C92; --bg-b: #2A4C92; --bg-c: #2A4C92; --fg: var(--ink); --muted: var(--ink-2); --line: var(--hairc); --soft: rgba(250, 245, 232, 0.08);
+  --accent: var(--gold); --shadow: rgba(10, 20, 60, 0.12); --sheen-a: rgba(255, 255, 255, 0.06); --sheen-b: rgba(255, 255, 255, 0.02); --aura-o: 0;
+  color-scheme: dark;
+}

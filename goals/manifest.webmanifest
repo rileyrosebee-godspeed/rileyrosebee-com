@@ -1,0 +1,14 @@
+{
+  "name": "Goals",
+  "short_name": "Goals",
+  "start_url": "/goals/",
+  "scope": "/goals/",
+  "display": "standalone",
+  "background_color": "#F6F5EF",
+  "theme_color": "#CDDCF1",
+  "icons": [
+    { "src": "/goals/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/goals/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/goals/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
