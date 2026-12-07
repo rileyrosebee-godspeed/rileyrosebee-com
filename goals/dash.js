@@ -1,8 +1,7 @@
 // The dashboard shell: top bar, Today panel, the flower, Next Move, Scoreboard, the 13 week quilt, overlays and the mobile sheet.
 // It reads state through ctx.getS() and writes only through the ctx functions, so every save goes down the same paths as before.
 import { h, addDays, daysBetween, shortDate, longDate, dayOfWeek, reducedMotion } from "./util.js?v=2";
-import { createBloom, svg } from "./bloom.js?v=35";
-import { buildOptin } from "./optin.js?v=2";
+import { createBloom, svg } from "./bloom.js?v=36";
 const colorOf = (d) => (d && d.color) || "#C9A24A";
 import { paceStat } from "./growth.js?v=5";
 import { whyHere, fullDate, RING_YEARS } from "./flower-geometry.js?v=2";
@@ -103,10 +102,9 @@ export function createDash(ctx) {
       h("div", { class: "mgrid2" },
         card("today", "Today", el.mNext = h("p", { class: "mline" }), el.mStreak = h("p", { class: "msmall" }), act("today-open", "Check in")),
         card("iam", "My I ams", el.mIams = h("div", { class: "miams" })),
-        card("goals", "Goals", el.mGoals = h("div", { class: "mgoals" }), act("open-goals", "All goals")),
-        card("line", "The Line", el.mLine = h("p", { class: "mline" }), act("open-line", "Open the Line"), ...(ctx.demoBar ? [] : [(el.optin = buildOptin()).el])),
+        card("goals", "Goals", el.mGoals = h("div", { class: "mgoals" })),
+        card("prog", "Progress", el.mProg = h("div", { class: "mprog" }), h("div", { class: "mrow" }, act("open-progress", "Progress"), act("open-review", "Review"), act("open-history", "History"), act("open-growth", "Growth"))),
         card("guide", "Guide", h("p", { class: "mline" }, "Ask anything. It answers plainly."), act("guide-open", "Ask the Guide")),
-        card("prog", "Progress and review", el.mProg = h("div", { class: "mprog" }), h("div", { class: "mrow" }, act("open-progress", "Progress"), act("open-review", "Review"), act("open-history", "History"), act("open-growth", "Growth"))),
         card("set", "Settings", el.mWho, h("div", { class: "mrow" },
           el.themeBtn = h("button", { type: "button", class: "mact", id: "theme-toggle", "aria-label": "Switch theme" }, "Twilight"),
           act("programs-open", "Programs and principles"), act("open-layout", "How this is laid out")),
@@ -131,11 +129,9 @@ export function createDash(ctx) {
     nav("open-history", () => ctx.openRoute("review/journal"));
     nav("open-growth", () => ctx.openRoute("growth"));
     nav("open-review", () => ctx.openRoute("review"));
-    nav("open-goals", () => ctx.openRoute("review/goals"));
     nav("open-progress", () => ctx.openRoute("progress"));
     nav("today-open", () => openToday({ more: true }));
     nav("open-layout", () => ctx.openRoute("layout"));
-    nav("open-line", () => ctx.openRoute("line"));
 
     el.today = buildToday();
     // Center: the flower, the rail, the controls
@@ -536,13 +532,11 @@ export function createDash(ctx) {
     el.mNext.textContent = nx ? `Next: ${nx.name}. Due ${fullDate(nx.due)}.` : "Nothing is due. A quiet day.";
     const st = streak(); el.mStreak.textContent = st ? `${st} ${st === 1 ? "day" : "days"} in a row.` : "";
     el.mIams.replaceChildren(...s.domains.map((d) => { const t = (d.declaration || "").trim(); const b = h("button", { type: "button", class: "miam" + (t ? "" : " empty"), "data-keep": "1" }, h("span", { class: "mik" }, d.label), h("span", { class: "mit" }, t || "I am"), ...(t ? [] : [h("span", { class: "miq" }, "Tap to write yours.")])); b.addEventListener("click", () => { setMenuClosed(); openArea(d.id); }); return b; }));
-    el.mGoals.replaceChildren(...s.domains.flatMap((d) => { const l = live.filter((g) => g.domain === d.id).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0)); if (!l.length) return []; return [h("h3", { class: "mgh" }, d.label), ...l.slice(0, 3).map((g) => { const b = h("button", { type: "button", class: "mg" }, h("span", { class: "mgn" }, g.name), h("time", { datetime: g.due }, fullDate(g.due))); b.addEventListener("click", () => { setMenuClosed(); ctx.openRoute(`goal/${g.id}`); }); return b; })]; }));
-    const any = live.some((g) => (g.progress || 0) > 0 || g.status === "done");
+    const dot = (id) => { const d = h("span", { class: "mdot", "aria-hidden": "true" }); d.style.setProperty("--ac", `var(--a-${id}, var(--gold))`); return d; };
+    el.mGoals.replaceChildren(...s.domains.flatMap((d) => { const l = live.filter((g) => g.domain === d.id).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0)); if (!l.length) return []; return [h("h3", { class: "mgh" }, dot(d.id), d.label), ...l.map((g) => { const b = h("button", { type: "button", class: "mg" }, h("span", { class: "mgn" }, g.name), h("time", { datetime: g.due }, fullDate(g.due))); b.addEventListener("click", () => { setMenuClosed(); ctx.openRoute(`goal/${g.id}`); }); return b; })]; }));
     const dp = flower ? flower.domainProgress() : {};
-    el.mProg.replaceChildren(...(any ? s.domains.filter((d) => dp[d.id] != null).map((d) => h("div", { class: "mp" }, h("span", {}, d.label), h("i", { class: "mpt" }, (() => { const b = h("b"); b.style.width = `${dp[d.id]}%`; return b; })()), h("span", { class: "mpn" }, `${dp[d.id]}%`))) : [h("p", { class: "msmall" }, "No steps logged yet.")]));
+    el.mProg.replaceChildren(...s.domains.map((d) => { const n = live.filter((g) => g.domain === d.id).length, v = dp[d.id]; const has = n && v > 0; return h("div", { class: "mp" + (has ? "" : " none") }, h("span", { class: "mpl" }, dot(d.id), d.label), has ? h("i", { class: "mpt" }, (() => { const b = h("b"); b.style.width = `${v}%`; b.style.setProperty("--ac", `var(--a-${d.id}, var(--gold))`); return b; })()) : h("span", { class: "mpz" }, "No steps logged yet"), has ? h("span", { class: "mpn" }, `${v}%`) : h("span", {})); }));
     el.mWho.textContent = ctx.demoBar ? "Viewing the sample" : "Signed in as owner";
-    el.mLine.textContent = lineStatusText; if (el.optin) el.optin.load();
-    ctx.line().then((r) => { lineStatusText = ({ on: "On. One text a day, and you can text back any time.", paused: "Paused. No texts until you resume.", stopped: "Stopped. Text START to begin again." })[r && r.status] || "Not started. It texts only your own number, and only after you confirm."; el.mLine.textContent = lineStatusText; }).catch(() => {});
   }
   let lineStatusText = "One short text a day, and you can text back any time.";
   const setMenuClosed = () => el.setMenu(false);
