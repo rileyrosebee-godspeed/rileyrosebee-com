@@ -419,8 +419,8 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 :root[data-theme="dark"] .bloom .b-name { font-weight: 600; }
 .dverdict .vh { text-wrap: balance; }
 .lcta { display: flex; justify-content: center; }
-.lline { background: none; border: 0; padding: 0; min-height: 44px; display: inline-flex; align-items: center; gap: 12px; font: 400 var(--t-l, 19px) var(--serif); color: var(--ink); text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 6px; text-decoration-thickness: 1px; cursor: pointer; }
-.lline:hover { text-decoration-color: var(--ink); }
+.lline { background: none; border: 0; padding: 0; min-height: 44px; display: inline-flex; align-items: center; gap: 12px; font: 400 var(--t-l, 19px) var(--serif); color: var(--ink); text-decoration: none; padding: 0 0 4px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 45%, transparent); cursor: pointer; }
+.lline:hover { border-bottom-color: var(--ink); }
 .lline .lnum { font-variant-numeric: tabular-nums; color: var(--ink-2); text-decoration: none; display: inline-block; }
 .mdash .mq { font-family: var(--serif); font-size: 30px; line-height: 1.22; text-wrap: balance; margin: 0; }
 .mdash .mcard.mline-card { padding-top: 24px; }
