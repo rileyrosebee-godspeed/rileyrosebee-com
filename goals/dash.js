@@ -1,7 +1,7 @@
 // The dashboard shell: top bar, Today panel, the flower, Next Move, Scoreboard, the 13 week quilt, overlays and the mobile sheet.
 // It reads state through ctx.getS() and writes only through the ctx functions, so every save goes down the same paths as before.
 import { h, addDays, daysBetween, shortDate, longDate, dayOfWeek, reducedMotion } from "./util.js?v=2";
-import { createBloom, svg } from "./bloom.js?v=10";
+import { createBloom, svg } from "./bloom.js?v=11";
 const colorOf = (d) => (d && d.color) || "#C9A24A";
 import { paceStat } from "./growth.js?v=5";
 import { whyHere, fullDate, RING_YEARS } from "./flower-geometry.js?v=2";
@@ -95,7 +95,7 @@ export function createDash(ctx) {
     // The Menu is a full-screen glass room over a blurred flower. Static skeleton here, live content in fillMenu().
     const card = (id, title, ...kids) => h("section", { class: "mcard", "aria-labelledby": `mc-${id}` }, h("h2", { class: "mk", id: `mc-${id}` }, title), ...kids);
     const act = (id, label) => h("button", { type: "button", class: "mact", id }, label);
-    el.mClose = h("button", { type: "button", class: "dlink dmenu", id: "menu-close" }, "Close");
+    el.mClose = h("button", { type: "button", class: "dlink dmenuc", id: "menu-close" }, "Close");
     el.mWho = h("p", { class: "mwho" });
     el.nav = h("div", { class: "mdash", id: "dnav", role: "dialog", "aria-modal": "true", "aria-label": "Menu", hidden: true },
       h("div", { class: "mtop" }, h("span", { class: "dbrand" }, "Menu"), el.mClose),

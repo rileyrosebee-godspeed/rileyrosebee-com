@@ -1,7 +1,7 @@
 /* The Flower of Life experience. Reads tokens.css only. Loaded last. */
 html { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; background: var(--sky-2); }
 ::selection { background: var(--sel); color: var(--ink); }
-body { background: linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 46%, var(--sky-3) 100%) fixed; color: var(--ink); font-family: var(--sans); font-size: var(--t-m); }
+body { background: linear-gradient(180deg, var(--sky-1) 0%, var(--sky-m) 36%, var(--sky-2) 58%, var(--sky-3) 100%) fixed; color: var(--ink); font-family: var(--sans); font-size: var(--t-m); }
 input, textarea { caret-color: var(--gold); }
 :focus-visible { outline: var(--hair) solid var(--focus); outline-offset: 3px; border-radius: var(--r1); }
 * { scrollbar-width: thin; scrollbar-color: var(--gold-l) transparent; }
@@ -12,7 +12,7 @@ div.dash { background: none; display: grid; grid-template-rows: var(--s5) minmax
 /* Top bar: the name, and Menu. Nothing else. */
 .dtop { height: var(--s5); padding: 0 var(--s3); display: flex; align-items: center; justify-content: space-between; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom: var(--hair) solid var(--hairc); border-radius: 0; z-index: 12; }
 .dbrand { text-transform: none; font-family: var(--serif); font-size: var(--t-l); font-weight: 400; letter-spacing: 0.015em; font-kerning: normal; font-feature-settings: "kern", "liga"; color: var(--ink); }
-.dmenu { font: 500 var(--t-s) var(--sans); letter-spacing: var(--track); text-transform: uppercase; color: var(--ink); min-height: 44px; padding: 0 var(--s1); margin: 0; background: none !important; border: 0; box-shadow: none; }
+.dmenu, .dmenuc { font: 500 var(--t-s) var(--sans); letter-spacing: var(--track); text-transform: uppercase; color: var(--ink); min-height: 44px; padding: 0 var(--s1); margin: 0; background: none !important; border: 0; box-shadow: none; }
 .dchip, .dsample { display: none; }
 
 /* Stage: the flower, then one line and one button. */
@@ -195,3 +195,19 @@ body.drawer-open .dock { opacity: 0; pointer-events: none; }
 .bloom .b-name { paint-order: stroke; stroke: var(--sky-2); stroke-width: 5px; stroke-linejoin: round; }
 .bloom .b-core { stroke-width: 0.5; }
 :root:not([data-theme="dark"]) .bloom .b-halo circle { filter: none; }
+
+.bloom .b-name { stroke: none; }
+.bloom.compact .b-name { stroke: var(--sky-2); stroke-width: 3px; stroke-opacity: 0.7; }
+.bloom .b-core { stroke: none; }
+.bloom .b-hubhalo { opacity: 0.35; }
+.bloom.focused .b-labels { opacity: 0; pointer-events: none; transition: opacity var(--d3) var(--ease-io); }
+body.drawer-open .dfilter { display: none; }
+.bloom .b-arc { fill: none; stroke: var(--gold); opacity: 0.45; }
+.lbtn, .lcta .dprimary { font-family: var(--serif); font-size: var(--t-m); letter-spacing: 0.26em; font-weight: 400; }
+.dock { padding-bottom: var(--s3); gap: var(--s2); }
+.biam.stack { display: flex; flex-direction: column; align-items: center; gap: var(--s2); padding: var(--top) var(--s3) var(--s4); overflow-y: auto; }
+.biam.stack[hidden] { display: none; }
+.biam.stack .biam-s { position: static; transform: none; max-width: 22em; width: 100%; padding: var(--s1) 0; font-size: var(--t-l); }
+.mcard { background: none; border: 0; border-top: var(--hair) solid var(--edge); border-radius: 0; padding: var(--s3) 0 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.mcard:first-child { background: var(--glass); border: var(--hair) solid var(--edge); border-radius: var(--r2); padding: var(--s4); }
+.mcard:first-child .mline { font-size: var(--t-xl); line-height: 1.236; }
