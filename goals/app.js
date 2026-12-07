@@ -4,7 +4,7 @@ import { h, addDays, daysBetween, longDate, shortDate, dayOfWeek, saved, SAVE_ER
 import { svg, COLORS } from "./flower.js?v=15";
 import { whyHere } from "./flower-geometry.js?v=2";
 import { renderGrowth } from "./growth.js?v=5";
-import { createDash } from "./dash.js?v=16";
+import { createDash } from "./dash.js?v=17";
 import { createGuide } from "./guide.js?v=4";
 import { createPrograms } from "./programs.js?v=3";
 
@@ -116,10 +116,10 @@ function route() {
   if (kind !== "goal" && els.drawer.isOpen()) els.drawer.close();
   if (kind !== "guide" && els.guide.isOpen()) els.guide.close();
   if (kind !== "programs" && els.programs.isOpen()) els.programs.close();
-  if (kind !== "review" && kind !== "growth" && kind !== "progress" && kind !== "layout" && dash.isOverlayOpen()) dash.closeOverlay();
+  if (kind !== "review" && kind !== "growth" && kind !== "progress" && kind !== "layout" && kind !== "line" && dash.isOverlayOpen()) dash.closeOverlay();
   if (kind === "goal" && arg && arg !== "new" && !goalById(arg)) { closeRoute(); return; }
   if (kind === "goal" && arg) { if (!els.drawer.isOpen()) els.drawer.open(arg === "new" ? null : arg); }
-  else if (kind === "review" || kind === "growth" || kind === "progress" || kind === "layout") { updateEnvision(); dash.openOverlay(kind, arg); }
+  else if (kind === "review" || kind === "growth" || kind === "progress" || kind === "layout" || kind === "line") { updateEnvision(); dash.openOverlay(kind, arg); }
   else if (kind === "guide") { if (!els.guide.isOpen()) els.guide.open(); }
   else if (kind === "programs") { if (!els.programs.isOpen()) els.programs.open(); }
 }
@@ -136,7 +136,7 @@ function ctx(state) {
     answers: () => S.answers, sampleAnswers: () => !!S.sampleAnswers,
     async getQuestion(forced) { const r = await api("GET", "question" + (forced ? `?principle=${forced}` : "")); return r; },
     async postAnswer(p) { const r = await api("POST", "answers", p); S.answers.unshift(r.answer); S.sampleAnswers = false; S.answers = S.answers.filter((a) => !a.sample); return r.answer; },
-    ask: askGuide, programs: () => (progP ||= api("GET", "programs")),
+    ask: askGuide, programs: () => (progP ||= api("GET", "programs")), line: () => api("GET", "line"),
     togglePractice, logMove: (g) => addWin(`Moved ${g.name}`, g.id),
     addWin: (t) => addWin(t, null), addWibg: (t) => addWibg(t),
     async addGratitude(text) {

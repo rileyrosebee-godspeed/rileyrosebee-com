@@ -5,6 +5,7 @@ import { createFlower, svg, colorOf } from "./flower.js?v=15";
 import { paceStat } from "./growth.js?v=5";
 import { whyHere, fullDate, RING_YEARS } from "./flower-geometry.js?v=2";
 import { verdictFor } from "./verdict.js?v=1";
+import { buildLine } from "./line.js?v=1";
 
 const dcolor = (S, id) => colorOf(S.domains.find((d) => d.id === id));
 const GR = "grate" + "ful", GR_CAP = "Grate" + "ful";
@@ -96,6 +97,7 @@ export function createDash(ctx) {
         h("button", { type: "button", class: "dlink", id: "open-progress" }, "Progress"),
         h("button", { type: "button", class: "dlink", id: "open-review" }, "Review"),
         h("button", { type: "button", class: "dlink", id: "programs-open" }, "Programs"),
+        h("button", { type: "button", class: "dlink", id: "open-line" }, "Line"),
         h("button", { type: "button", class: "dlink", id: "guide-open" }, "Guide"),
         h("button", { type: "button", class: "dlink", id: "open-history" }, "History"),
         h("button", { type: "button", class: "dlink", id: "open-growth" }, "Growth"),
@@ -119,6 +121,7 @@ export function createDash(ctx) {
     nav("open-progress", () => ctx.openRoute("progress"));
     nav("today-open", () => openToday({ more: true }));
     nav("open-layout", () => ctx.openRoute("layout"));
+    nav("open-line", () => ctx.openRoute("line"));
     nav("ask-open", () => ctx.ask(nextMove()));
     nav("opts-open", () => { const on = !el.stage.classList.contains("opts"); el.stage.classList.toggle("opts", on); el.nav.querySelector("#opts-open").setAttribute("aria-pressed", String(on)); });
 
@@ -175,6 +178,7 @@ export function createDash(ctx) {
     el.tdrawer = h("aside", { class: "tdrawer", hidden: true, role: "dialog", "aria-label": "Check in", tabindex: "-1" }, h("div", { class: "thd" }, h("span", { class: "grabber", "aria-hidden": "true" }), el.tclose), el.q, el.moreBtn, el.today);
     el.rcard = h("div", { class: "rcard", hidden: true, role: "region", "aria-label": "Principle" });
     el.layoutBody = buildLayout();
+    el.line = buildLine(ctx); el.lineBody = el.line.el;
     el.main = h("div", { class: "dmain" }, el.stage);
 
     // Overlays
@@ -404,7 +408,7 @@ export function createDash(ctx) {
   function openOverlay(kind, sub) {
     const o = el.ov;
     if (!o.last) o.last = document.activeElement;
-    const map = { review: ["Review", { review: ["Review", ctx.els.align], goals: ["Goals", ctx.els.envision], journal: ["Journal", ctx.els.act] }], growth: ["Growth", { growth: ["Growth", ctx.els.growth] }], progress: ["Progress", { progress: ["Progress", el.progWrap] }], layout: ["How this is laid out", { layout: ["How this is laid out", el.layoutBody] }] };
+    const map = { line: ["Line", { line: ["Line", el.lineBody] }], review: ["Review", { review: ["Review", ctx.els.align], goals: ["Goals", ctx.els.envision], journal: ["Journal", ctx.els.act] }], growth: ["Growth", { growth: ["Growth", ctx.els.growth] }], progress: ["Progress", { progress: ["Progress", el.progWrap] }], layout: ["How this is laid out", { layout: ["How this is laid out", el.layoutBody] }] };
     const [name, panes] = map[kind]; const key = panes[sub] ? sub : Object.keys(panes)[0];
     o.title.textContent = name;
     o.tabs.replaceChildren(...(Object.keys(panes).length > 1 ? Object.entries(panes).map(([k, [l]]) => {
@@ -416,11 +420,13 @@ export function createDash(ctx) {
     o.body.replaceChildren(panes[key][1]);
     o.back.hidden = false; o.box.hidden = false; document.body.classList.add("drawer-open");
     if (kind === "growth") ctx.renderGrowth();
+    if (kind === "line") el.line.refresh();
     if (kind === "progress") { fillNext(); fillScore(); fillQuilt(); }
     o.box.focus();
   }
   function closeOverlay() {
     const o = el.ov; if (o.box.hidden) return;
+    el.line?.stop();
     o.back.hidden = true; o.box.hidden = true; document.body.classList.remove("drawer-open");
     o.last?.focus?.({ preventScroll: true }); o.last = null;
   }
@@ -641,6 +647,7 @@ export function createDash(ctx) {
       if (!seen && !reducedMotion()) requestAnimationFrame(() => flower.intro());
       el.caption.hidden = !!lsGet("goals_caption_seen");
       loadRing();
+      el.line.glowDomain().then((d) => { if (d && flower) flower.bloom(d); });
     },
     update: updateAll,
     get flower() { return flower; },
