@@ -32,7 +32,7 @@
   color-scheme: light;
 }
 :root[data-theme="dark"] {   /* Twilight: luminous sapphire, never black */
-  --sky-1: #1D3C78; --sky-m: #2F54B0; --sky-2: #3A52B8; --sky-3: #4A4EB0;
+  --sky-1: #1D3C78; --sky-m: #2F54B0; --sky-2: #3550B0; --sky-3: #40449C;
   --ink: #FAF5E8; --ink-2: #D9DFEE; --gold: #EBD292; --gold-l: #F6E7BC; --ivory: #FAF5E8;
   --line-1: #F6E7BC; --line-2: #DDBE79; --sun-1: #FFC77A; --sun-2: #FF9E73; --sun-3: #FF9E73;
   --petal-1: #FFF1C2; --petal-2: #FFF1C2; --seed-warm: #FFD36E; --seed-edge: #F3C45E; --seed-cool: #BFD2F2; --seed-core: #FFFFFF;
