@@ -41,7 +41,7 @@ export function buildLine(ctx) {
     showAll();
     return [
       h("p", { class: "lnote" }, "Sample. Invented person, invented goals. One text a day, and you can text back any time."),
-      phone, play, h("div", { class: "ldots-wrap" }, h("p", { class: "lcap" }, "Sample: the last 31 days of answers"), dots(s.days, s.today), legend())),
+      phone, play, h("div", { class: "ldots-wrap" }, h("p", { class: "lcap" }, "Sample: the last 31 days of answers"), dots(s.days, s.today), legend()),
     ];
   }
 
