@@ -37,7 +37,7 @@ div.dash { background: none; display: grid; grid-template-rows: var(--s5) minmax
 .demptynote { position: absolute; top: var(--s5); left: 0; right: 0; text-align: center; color: var(--ink-2); font-size: var(--t-s); }
 
 /* The flower */
-.bloom .b-c { fill: none; stroke: url(#b-lg); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: 0.55; transition: opacity var(--d3) var(--ease-io), stroke-width var(--d3) var(--ease-io); }
+.bloom .b-c { fill: none; stroke: url(#b-rb) var(--gold); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: 0.55; transition: opacity var(--d3) var(--ease-io), stroke-width var(--d3) var(--ease-io); }
 .bloom .b-seed .b-c { stroke-width: 1.25; opacity: 0.8; }
 .bloom .b-outer { stroke-width: 1.5; opacity: 0.95; }
 .bloom .b-c.lit { opacity: 1; stroke-width: 2; }
@@ -352,3 +352,18 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .bloom .b-sflare { fill: none; stroke: #FFE4A0; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
 .bloom .b-flare .b-bloom { transform-box: fill-box; transform-origin: center; }
 @media (prefers-reduced-motion: reduce) { body::before { display: none; } }
+
+/* Round 9: the prism. Strokes take the angular hue pattern; the signet is a small quiet circle; area names carry a colour dot */
+.bloom .b-hubring { stroke: rgba(251, 248, 240, 0.6); stroke-width: 1; }
+.bloom .b-hubhalo { display: none; }
+.bloom .b-hubdisc { fill: var(--ivory); }
+.bloom .b-photo { filter: saturate(0.8) sepia(0.1) contrast(0.98) brightness(1.03); }
+.bloom .b-ldot { stroke: none; pointer-events: none; }
+.bloom .b-seed .b-c { opacity: 0.92; }
+.bloom .b-rest .b-c { opacity: 0.7; }
+:root[data-theme="dark"] .bloom .b-rest .b-c { opacity: 0.62; }
+
+/* Pattern paint and non-scaling strokes do not agree in Chromium, so the hairlines scale by the camera instead (--sw is 1 over the zoom) */
+.bloom .b-world .b-lines .b-c { vector-effect: none; stroke-width: calc(1px * var(--sw, 1)); }
+.bloom .b-world .b-lines .b-seed .b-c { stroke-width: calc(1.25px * var(--sw, 1)); }
+.bloom .b-world .b-lines .b-outer { stroke-width: calc(1.5px * var(--sw, 1)); }

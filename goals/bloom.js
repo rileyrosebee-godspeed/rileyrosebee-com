@@ -14,12 +14,17 @@ export function svg(tag, attrs = {}, ...kids) {
 const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const mix = (a, b, t) => { const A = hex(a), B = hex(b); return "#" + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
+const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4), gam = (c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+const toLch = (h) => { const [r, g, b] = hex(h).map((x) => lin(x / 255)); const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), sc = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b); const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * sc, a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * sc, bb = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * sc; return [L, Math.hypot(a, bb), (Math.atan2(bb, a) * 180) / Math.PI]; };
+const fromLch = ([L, C, H]) => { const a = C * Math.cos((H * Math.PI) / 180), b = C * Math.sin((H * Math.PI) / 180), l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, sc = (L - 0.0894841775 * a - 1.291485548 * b) ** 3; const rgb = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * sc, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * sc, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * sc]; return "#" + rgb.map((x) => Math.round(Math.max(0, Math.min(1, gam(Math.max(0, x)))) * 255).toString(16).padStart(2, "0")).join(""); };
+const lchMix = (a, b, t) => { const A = toLch(a), B = toLch(b); let dh = B[2] - A[2]; if (dh > 180) dh -= 360; if (dh < -180) dh += 360; return fromLch([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + dh * t]); };
+const AREA_FALLBACK = { wealth: "#C99A1E", craft: "#1F9E78", connection: "#2E86D1", home: "#D8508A", body: "#EB7424", contribution: "#7B5CC8" };
 export const AREA_ANGLE = (i) => -90 + 60 * i;
 
 export function createBloom(container, opts = {}) {
   const { prefix = "b-", interactive = true, hubImage = null, monogram = "", onOpen = () => {}, onPetal = () => {}, onHub = () => {}, playIntro = false, centerName = "" } = opts;
   let domains = opts.domains || [], goals = [], view = { focusDomain: null, todayIso: "", inset: { r: 0, b: 0 } };
-  let labelMask = null, W = 0, H = 0, R = 60, cx = 0, cy = 0, geo = flowerGeometry(60), pos = {}, prog = {}, overallV = null, centerLevel = 0, gathered = false;
+  let wedges = [], labelMask = null, W = 0, H = 0, R = 60, cx = 0, cy = 0, geo = flowerGeometry(60), pos = {}, prog = {}, overallV = null, centerLevel = 0, gathered = false;
   const timers = new Set(), anims = new Set();
   let cardGoal = null;
 
@@ -47,6 +52,7 @@ export function createBloom(container, opts = {}) {
   const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const colors = () => ({ warm: css("--seed-warm") || "#E8B54A", cool: css("--seed-cool") || "#B9CCE8", core: css("--seed-core") || "#FFFFFF" });
   const colorOf = (d) => (d && d.color) || { wealth: "#C9A24A", craft: "#6FAE92", body: "#D9915E", connection: "#7F93CC", home: "#D08AA0", contribution: "#A58BC9" }[d && d.id] || "#9AA";
+  const areaColor = (id) => css(`--a-${id}`) || AREA_FALLBACK[id] || "#C99A1E";
   const slots = () => { const n = domains.length ? domains : []; const out = n.slice(0, 6); while (out.length < 6) out.push(null); return out; };
   const order = () => slots().map((d, i) => (d ? d.id : `__e${i}`));
   const label = (id) => (domains.find((d) => d.id === id) || {}).label || id;
@@ -77,6 +83,8 @@ export function createBloom(container, opts = {}) {
     const sg = svg("radialGradient", { id: `${prefix}sun` }); sg.append(svg("stop", { offset: "0", class: "b-sun1" }), svg("stop", { offset: ".5", class: "b-sun2", "stop-opacity": ".55" }), svg("stop", { offset: "1", class: "b-sun3", "stop-opacity": "0" }));
     const cg = svg("radialGradient", { id: `${prefix}seedg` }); cg.append(svg("stop", { offset: "0", "stop-color": "#FFFFFF" }), svg("stop", { offset: ".55", class: "b-cg1" }), svg("stop", { offset: "1", class: "b-cg2" }));
     defs.append(lg, sg, cg);
+    { const T = 4.2 * R, pat = svg("pattern", { id: `${prefix}rb`, patternUnits: "userSpaceOnUse", patternContentUnits: "userSpaceOnUse", x: f2(-T), y: f2(-T), width: f2(2 * T), height: f2(2 * T) }); wedges = []; const wg = svg("g", { transform: `translate(${f2(T)} ${f2(T)})` }); pat.append(wg);
+      const N = 96, rr = T * 1.5; for (let i = 0; i < N; i++) { const a0 = ((i - 0.6) / N) * 2 * Math.PI, a1 = ((i + 1.6) / N) * 2 * Math.PI, w = svg("path", { d: `M0 0L${f2(Math.cos(a0) * rr)} ${f2(Math.sin(a0) * rr)}L${f2(Math.cos(a1) * rr)} ${f2(Math.sin(a1) * rr)}Z` }); w.dataset.deg = String(((i + 0.5) / N) * 360); wedges.push(w); wg.append(w); } defs.append(pat); }
     sun.append(svg("ellipse", { class: "b-sunbloom", cx: f2(cx), cy: f2(H + R * 0.6), rx: f2(Math.max(W * 0.7, R * 6)), ry: f2(R * 5.2), fill: `url(#${prefix}sun)` }));
     // atmosphere: a larger, blurred second copy of the geometry
     const at = svg("g", { class: "b-atm", transform: "scale(1.34)" });
@@ -135,6 +143,7 @@ export function createBloom(container, opts = {}) {
         }
         const hit = svg("rect", { x: f2(bb.x - 21), y: f2(bb.y - padY), width: f2(bb.width + 30), height: f2(bb.height + 2 * padY), class: "b-lhit", fill: "transparent" });
         g.prepend(hit);
+        { const dot = svg("circle", { cx: f2(bb.x - 9), cy: f2(bb.y + bb.height / 2 - 0.5), r: 3, class: "b-ldot" }); dot.style.fill = areaColor(g.__d.id); g.append(dot); }
         if (labelMask) { const hole = svg("rect", { x: f2(bb.x - 14), y: f2(bb.y - 7), width: f2(bb.width + 28), height: f2(bb.height + 14), rx: 7, fill: "#000" }); hole.style.filter = "blur(4px)"; labelMask.append(hole); }
         if (!g.__side) holes.push(svg("rect", { x: f2(bb.x - 27), y: f2(bb.y - 5), width: f2(bb.width + 42), height: f2(bb.height + 8), fill: "#000" }));
       }
@@ -144,25 +153,33 @@ export function createBloom(container, opts = {}) {
     drawHub();
     applyTheme();
   }
+  // the prism: hue flows continuously around the hub by angle, in OKLCH, through the six area colours
+  function hueAt(deg) {
+    const sl = slots().map((d, i) => d && { a: ((AREA_ANGLE(i) % 360) + 360) % 360, c: areaColor(d.id) }).filter(Boolean).sort((x, y) => x.a - y.a); if (!sl.length) return "#C99A1E";
+    const a = ((deg % 360) + 360) % 360; let lo = sl[sl.length - 1], hi = sl[0];
+    for (let i = 0; i < sl.length; i++) if (sl[i].a <= a) { lo = sl[i]; hi = sl[(i + 1) % sl.length]; }
+    let span = hi.a - lo.a; if (span <= 0) span += 360; let t = (a - lo.a + 360) % 360 / span; t = t * t * (3 - 2 * t); return lchMix(lo.c, hi.c, Math.min(1, t));
+  }
   function applyTheme() {
     const v = (n, d) => css(n) || d;
     const set = (sel, prop, val) => root.querySelectorAll(sel).forEach((e) => e.style.setProperty(prop, val));
     set(".b-cg1", "stop-color", v("--seed-warm", "#E2A62E")); set(".b-cg2", "stop-color", v("--seed-edge", "#B07A1C")); set(".b-ln1", "stop-color", v("--line-1", "#C9AE6B")); set(".b-ln2", "stop-color", v("--line-2", "#8A6A28"));
     set(".b-sun1", "stop-color", v("--sun-1", "#FFF6DC")); set(".b-sun2", "stop-color", v("--sun-2", "#F0DDAA")); set(".b-sun3", "stop-color", v("--sun-3", "#FFF"));
-    set(".b-pl1", "stop-color", v("--petal-1", "#FFF3C9")); set(".b-pl2", "stop-color", v("--petal-2", "#FFF3C9"));
+    wedges.forEach((w) => w.setAttribute("fill", hueAt(+w.dataset.deg)));
+    slots().forEach((d, i) => { if (!d) return; const c = areaColor(d.id); root.querySelectorAll(`#${prefix}pl${i} stop`).forEach((e, k) => { e.style.setProperty("stop-color", c); e.style.setProperty("stop-opacity", k ? "0.18" : "0.95"); }); });
   }
   new MutationObserver(() => { applyTheme(); drawGoals(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
   /* ---------- the signet ---------- */
   function drawHub() {
     gHub.replaceChildren();
-    const r = R * 0.3, halo = svg("circle", { r: f2(r * 1.9), class: "b-hubhalo" });
+    const r = W < 640 ? 20 : 22;
     const cp = svg("clipPath", { id: `${prefix}hc` }); cp.append(svg("circle", { r: f2(r) })); defs.append(cp);
     const mono = svg("text", { x: 0, y: f2(r * 0.34), "text-anchor": "middle", class: "b-mono", "font-size": f2(r * 1.05) }); mono.textContent = (monogram || centerName || "R").slice(0, 1).toUpperCase();
     const ringC = svg("circle", { r: f2(r), class: "b-hubring" });
     const btn = svg("g", { class: "b-hubbtn", role: "button", tabindex: 0, "aria-label": hubLabel });
     const hit = svg("circle", { r: f2(Math.max(r, 22)), fill: "transparent" });
-    btn.append(hit, halo, svg("circle", { r: f2(r), class: "b-hubdisc" }), mono);
+    btn.append(hit, svg("circle", { r: f2(r), class: "b-hubdisc" }), mono);
     if (hubImage) {
       const im = svg("image", { href: hubImage, x: f2(-r), y: f2(-r), width: f2(2 * r), height: f2(2 * r), "clip-path": `url(#${prefix}hc)`, preserveAspectRatio: "xMidYMid slice", class: "b-photo" });
       im.addEventListener("load", () => mono.setAttribute("hidden", "")); im.addEventListener("error", () => { im.remove(); mono.removeAttribute("hidden"); });
@@ -177,7 +194,7 @@ export function createBloom(container, opts = {}) {
   const dotLabel = (g) => `${g.name}, ${label(g.domain)}, due ${fullDate(g.due)}, ${g.status === "done" ? "done" : (g.progress || 0) + " percent"}`;
   function warmth(g) { const p = pos[g.id]; if (!p) return 0; return Math.max(0, Math.min(1, 1 - Math.hypot(p.x, p.y) / (3 * R))); }
   function drawGoals() {
-    gGoals.replaceChildren(); gArcs.replaceChildren();
+    gGoals.replaceChildren(); gArcs.replaceChildren(); defs.querySelectorAll(".b-sgd").forEach((e) => e.remove());
     const live = goals.filter((g) => g.status !== "parked");
     pos = placeGoals(live, geo, order()); const near = separate(pos, R);
     const C = colors();
@@ -188,8 +205,9 @@ export function createBloom(container, opts = {}) {
       const grp = svg("g", { class: "b-g" + (done ? " done" : "") + (late ? " late" : "") + (g.bridge && p.bridge ? " lens" : ""), "data-id": g.id, "data-d": g.domain, tabindex: interactive ? 0 : -1, role: "button", "aria-label": dotLabel(g) });
       grp.dataset.t = `translate(${f2(p.x)}px, ${f2(p.y)}px)`; grp.style.transform = grp.dataset.t;
       grp.style.setProperty("--k", k); grp.style.setProperty("--ph", `${(k * 1.7) % 9}s`);
-      const col = mix(C.cool, C.warm, w);
-      const hg = svg("g", { class: "b-halo" }), ho = svg("circle", { r: f2(halo) }), hi = svg("circle", { r: f2(halo * 0.5) }); const hcol = mix(C.cool, C.warm, 0.4 + 0.6 * w); ho.style.fill = hcol; hi.style.fill = hcol; ho.style.opacity = f2((0.2 + 0.28 * w + (done ? 0.12 : 0)) * (0.55 + 0.45 * dens)); hi.style.opacity = f2((0.34 + 0.4 * w + (done ? 0.2 : 0)) * (0.7 + 0.3 * dens)); hg.append(ho, hi);
+      const days = (Date.parse(g.due) - Date.parse(view.todayIso || new Date().toISOString().slice(0, 10))) / 864e5, urg = Number.isFinite(days) ? Math.max(0, Math.min(1, 1 - days / 200)) : 0, base = areaColor(g.domain), scol = mix(base, "#FFE7AE", 0.34 * urg), gid = `${prefix}sg${k}`;
+      { const rg = svg("radialGradient", { id: gid, class: "b-sgd" }); [["0", "#FFFFFF"], [".5", mix(scol, "#FFFFFF", 0.22)], ["1", mix(scol, "#000000", 0.2)]].forEach(([o, c]) => { const st = svg("stop", { offset: o }); st.style.setProperty("stop-color", c); rg.append(st); }); defs.append(rg); }
+      const hg = svg("g", { class: "b-halo" }), ho = svg("circle", { r: f2(halo) }), hi = svg("circle", { r: f2(halo * 0.5) }); const hcol = scol; ho.style.fill = hcol; hi.style.fill = hcol; ho.style.opacity = f2((0.14 + 0.2 * urg + (done ? 0.1 : 0)) * (0.5 + 0.5 * dens)); hi.style.opacity = f2((0.26 + 0.3 * urg + (done ? 0.18 : 0)) * (0.65 + 0.35 * dens)); hg.append(ho, hi);
       const hit = svg("circle", { r: f2(Math.max(14, halo * 0.9)), fill: "transparent", class: "b-hit" });
       grp.append(hit, hg);
       const pct = Math.max(0, Math.min(100, done ? 100 : g.progress || 0));
@@ -200,7 +218,7 @@ export function createBloom(container, opts = {}) {
         for (let i = 0; i < 6; i++) ros.append(svg("circle", { cx: f2(Math.cos((i * Math.PI) / 3) * rr), cy: f2(Math.sin((i * Math.PI) / 3) * rr), r: f2(rr) }));
         grp.append(ros);
       }
-      grp.append(svg("circle", { r: f2(core * (done ? 1.35 : 1) * 1.32), class: "b-corering" }), (() => { const c = svg("circle", { r: f2(core * (done ? 1.35 : 1)), class: "b-core" }); c.style.fill = `url(#${prefix}seedg)`; return c; })(), svg("circle", { r: f2(core * 2.6), class: "b-focus" }));
+      grp.append(svg("circle", { r: f2(core * (done ? 1.35 : 1) * 1.32), class: "b-corering" }), (() => { const c = svg("circle", { r: f2(core * (done ? 1.35 : 1)), class: "b-core" }); c.style.fill = `url(#${gid})`; return c; })(), svg("circle", { r: f2(core * 2.6), class: "b-focus" }));
       if (interactive) {
         grp.addEventListener("pointerenter", (e) => { if (e.pointerType === "touch" || gathered) return; lightCircle(p); showCard(g, false); });
         grp.addEventListener("pointerleave", (e) => { if (e.pointerType === "touch") return; if (!cardPinned) hideCard(); });
@@ -221,7 +239,7 @@ export function createBloom(container, opts = {}) {
     // petal light follows honest progress: no logged steps keeps a calm baseline
     const sl = slots();
     sl.forEach((d) => {
-      if (!d) return; const p = prog[d.id]; const el = gPetal.querySelector(`.b-pl[data-d="${d.id}"]`); if (el) el.style.opacity = f2((document.documentElement.dataset.theme === "dark" ? 0.06 : 0.16) + 0.7 * ((p || 0) / 100));
+      if (!d) return; const p = prog[d.id]; const el = gPetal.querySelector(`.b-pl[data-d="${d.id}"]`); if (el) el.style.opacity = f2((document.documentElement.dataset.theme === "dark" ? 0.12 : 0.1) + 0.6 * ((p || 0) / 100));
     });
   }
 
@@ -321,17 +339,17 @@ export function createBloom(container, opts = {}) {
   }
   function applyCamera() {
     const c = cameraFor(view.focusDomain);
-    world.style.transform = `translate(${f2(c.x)}px, ${f2(c.y)}px) scale(${f2(c.s)})`;
+    world.style.transform = `translate(${f2(c.x)}px, ${f2(c.y)}px) scale(${f2(c.s)})`; world.style.setProperty("--sw", f2(1 / c.s));
     root.classList.toggle("focused", !!view.focusDomain); root.dataset.focus = view.focusDomain || "";
   }
 
   /* ---------- the I am circle: the flower gathers inward and six statements take their petals ---------- */
   function gather(items, { onPick = () => {}, onClose = () => {} } = {}) {
-    gathered = true; hideCard(); root.classList.add("gathered"); container.classList.add("is-gathered"); world.style.transform = `translate(${f2(cx)}px, ${f2(cy)}px) scale(0.62)`;
+    gathered = true; hideCard(); root.classList.add("gathered"); container.classList.add("is-gathered"); world.style.transform = `translate(${f2(cx)}px, ${f2(cy)}px) scale(0.62)`; world.style.setProperty("--sw", "1.6");
     iamLayer.replaceChildren(); iamLayer.hidden = false;
     const comp = W < 640, g = 1.86 * R, sl = slots();
     if (comp) { // phone: the gathered flower rises, the six statements stack beneath it
-      const s = 0.5, ty = Math.max(g * s + 70, H * 0.26); world.style.transform = `translate(${f2(cx)}px, ${f2(ty)}px) scale(${s})`;
+      const s = 0.5, ty = Math.max(g * s + 70, H * 0.26); world.style.transform = `translate(${f2(cx)}px, ${f2(ty)}px) scale(${s})`; world.style.setProperty("--sw", "2");
       iamLayer.classList.add("stack"); iamLayer.style.setProperty("--top", `${f2(ty + 3 * R * s + 21)}px`);
       sl.forEach((d, i) => { if (!d) return; const it = items.find((x) => x.id === d.id) || {}; const b = document.createElement("button"); b.type = "button"; b.className = "biam-s" + (it.text ? "" : " empty"); b.style.setProperty("--i", i); b.append(mk(d.label, "biam-k"), mk(it.text || "I am", "biam-t"), ...(it.text ? [] : [mk("Tap to write yours.", "biam-q")])); b.setAttribute("aria-label", `${d.label}. ${it.text || "Write your I am."}`); b.addEventListener("click", (e) => { e.stopPropagation(); onPick(d.id); }); iamLayer.append(b); });
     } else {
