@@ -1,0 +1,13 @@
+# The Line's scheduler. Deploy from this folder: npx wrangler deploy
+# It does nothing until the owner database has a consent row and LINE_DRY_RUN is set to 0.
+name = "line-cron"
+main = "worker.js"
+compatibility_date = "2026-11-29"
+
+[triggers]
+crons = ["*/10 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "rileyrosebee-goals"
+database_id = "8e335d1d-5211-47b3-8ce2-27e740d9bad5"

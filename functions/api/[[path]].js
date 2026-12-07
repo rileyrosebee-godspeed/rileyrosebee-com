@@ -4,6 +4,8 @@
 // "demo" reads and writes DEMO_DB only. The router picks the database once, from the role.
 
 import { retrieve, describeSources } from "../lib/coach.js";
+import { lineState } from "../lib/line-handler.js";
+import { sampleLine } from "../lib/line-sample.js";
 
 const COOKIE = "rr_goals";
 const SESSION_SECONDS = 30 * 24 * 3600;
@@ -500,6 +502,7 @@ export async function onRequest({ request, env, waitUntil }) {
 
     if (parts[0] === "state" && method === "GET") return await getState(db, me);
     if (parts[0] === "programs" && method === "GET") return await getPrograms(db, role);
+    if (parts[0] === "line" && parts.length === 1 && method === "GET") return json(role === "demo" ? sampleLine(denverDate()) : await lineState(db));   // the owner database is only ever reached as DB, the demo gets invented data
     if (parts[0] === "question" && method === "GET") return await getQuestion(db, Number(url.searchParams.get("principle")) || 0);
 
     let body = {};
