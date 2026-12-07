@@ -26,8 +26,8 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   // next day rule: same principle not offered after being used (server-side) is covered by the API test
   await p.locator(".pring .pnode").nth(8).click(); await p.waitForSelector(".rcard:not([hidden])"); ok((await p.locator(".rcard h3").textContent()).length > 3 && await p.locator("#ring-use").count() === 1, `${t}: ring node card with Use it today`);
   await p.click("#ring-use"); await p.waitForSelector(".qtext"); ok(true, `${t}: Use it today opens the question`); await p.click("#today-close");
-  await p.click(".dmenu"); await p.click("#open-layout"); await p.waitForTimeout(400); ok(await p.locator(".lay-lines li").count() === 4 && await p.locator(".lay-years li").count() >= 6, `${t}: How this is laid out, four lines and the rings`); await p.click("#ov-close");
-  await p.click(".dmenu"); await p.click("#programs-open"); await p.waitForSelector(".usage h4"); ok(await p.locator(".ubars li").count() === 9 && await p.locator(".usample").count() === 0, `${t}: Programs chart with nine bars (answers now real)`); await p.click("#prog-close"); await p.waitForTimeout(400);
+  await p.click(".dmenu"); await p.click("#more-open"); await p.click("#open-layout"); await p.waitForTimeout(400); ok(await p.locator(".lay-lines li").count() === 4 && await p.locator(".lay-years li").count() >= 6, `${t}: How this is laid out, four lines and the rings`); await p.click("#ov-close");
+  await p.click(".dmenu"); await p.click("#more-open"); await p.click("#programs-open"); await p.waitForSelector(".usage h4"); ok(await p.locator(".ubars li").count() === 9 && await p.locator(".usample").count() === 0, `${t}: Programs chart with nine bars (answers now real)`); await p.click("#prog-close"); await p.waitForTimeout(400);
   await p.locator(".flower .dot").first().click({ force: true }); await p.waitForSelector(".dr-why"); ok(/area\. (Due|Past due)/.test(await p.locator(".dr-why").textContent()), `${t}: goal detail says why here: ${(await p.locator(".dr-why").textContent()).slice(0, 70)}`);
   ok(await p.locator("#dr-ask, #dr-quiet").count() === 1, `${t}: Ask on goal detail`);
   await ctx.close();

@@ -13,7 +13,7 @@ for (const sz of sizes.split(",")) for (const theme of ["light", "dark"]) {
   await shot("landing");
   await p.click(".dmenu"); await p.waitForTimeout(300); await shot("menu"); await p.keyboard.press("Escape");
   await p.click(".dmenu"); await p.click("#today-open"); await p.waitForTimeout(500); await shot("checkin"); await p.click("#today-close");
-  await p.click(".dmenu"); await p.click("#open-progress"); await p.waitForTimeout(500); await shot("progress"); await p.click("#ov-close");
+  await p.click(".dmenu"); await p.click("#more-open"); await p.click("#open-progress"); await p.waitForTimeout(500); await shot("progress"); await p.click("#ov-close");
   await p.click(".plabel >> nth=1", { force: true }); await p.waitForTimeout(900); await shot("focus");
   await ctx.close();
 }

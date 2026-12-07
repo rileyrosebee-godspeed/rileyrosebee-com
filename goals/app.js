@@ -1,10 +1,10 @@
 // The goals app: Envision, Align, Act, Growth. State comes from the API and is never cached on disk.
 import { api, ApiError } from "./api.js";
 import { h, addDays, daysBetween, longDate, shortDate, dayOfWeek, saved, SAVE_ERROR } from "./util.js?v=2";
-import { svg, COLORS } from "./flower.js?v=15";
+import { svg, COLORS } from "./flower.js?v=22";
 import { whyHere } from "./flower-geometry.js?v=2";
 import { renderGrowth } from "./growth.js?v=5";
-import { createDash } from "./dash.js?v=19";
+import { createDash } from "./dash.js?v=29";
 import { createGuide } from "./guide.js?v=4";
 import { createPrograms } from "./programs.js?v=3";
 
@@ -124,6 +124,20 @@ function route() {
   else if (kind === "programs") { if (!els.programs.isOpen()) els.programs.open(); }
 }
 let progP = null;
+// Three short first-person options for an area, from his goals only. The Guide streams its reply; we read the text and keep three lines.
+async function draftIam(label, names) {
+  const msg = `Write three short options for my "I am" statement for ${label}. First person, present tense, concrete and alive. Use only these goals and nothing else about me: ${names.join("; ") || "none yet"}. Output exactly three lines, one option per line, no numbers, no quotes, no extra words.`;
+  try {
+    const res = await fetch("/api/coach", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "talk", message: msg }) });
+    if (!res.ok || !res.body) return null;
+    const rd = res.body.getReader(), dec = new TextDecoder(); let buf = "", text = "";
+    for (;;) {
+      const { done, value } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true });
+      let i; while ((i = buf.indexOf("\n")) >= 0) { const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (!line.startsWith("data:")) continue; try { const ev = JSON.parse(line.slice(5)); if (ev.type === "content_block_delta" && ev.delta && ev.delta.text) text += ev.delta.text; } catch { /* partial */ } }
+    }
+    return text.split("\n").map((x) => x.replace(/^[\s\-*\d.)"]+|["\s]+$/g, "").trim()).filter((x) => /^i\b/i.test(x) && x.length < 220).slice(0, 3);
+  } catch { return null; }
+}
 function askGuide(goal) {
   const name = goal ? goal.name : "my next goal";
   els.guide.ask(`What should I do next on ${name}? Answer in at most four sentences: one next action, one principle named by its title, and one question back. Do not claim to be a person or to speak for anyone.`);
@@ -136,7 +150,7 @@ function ctx(state) {
     answers: () => S.answers, sampleAnswers: () => !!S.sampleAnswers,
     async getQuestion(forced) { const r = await api("GET", "question" + (forced ? `?principle=${forced}` : "")); return r; },
     async postAnswer(p) { const r = await api("POST", "answers", p); S.answers.unshift(r.answer); S.sampleAnswers = false; S.answers = S.answers.filter((a) => !a.sample); return r.answer; },
-    ask: askGuide, programs: () => (progP ||= api("GET", "programs")), line: () => api("GET", "line"),
+    ask: askGuide, programs: () => (progP ||= api("GET", "programs")), iam: () => api("GET", "iam"), saveIam: (b) => api("POST", "iam", b), draftIam, line: () => api("GET", "line"),
     togglePractice, logMove: (g) => addWin(`Moved ${g.name}`, g.id),
     addWin: (t) => addWin(t, null), addWibg: (t) => addWibg(t),
     async addGratitude(text) {

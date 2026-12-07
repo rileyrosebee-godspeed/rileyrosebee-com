@@ -502,6 +502,8 @@ export async function onRequest({ request, env, waitUntil }) {
 
     if (parts[0] === "state" && method === "GET") return await getState(db, me);
     if (parts[0] === "programs" && method === "GET") return await getPrograms(db, role);
+    if (parts[0] === "iam" && parts.length === 1 && method === "GET") return await getIam(db);
+    if (parts[0] === "headshot" && parts.length === 1 && method === "GET") return await getHeadshot(db, role, request);
     if (parts[0] === "line" && parts.length === 1 && method === "GET") return json(role === "demo" ? sampleLine(denverDate()) : await lineState(db));   // the owner database is only ever reached as DB, the demo gets invented data
     if (parts[0] === "question" && method === "GET") return await getQuestion(db, Number(url.searchParams.get("principle")) || 0);
 
@@ -523,6 +525,7 @@ export async function onRequest({ request, env, waitUntil }) {
     }
     if (res === "checkins" && method === "PUT") return await putCheckin(db, body);
     if (res === "daily" && method === "PUT") return await putDaily(db, body);
+    if (res === "iam" && method === "POST" && !id) return await postIam(db, body);
     if (res === "answers" && method === "POST" && !id) return await postAnswer(db, body);
     if (res === "wins") {
       if (method === "POST" && !id) return await createWin(db, body);
@@ -545,6 +548,41 @@ export async function onRequest({ request, env, waitUntil }) {
   } catch (e) {
     return json({ error: "Couldn't save. Try again." }, 500);
   }
+}
+
+/* ---------- I am statements ---------- */
+
+// Master statements and per-area statements. Every save is a new row in iam_history, so nothing is ever lost.
+// An area statement is also written to domains.declaration, which is where the rest of the app already reads it.
+async function getIam(db) {
+  const { results } = await db.prepare("SELECT id, scope, text, created_at FROM iam_history ORDER BY id DESC LIMIT 200").all();
+  const master = results.find((r) => r.scope === "master");
+  return json({ master: master ? master.text : "", history: results.slice(0, 60) });
+}
+async function postIam(db, body) {
+  const scope = typeof body.scope === "string" ? body.scope : "";
+  const t = typeof body.text === "string" ? body.text.replace(/\r/g, "").trim() : "";
+  if (!t || t.length > (scope === "master" ? 1200 : 500)) return bad("Keep it short and not empty.");
+  if (scope !== "master") {
+    const d = await db.prepare("SELECT id FROM domains WHERE id = ?").bind(scope).first();
+    if (!d) return bad("Pick an area.");
+  }
+  const now = new Date().toISOString();
+  const stmts = [db.prepare("INSERT INTO iam_history (scope, text, created_at) VALUES (?, ?, ?)").bind(scope, t, now)];
+  if (scope !== "master") stmts.push(db.prepare("UPDATE domains SET declaration = ? WHERE id = ?").bind(t, scope));
+  await db.batch(stmts);
+  return json({ ok: true, scope, text: t, created_at: now }, 201);
+}
+
+// The headshot lives in the owner database only and is served only to the owner session. The demo role gets a 404, so it always shows a monogram.
+async function getHeadshot(db, role, request) {
+  if (role !== "owner") return json({ error: "Not found." }, 404);
+  const wantsWebp = /image\/webp/.test(request.headers.get("Accept") || "");
+  const key = wantsWebp ? "headshot_webp" : "headshot_jpeg";
+  const row = await db.prepare("SELECT value FROM coach_config WHERE key = ?").bind(key).first();
+  if (!row) return json({ error: "Not found." }, 404);
+  const bin = Uint8Array.from(atob(row.value), (c) => c.charCodeAt(0));
+  return new Response(bin, { status: 200, headers: { ...BASE, "Content-Type": wantsWebp ? "image/webp" : "image/jpeg", "Cache-Control": "private, max-age=3600", Vary: "Accept" } });
 }
 
 /* ---------- AI guide ---------- */
@@ -817,7 +855,7 @@ async function feedbackOwner(demoDb, a, b, method, url) {
 
 /* ---------- demo reset ---------- */
 
-const DEMO_TABLES = ["answers", "checkins", "daily", "wins", "weekly_focus", "reviews", "snapshots", "gratitudes", "wibg", "practices", "goals", "domains"];
+const DEMO_TABLES = ["iam_history", "answers", "checkins", "daily", "wins", "weekly_focus", "reviews", "snapshots", "gratitudes", "wibg", "practices", "goals", "domains"];
 
 // The seed is stored in the demo database as a JSON list of SQL statements. Day tokens
 // like <<d:-12>> mean "12 days ago" and <<w:-2>> means "the Monday two weeks back".

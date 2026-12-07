@@ -49,7 +49,9 @@ export function buildLine(ctx) {
     const list = h("div", { class: "lthread" });
     if (!s.exchanges.length) list.append(h("p", { class: "lempty" }, "No texts yet."));
     for (const g of s.exchanges) list.append(h("div", { class: "lx" }, ...g.map(bubble)));
-    return [h("div", { class: "ldots-wrap" }, h("p", { class: "lcap" }, "Your answers, last 31 days"), dots(s.days, s.today), legend()), h("p", { class: "lcap" }, "The last seven exchanges"), list];
+    const stat = { on: "On. One text a day at 19:30, and you can text back any time.", paused: "Paused. No texts until you resume.", stopped: "Stopped. Text START to begin again.", "not started": "Not started yet. It texts only your own number, and only after you confirm." }[s.status || "not started"];
+    const card = h("div", { class: "lcard" }, h("span", {}, "The Line sends one short text a day and lets you text back any time."), h("b", {}, stat));
+    return [card, h("div", { class: "ldots-wrap" }, h("p", { class: "lcap" }, "Your answers, last 31 days"), dots(s.days, s.today), legend()), h("p", { class: "lcap" }, "The last seven exchanges"), list];
   }
 
   async function refresh() {

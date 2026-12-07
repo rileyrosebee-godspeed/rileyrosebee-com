@@ -1,0 +1,132 @@
+/* Art layer. Loaded last. One scale for every layout value: the golden ratio steps 8, 13, 21, 34, 55.
+   A sky of stars in a hairline Flower of Life. Light and airy by default; night is a deep sky with silver-gold stars. */
+:root {
+  --s1: 8px; --s2: 13px; --s3: 21px; --s4: 34px; --s5: 55px;
+  --t1: 0.8125rem; --t2: 1.3125rem; --t3: 2.125rem;   /* 13, 21, 34 px: the only three sizes on the landing */
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --star: #E0A21A; --star-core: #FFF6D8;
+}
+:root[data-theme="dark"] { --star: #EAD9A6; --star-core: #FFFFFF; }
+:root[data-theme="light"] body, :root:not([data-theme]) body { background: linear-gradient(180deg, #FBFDFF 0%, #EEF5FC 55%, #FFF7E6 100%); }
+body { font-family: var(--sans); }
+
+/* Layout: top bar, verdict, flower, dock. */
+div.dash { grid-template-rows: var(--s5) minmax(0, 1fr); height: 100dvh; }
+.dtop { padding: 0 var(--s3); gap: var(--s2); }
+.dbrand { font-family: var(--serif); font-size: var(--t2); font-weight: 400; letter-spacing: 0.01em; }
+.dnav { top: calc(var(--s5) + 3px); right: var(--s2); width: min(377px, calc(100vw - var(--s3))); gap: 0; padding: var(--s1); }
+.dnav .nmain, .dnav .nmore { display: flex; flex-direction: column; }
+.dnav [hidden] { display: none !important; }
+.stage { grid-template-rows: auto minmax(0, 1fr) auto; padding: 0 var(--s2) var(--s2); gap: 0; }
+.dverdict { padding: var(--s3) var(--s2) var(--s2); }
+.dverdict .vh { font-family: var(--serif); font-size: var(--t2); font-weight: 400; line-height: 1.382; }
+.figwrap { padding: 0; }
+.stage .fig { overflow: visible; }
+.lact { grid-row: 3; display: flex; flex-direction: column; align-items: center; gap: var(--s1); padding-top: var(--s2); }
+.lcta { flex-direction: row; gap: var(--s3); margin: 0; flex-wrap: wrap; justify-content: center; }
+.lbtn { min-width: 0; padding: 0 var(--s4); min-height: 55px; font-size: var(--t1); font-weight: 600; letter-spacing: 0.04em; border-radius: var(--s5); }
+.lnext { font-size: var(--t1); }
+.lmove { margin-top: 0; font-size: var(--t1); color: var(--muted); }
+.lcta .lbtn, .lcta .dprimary { min-height: 55px; }
+
+/* Flower: hairlines only. */
+.flower .lat { stroke-width: 0.8; stroke-opacity: 0.42; }
+.flower .lat.bound { stroke-opacity: 0.6; }
+.flower .lat.bound2 { stroke-opacity: 0.22; }
+.flower .dfill .dnear, .flower .dfill .dfar { fill-opacity: 0.05; }
+
+/* Area names: small caps, a dot, a hairline progress arc. Never a pill. */
+.flower .plabel .lhit { fill-opacity: 0; }
+.flower .petal-label { font-family: var(--sans); font-size: 21px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; fill: var(--fg); stroke: none; paint-order: normal; }
+.flower .petal-label .pct { display: none; }
+.flower .ldot { fill: var(--c, var(--gold)); }
+.flower .parc-track { fill: none; stroke: var(--line); stroke-width: 1.5; }
+.flower .parc-fill { fill: none; stroke: var(--gold); stroke-width: 2; stroke-linecap: round; }
+.flower .plabel:focus-visible .lhit { stroke: var(--accent); stroke-width: 2; fill-opacity: 0; }
+
+/* Stars. */
+.flower .star { cursor: pointer; outline: none; --c: var(--star); }
+.flower .star .sg1 { fill: var(--c); fill-opacity: calc(0.12 * var(--b, 1)); }
+.flower .star .sg2 { fill: var(--c); fill-opacity: calc(0.26 * var(--b, 1)); }
+.flower .star .score { fill: var(--star); stroke: var(--c); stroke-width: 1; fill-opacity: calc(0.55 + 0.45 * var(--b, 1)); }
+.flower .star.t0 .score { fill: var(--star-core); stroke: var(--c); stroke-width: 1.2; }
+.flower .star .score.hollow { fill: var(--bg); fill-opacity: 0.85; stroke: var(--c); }
+.flower .star .twinkle { animation: twinkle var(--td, 6s) ease-in-out var(--tw, 0s) infinite; }
+@keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.62; } }
+.flower .star.done .twinkle { animation: none; opacity: 1; }
+.flower .star.done .score { fill: var(--star-core); fill-opacity: 1; }
+.flower .star .sring { stroke: var(--star); stroke-opacity: 0.6; }
+.flower .star.overdue .twinkle { opacity: 0.7; animation: none; }
+.flower .star .shalo { stroke: var(--c); stroke-opacity: 0.35; }
+.flower .star .flagring { stroke: var(--fg); stroke-opacity: 0.5; }
+.flower .star:focus-visible .score, .flower .star:hover .score { stroke-width: 2.2; }
+.flower .star:focus-visible .hit { stroke: var(--accent); stroke-width: 2; }
+.flower .star.parked { display: none; }
+@media (prefers-reduced-motion: reduce) { .flower .star .twinkle { animation: none; } }
+
+/* Constellations: the faintest line, fully drawn on hover or when an area is open. */
+.flower .const { stroke: var(--c, var(--star)); stroke-width: 1; stroke-opacity: 0; pointer-events: none; transition: stroke-opacity 0.4s; }
+.flower .const.on { stroke-opacity: 0.7; }
+
+/* Hub: a luminous glass circle with a hairline gold ring. */
+.flower .hub-disc { fill: url(#f-orb); stroke: var(--gold); stroke-opacity: 0.9; stroke-width: 1.2; }
+.flower .hub-mono { font-family: var(--serif); font-size: 34px; font-weight: 400; fill: var(--fg); }
+.flower .hub-num, .flower .hub-name, .flower .hub-prog, .flower .hub-track { display: none; }
+.flower .hub-photo { pointer-events: none; }
+
+/* Panels over glass: large poem-like typography. */
+.pback { position: fixed; inset: 0; z-index: 40; background: rgba(10, 19, 48, 0.28); }
+.apanel { position: fixed; z-index: 41; top: 0; right: 0; bottom: 0; width: min(610px, 100vw); overflow-y: auto; padding: var(--s4) var(--s4) var(--s5); background: var(--glass-2); -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5); border-left: 1px solid var(--edge); }
+.apanel .pclose { position: absolute; top: var(--s2); right: var(--s2); min-height: 44px; }
+.iam-kicker { margin: var(--s4) 0 var(--s1); font-size: var(--t1); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.iam-name { margin: 0 0 var(--s3); font-family: var(--serif); font-size: var(--t3); font-weight: 400; }
+.iam-head { margin: 0 0 var(--s3); font-family: var(--serif); font-size: var(--t3); font-weight: 400; line-height: 1.236; }
+.iam-poem { display: flex; flex-direction: column; gap: var(--s2); margin-bottom: var(--s3); }
+.iam-line { margin: 0; font-family: var(--serif); font-size: var(--t3); font-weight: 400; line-height: 1.236; }
+.iam-empty { color: var(--muted); }
+.iam-edit { display: flex; flex-direction: column; gap: var(--s2); margin: var(--s2) 0 var(--s3); }
+.iam-edit[hidden] { display: none; }
+.iam-ta { width: 100%; font: inherit; font-family: var(--serif); font-size: var(--t2); line-height: 1.382; padding: var(--s2); border-radius: var(--s3); border: 1px solid var(--line); background: var(--soft); color: var(--fg); resize: vertical; }
+.iam-row { display: flex; gap: var(--s2); align-items: center; }
+.iam-msg { margin: 0; font-size: var(--t1); color: var(--muted); min-height: var(--s3); }
+.iam-drafts { display: flex; flex-direction: column; gap: var(--s1); }
+.iam-draft { text-align: left; font-family: var(--serif); font-size: var(--t2); padding: var(--s2); border-radius: var(--s3); border: 1px solid var(--line); background: var(--soft); color: var(--fg); cursor: pointer; min-height: 44px; }
+.iam-tag { display: inline-block; margin-right: var(--s1); font-family: var(--sans); font-size: var(--t1); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.iam-hist summary { cursor: pointer; font-size: var(--t1); color: var(--muted); min-height: 44px; display: flex; align-items: center; }
+.alist { list-style: none; margin: var(--s3) 0 0; padding: 0; }
+.alist-row { display: flex; justify-content: space-between; gap: var(--s2); width: 100%; min-height: 44px; padding: var(--s1) 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--fg); font-size: var(--t1); text-align: left; cursor: pointer; }
+.alist-row time { color: var(--muted); white-space: nowrap; }
+.iam-editbtn { min-height: 44px; }
+
+/* Line page: a centered, comfortable column, glass phone, dots big enough to read and tap, a full wrapping legend. */
+.linepage { width: min(610px, 100%); margin: 0 auto; padding: var(--s3) var(--s2) var(--s4); gap: var(--s3); box-sizing: border-box; align-items: stretch; }
+.linepage .lnote, .linepage .lcap, .linepage .lempty { font-size: var(--t1); text-align: center; }
+.linepage .lempty { padding: var(--s3) 0; }
+.ldots-wrap { width: 100%; align-items: center; gap: var(--s2); }
+.ldots { grid-template-columns: repeat(7, 34px); gap: var(--s1); max-width: none; justify-content: center; }
+.ld { min-width: 0; width: 34px; height: 34px; aspect-ratio: auto; }
+.llegend { font-size: var(--t1); line-height: 1.5; text-align: center; max-width: 377px; white-space: normal; overflow-wrap: anywhere; }
+.phone { background: var(--glass-2); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-color: var(--edge); }
+.lthread { max-height: none; overflow: visible; padding: 0; width: 100%; }
+.lcard { padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--s3); background: var(--glass-2); font-size: var(--t1); text-align: center; display: flex; flex-direction: column; gap: var(--s1); align-items: center; }
+.lcard b { font-weight: 600; }
+
+/* Night: a deep sky with silver-gold stars. These override the earlier night pills and gradients. */
+:root[data-theme="dark"] body { background: linear-gradient(180deg, #070E24 0%, #0A1330 55%, #12163A 100%); }
+:root[data-theme="dark"] .flower .lhit, :root[data-theme="dark"] .flower .plabel .lhit { fill: none; fill-opacity: 0; stroke: none; }
+:root[data-theme="dark"] .flower .petal-label { fill: #F3F6FF; stroke: none; font-weight: 600; }
+:root[data-theme="dark"] .flower .parc-fill { stroke: #F2C14E; }
+:root[data-theme="dark"] .flower .hub-mono { fill: #0B1538; }
+:root[data-theme="dark"] .flower .star .score.hollow { fill: #0A1330; }
+:root[data-theme="dark"] .flower .lat { stroke-opacity: 0.3; }
+:root[data-theme="dark"] { --aura-o: 0.1; --bg-a: #070E24; --bg-b: #0A1330; --bg-c: #12163A; }
+
+/* A soft veil behind each area name keeps it readable over the lattice, in both themes. No stroke, so it never reads as a pill. */
+.flower .plabel .lhit, :root[data-theme="dark"] .flower .plabel .lhit { fill: var(--bg); fill-opacity: 0.96; stroke: none; rx: 13; }
+:root[data-theme="dark"] .flower .plabel .lhit { fill: #0A1330; }
+.flower .plabel.empty .lhit { display: none; }
+:root[data-theme="dark"] .flower .plabel .lhit { transform: none; fill-opacity: 0.96; }
+:root[data-theme="dark"] .flower .hub-disc { fill: #0F1B45; fill-opacity: 0.92; }
+:root[data-theme="dark"] .flower .hub-mono { fill: #F3F6FF; }
+:root[data-theme="dark"] .flower .hub-glare { display: none; }
