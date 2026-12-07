@@ -360,29 +360,66 @@ export function createBloom(container, opts = {}) {
     if (container.clientWidth !== W || container.clientHeight !== H) { hideCard(); build(); }
     if (reduce() || !W) { finishIntro(); return Promise.resolve(); }
     root.classList.add("opening");
-    const A = (el, kf, o) => { const a = el.animate(kf, { fill: "both", ...o }); anims.add(a); return a; };
+    const hold = [], EASE = "cubic-bezier(.45,0,.2,1)", OUT = "cubic-bezier(.22,.61,.36,1)";
+    const A = (el, kf, o) => { const a = el.animate(kf, { fill: "both", ...o }); anims.add(a); hold.push(a); return a; };
     const seed = [...gLines.querySelectorAll(".b-seed .b-c")], rest = [...gLines.querySelectorAll(".b-rest .b-c")], outer = gLines.querySelector(".b-outer");
-    const draw = (el, delay, dur, k = 1) => { const L = 2 * Math.PI * R * k * 1.01; el.style.strokeDasharray = `${f2(L)}px`; return A(el, [{ strokeDashoffset: `${f2(L)}px` }, { strokeDashoffset: "0px" }], { duration: dur, delay, easing: "cubic-bezier(.22,.61,.36,1)" }); };
-    const hold = [];
-    seed.forEach((el, i) => hold.push(draw(el, 250 + i * 300, 900)));                       // seed of life, one circle at a time
-    const r2 = rest; r2.forEach((el, i) => hold.push(draw(el, 2500 + i * 120, 900)));      // then the rest, ring by ring
-    if (outer) hold.push(draw(outer, 3800, 1100, 3));
-    hold.push(A(sun, [{ opacity: 0 }, { opacity: 1 }], { duration: 2200, delay: 3000, easing: "cubic-bezier(.22,.61,.36,1)" }));
-    hold.push(A(gHub, [{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 5000 }));
-    hold.push(A(gLab, [{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 4700 }));
-    hold.push(A(gPetal, [{ opacity: 0 }, { opacity: 1 }], { duration: 800, delay: 4200 }));
+    const U = 2 * Math.PI * R;                         // circle length; with pathLength=1 the browser scales px dashes to it
+    const dark = document.documentElement.dataset.theme === "dark";
+    const gT = svg("g", { class: "b-trace", "aria-hidden": "true" }); world.insertBefore(gT, gTravel); traceG = gT;
+    const gF = svg("g", { class: "b-flare", "aria-hidden": "true" }); world.append(gF); flareG = gF;
+    // a circle is traced: the line wipes in, a bright head runs in front of it, a softer tail cools into the hairline behind the head
+    const trace = (el, t0, dur, k = 1) => {
+      const L = U * k * 1.01; el.style.strokeDasharray = `${f2(L)}px`;
+      A(el, [{ strokeDashoffset: `${f2(L)}px` }, { strokeDashoffset: "0px" }], { duration: dur, delay: t0, easing: EASE });
+      const tail = Math.min(0.22 * k, 0.5), head = 0.028 * k;
+      [["b-tr b-tail", tail, 0], ["b-tr b-head", head, 1]].forEach(([cls, len]) => {
+        const c = el.cloneNode(false); c.removeAttribute("data-c"); c.setAttribute("class", cls); c.style.strokeDasharray = `${f2(len * U)}px ${f2(L * 2)}px`;
+        gT.append(c);
+        A(c, [{ strokeDashoffset: `${f2(len * U)}px`, opacity: 1 }, { strokeDashoffset: `${f2(-L * 0.96)}px`, opacity: 1, offset: 0.92 }, { strokeDashoffset: `${f2(-L)}px`, opacity: 0 }], { duration: dur * 1.04, delay: t0, easing: EASE });
+      });
+    };
+    // 0.00 dusk veil lifts as the sun rises
+    try { A(document.body, [{ opacity: dark ? 0.3 : 0.55 }, { opacity: dark ? 0.3 : 0.55, offset: 0.1 }, { opacity: 0 }], { duration: 4300, easing: OUT, pseudoElement: "::before" }); } catch { /* old engines: no veil */ }
+    // 0.30 one point of light
+    const ptg = `${prefix}ptg`; { const rg = svg("radialGradient", { id: ptg }); rg.append(svg("stop", { offset: "0", "stop-color": "#FFFFFF", "stop-opacity": "1" }), svg("stop", { offset: ".25", class: "b-pt1", "stop-opacity": ".85" }), svg("stop", { offset: "1", class: "b-pt1", "stop-opacity": "0" })); defs.append(rg); flareG.__rg = rg; }
+    const halo = svg("circle", { r: f2(R * 0.9), fill: `url(#${ptg})`, class: "b-ptg" }), core = svg("circle", { r: 2.6, class: "b-ptc" }); gF.append(halo, core);
+    A(halo, [{ opacity: 0, transform: "scale(.15)" }, { opacity: 1, transform: "scale(.5)", offset: 0.55 }, { opacity: 1, transform: "scale(.62)", offset: 0.78 }, { opacity: 0.85, transform: "scale(.5)" }], { duration: 1200, delay: 200, easing: OUT });
+    A(core, [{ opacity: 0, transform: "scale(.2)" }, { opacity: 1, transform: "scale(1)", offset: 0.5 }, { opacity: 1, transform: "scale(1.5)", offset: 0.75 }, { opacity: 0, transform: "scale(.8)" }], { duration: 1500, delay: 200, easing: OUT });
+    // 1.00 the Seed of Life, traced by hand
+    seed.forEach((el, i) => trace(el, i === 0 ? 700 : 1100 + (i - 1) * 140, 800));
+    // light travels outward through the lines
+    [1900, 2500, 3100].forEach((t0, i) => { const r = svg("circle", { r: f2(R), class: "b-ripple" }); gF.append(r); A(r, [{ transform: "scale(.4)", opacity: 0 }, { opacity: 0.55 - i * 0.1, offset: 0.25 }, { transform: "scale(3.1)", opacity: 0 }], { duration: 1400, delay: t0, easing: OUT }); });
+    // 3.00 the other twelve circles, ring by ring
+    rest.forEach((el, i) => trace(el, 2200 + i * 55, 750));
+    if (outer) trace(outer, 2900, 1100, 3);
+    // 2.60 the sun rises
+    const sb = sun.querySelector(".b-sunbloom");
+    A(sun, [{ opacity: 0, transform: `translateY(${f2(R * 3)}px)` }, { opacity: 1, transform: "translateY(0px)" }], { duration: 2300, delay: 2000, easing: OUT });
+    if (sb) A(sb, [{ transform: "scale(.7, .7)" }, { transform: "scale(1, 1)" }], { duration: 2400, delay: 2000, easing: OUT, composite: "add" });
+    A(gPetal, [{ opacity: 0 }, { opacity: 1 }], { duration: 1000, delay: 3200, easing: OUT });
+    A(gHub, [{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 3400, easing: OUT });
+    const pulse = svg("circle", { r: f2(R * 0.3), class: "b-bloom" }); gF.append(pulse); A(pulse, [{ opacity: 0, transform: "scale(.6)" }, { opacity: 0.7, transform: "scale(1)", offset: 0.2 }, { opacity: 0, transform: "scale(2.6)" }], { duration: 1300, delay: 3500, easing: OUT });
+    [...gLab.children].forEach((g, i) => A(g, [{ opacity: 0, transform: "translateY(5px)" }, { opacity: 1, transform: "translateY(0px)" }], { duration: 600, delay: 3700 + i * 55, easing: OUT }));
+    // 3.90 the seeds light in order of due date, nearest first, each with a small bloom that settles
     const gs = [...gGoals.children].sort((a, b) => Number(a.style.getPropertyValue("--k")) - Number(b.style.getPropertyValue("--k")));
-    gs.forEach((el, i) => hold.push(A(el, [{ opacity: 0, transform: el.dataset.t + " scale(.4)" }, { opacity: 1, transform: el.dataset.t + " scale(1)" }], { duration: 420, delay: 4300 + i * 40, easing: "cubic-bezier(.22,.61,.36,1)" })));
-    const total = 4300 + gs.length * 40 + 450;
+    const step = 40;
+    gs.forEach((el, i) => {
+      const t0 = 2900 + i * step, m = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(el.dataset.t || "");
+      A(el, [{ opacity: 0, transform: el.dataset.t + " scale(.15)" }, { opacity: 1, transform: el.dataset.t + " scale(1.32)", offset: 0.45 }, { opacity: 1, transform: el.dataset.t + " scale(1)" }], { duration: 700, delay: t0, easing: OUT });
+      if (m) { const r = svg("circle", { cx: m[1], cy: m[2], r: f2(R * 0.16), class: "b-sflare" }); gF.append(r); A(r, [{ opacity: 0, transform: "scale(.3)" }, { opacity: 0.7, transform: "scale(1)", offset: 0.3 }, { opacity: 0, transform: "scale(2.4)" }], { duration: 900, delay: t0 + 80, easing: OUT }); r.style.transformBox = "fill-box"; r.style.transformOrigin = "center"; }
+    });
+    const total = 2900 + gs.length * step + 700;
     introRun = new Promise((res) => {
-      const done = () => { clearTimeout(t); container.removeEventListener("pointerdown", skip); finishIntro(); res(); };
+      const done = () => { clearTimeout(t); clearTimeout(t2); container.removeEventListener("pointerdown", skip); finishIntro(); res(); };
       const skip = () => { hold.forEach((a) => { try { a.finish(); } catch { /* done */ } }); done(); };
-      const t = setTimeout(done, Math.min(5900, total)); timers.add(t);
+      const t = setTimeout(done, 4600); timers.add(t);                               // the page chrome joins at 5.5 while the last seeds settle
+      const t2 = setTimeout(() => { gT.remove(); gF.remove(); }, total + 80); timers.add(t2);
       container.addEventListener("pointerdown", skip, { once: true });
     });
     return introRun;
   }
-  function finishIntro() { root.classList.remove("opening"); root.classList.add("ready"); anims.forEach((a) => { try { if (a.playState !== "running") a.cancel(); } catch { /* ok */ } }); scheduleTravel(); }
+  let traceG = null, flareG = null;
+  function finishIntro() { root.classList.remove("opening"); root.classList.add("ready"); anims.forEach((a) => { try { if (a.playState !== "running") a.cancel(); } catch { /* ok */ } }); if (traceG) { traceG.remove(); traceG = null; } scheduleTravel(); }
 
   /* ---------- API ---------- */
   // A fresh build places the world at once; the glide is only for zooms and gathers that follow. No slide-in from a corner on load.

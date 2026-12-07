@@ -338,3 +338,17 @@ body.menu-open .dock, body.menu-open .dfilter { opacity: 0; pointer-events: none
 .bloom.opening .b-sweep { opacity: 0; }
 :root[data-theme="dark"] .bloom .b-hubhalo { opacity: 0.16; }
 :root[data-theme="dark"] .bloom .b-sunbloom { opacity: 0.09; } :root[data-theme="dark"] .dverdict, :root[data-theme="dark"] .dock { text-shadow: 0 1px 10px rgba(16,24,80,.55); }
+
+/* The opening: dusk veil, a point of light, traced circles with a bright head, ripples, sun, seed flares */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: #101C44; opacity: 0; }
+.bloom .b-tr { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; pointer-events: none; }
+.bloom .b-tail { stroke: #FFF3C8; stroke-width: 2; opacity: 0.5; }
+.bloom .b-head { stroke: #FFFFFF; stroke-width: 3.4; filter: drop-shadow(0 0 5px #FFD98A) drop-shadow(0 0 12px #FFC764); }
+:root[data-theme="dark"] .bloom .b-tail { stroke: #FFE9B0; }
+.bloom .b-pt1 { stop-color: var(--sun-1); }
+.bloom .b-ptc { fill: #fff; filter: drop-shadow(0 0 6px #FFE4A0) drop-shadow(0 0 16px #FFC764); }
+.bloom .b-ptg, .bloom .b-ptc, .bloom .b-sflare, .bloom .b-flare circle { transform-box: fill-box; transform-origin: center; }
+.bloom .b-ripple { fill: none; stroke: #FFF3C8; stroke-width: 22px; vector-effect: none; filter: blur(9px); transform-origin: 0 0; }
+.bloom .b-sflare { fill: none; stroke: #FFE4A0; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.bloom .b-flare .b-bloom { transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: reduce) { body::before { display: none; } }

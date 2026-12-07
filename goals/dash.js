@@ -1,7 +1,7 @@
 // The dashboard shell: top bar, Today panel, the flower, Next Move, Scoreboard, the 13 week quilt, overlays and the mobile sheet.
 // It reads state through ctx.getS() and writes only through the ctx functions, so every save goes down the same paths as before.
 import { h, addDays, daysBetween, shortDate, longDate, dayOfWeek, reducedMotion } from "./util.js?v=2";
-import { createBloom, svg } from "./bloom.js?v=31";
+import { createBloom, svg } from "./bloom.js?v=33";
 import { buildOptin } from "./optin.js?v=2";
 const colorOf = (d) => (d && d.color) || "#C9A24A";
 import { paceStat } from "./growth.js?v=5";
@@ -775,7 +775,7 @@ export function createDash(ctx) {
       el.themeBtn.addEventListener("click", () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
       document.addEventListener("keydown", onKey);
       updateAll();
-      if (playIntro) { const fin = () => el.root.classList.remove("holding"); requestAnimationFrame(() => flower.intro().then(fin, fin)); setTimeout(fin, 7000); }
+      if (playIntro) { const fin = () => el.root.classList.remove("holding"); requestAnimationFrame(() => flower.intro().then(fin, fin)); setTimeout(fin, 6000); }
       el.caption.hidden = !!lsGet("goals_caption_seen");
       el.line.glowDomain().then((d) => { if (d && flower) flower.bloom(d); });
     },
