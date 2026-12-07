@@ -145,7 +145,7 @@ export function createBloom(container, opts = {}) {
         const hit = svg("rect", { x: f2(bb.x - 21), y: f2(bb.y - padY), width: f2(bb.width + 30), height: f2(bb.height + 2 * padY), class: "b-lhit", fill: "transparent" });
         g.prepend(hit);
         { const dot = svg("circle", { cx: f2(bb.x - 9), cy: f2(bb.y + bb.height / 2 - 0.5), r: 3, class: "b-ldot" }); dot.style.fill = areaColor(g.__d.id); g.append(dot); }
-        if (labelMask) { const hole = svg("rect", { x: f2(bb.x - 14), y: f2(bb.y - 7), width: f2(bb.width + 28), height: f2(bb.height + 14), rx: 7, fill: "#000" }); hole.style.filter = "blur(4px)"; labelMask.append(hole); }
+        if (labelMask) { const hole = svg("rect", { x: f2(bb.x - 22), y: f2(bb.y - 8), width: f2(bb.width + 44), height: f2(bb.height + 16), rx: 7, fill: "#000" }); hole.style.filter = "blur(4px)"; labelMask.append(hole); }
         if (!g.__side) holes.push(svg("rect", { x: f2(bb.x - 27), y: f2(bb.y - 5), width: f2(bb.width + 42), height: f2(bb.height + 8), fill: "#000" }));
       }
       const m = defs.querySelector(`#${prefix}ringmask`); if (m) holes.forEach((h) => m.append(h));
