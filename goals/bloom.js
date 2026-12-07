@@ -74,7 +74,7 @@ export function createBloom(container, opts = {}) {
     // gradient strokes: champagne at the top, deeper gold below
     const lg = svg("linearGradient", { id: `${prefix}lg`, gradientUnits: "userSpaceOnUse", x1: 0, y1: f2(-3 * R), x2: 0, y2: f2(3 * R) });
     lg.append(svg("stop", { offset: "0", class: "b-ln1" }), svg("stop", { offset: "1", class: "b-ln2" }));
-    const sg = svg("radialGradient", { id: `${prefix}sun` }); sg.append(svg("stop", { offset: "0", class: "b-sun1" }), svg("stop", { offset: ".55", class: "b-sun2" }), svg("stop", { offset: "1", class: "b-sun3", "stop-opacity": "0" }));
+    const sg = svg("radialGradient", { id: `${prefix}sun` }); sg.append(svg("stop", { offset: "0", class: "b-sun1" }), svg("stop", { offset: ".5", class: "b-sun2", "stop-opacity": ".55" }), svg("stop", { offset: "1", class: "b-sun3", "stop-opacity": "0" }));
     defs.append(lg, sg);
     sun.append(svg("ellipse", { class: "b-sunbloom", cx: f2(cx), cy: f2(H + R * 0.6), rx: f2(Math.max(W * 0.7, R * 6)), ry: f2(R * 5.2), fill: `url(#${prefix}sun)` }));
     // atmosphere: a larger, blurred second copy of the geometry

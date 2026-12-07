@@ -160,3 +160,9 @@ body.drawer-open .dock { opacity: 0; pointer-events: none; }
 .apanel textarea { font-family: var(--serif); font-size: var(--t-l); line-height: 1.382; color: var(--ink); background: var(--veil); border: var(--hair) solid var(--gold); border-radius: var(--r1); padding: var(--s2); }
 .biam-s.l { transform: translate(-100%, -50%); text-align: right; } .biam-s.r { transform: translate(0, -50%); text-align: left; }
 .bloom.gathered .b-labels { opacity: 0 !important; }
+
+.apanel li, .apanel .gl, .apanel .grow, .apanel a, .apanel [class*="goal"] { font-family: var(--serif); }
+.apanel [class*="goal"], .apanel li { font-size: var(--t-m); color: var(--ink); }
+.apanel time, .apanel .due { font-family: var(--sans); font-size: var(--t-s); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.mg { font-family: var(--serif); }
+.bloom .b-halo circle { mix-blend-mode: normal; }
