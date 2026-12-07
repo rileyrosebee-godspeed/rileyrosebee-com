@@ -1,7 +1,7 @@
 // The dashboard shell: top bar, Today panel, the flower, Next Move, Scoreboard, the 13 week quilt, overlays and the mobile sheet.
 // It reads state through ctx.getS() and writes only through the ctx functions, so every save goes down the same paths as before.
 import { h, addDays, daysBetween, shortDate, longDate, dayOfWeek, reducedMotion } from "./util.js?v=2";
-import { createBloom, svg } from "./bloom.js?v=3";
+import { createBloom, svg } from "./bloom.js?v=4";
 const colorOf = (d) => (d && d.color) || "#C9A24A";
 import { paceStat } from "./growth.js?v=5";
 import { whyHere, fullDate, RING_YEARS } from "./flower-geometry.js?v=2";
@@ -143,7 +143,7 @@ export function createDash(ctx) {
     playIntro = !seenIntro && !reducedMotion();
     flower = createBloom(figure, { prefix: "b-", domains: S().domains, interactive: true, centerName: S().name || "", playIntro,
       hubImage: ctx.demoBar ? null : "/api/headshot?v=2", monogram: S().name || "R",
-      onOpen: (id) => ctx.openRoute(`goal/${id}`), onPetal: (id) => { const on = view.focusDomain !== id; setFocus(on ? id : null); if (on) openArea(id); }, onHub: () => (flower.isGathered() ? flower.gather.close() : openCenter()) });
+      onOpen: (id) => ctx.openRoute(`goal/${id}`), onPetal: (id) => { const on = view.focusDomain !== id; setFocus(on ? id : null); if (on) openArea(id); }, onHub: () => (flower.isGathered() ? flower.gather.close() : flower.gather(S().domains.map((x) => ({ id: x.id, text: (x.declaration || "").trim() })), { onPick: (id) => { flower.gather.close(); openArea(id); } })) });
     el.fig = figure;
     el.filterChip = h("button", { type: "button", class: "dfilter", hidden: true, "aria-label": "Back to all areas" });
     el.filterChip.addEventListener("click", () => setFocus(null));

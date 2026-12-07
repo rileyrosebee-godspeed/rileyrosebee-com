@@ -287,7 +287,7 @@ export function createBloom(container, opts = {}) {
     const i = slots().findIndex((d) => d && d.id === id); if (i < 0) return home;
     const c1 = geo.circles[1 + i], c2 = geo.circles[7 + i], mx = (c1.x + c2.x) / 2, my = (c1.y + c2.y) / 2;
     const aw = Math.max(120, W - (view.inset.r || 0)), ah = Math.max(120, H - (view.inset.b || 0));
-    const s = Math.max(1.2, Math.min(2.6, Math.min(aw, ah) / (3.0 * R)));
+    const s = Math.max(1.2, Math.min(1.9, Math.min(aw, ah) / (3.4 * R)));
     return { s, x: aw / 2 - mx * s, y: ah / 2 - my * s };
   }
   function applyCamera() {

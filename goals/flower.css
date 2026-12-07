@@ -153,3 +153,8 @@ body.menu-open .stage { filter: blur(3px); }
 .iam-head, .iam-name, .iam-line { font-family: var(--serif); font-weight: 400; font-size: var(--t-xl); line-height: 1.236; text-wrap: balance; color: var(--ink); }
 .iam-empty { opacity: 0.55; }
 @media (max-width: 899px) { .apanel { top: auto; left: 0; right: 0; width: 100%; max-height: 56dvh; border-left: 0; border-top: var(--hair) solid var(--edge); padding: var(--s3); } .iam-head, .iam-line, .iam-name { font-size: var(--t-l); } }
+
+body.drawer-open .dock { opacity: 0; pointer-events: none; }
+.apanel button, .apanel .linklike { font: 500 var(--t-s) var(--sans); letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink); background: none; border: 0; box-shadow: none; min-height: 44px; padding: 0 var(--s2); border-radius: var(--r1); cursor: pointer; }
+.apanel button[type="submit"], .apanel .primary, .apanel button.save, .apanel .iam-save, .apanel .dprimary { border: var(--hair) solid var(--gold); background: var(--veil); padding: 0 var(--s3); }
+.apanel textarea { font-family: var(--serif); font-size: var(--t-l); line-height: 1.382; color: var(--ink); background: var(--veil); border: var(--hair) solid var(--gold); border-radius: var(--r1); padding: var(--s2); }
