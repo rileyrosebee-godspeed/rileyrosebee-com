@@ -450,7 +450,7 @@ export function createFlower(container, opts) {
       by("r1").forEach((e, k) => pop(e, 260 + k * 60));
       [...by("r2a"), ...by("r2d")].forEach((e, k) => pop(e, 700 + k * 50));
       fade(bound, 1400, 300); fade(bound2, 1500, 300);
-      fade(gFill, 1600, 500); fade(gLens, 1700, 500); fade(gBloom, 1800, 500); fade(gLab, 1800, 400); fade(gHub, 1300, 600);
+      fade(gFill, 1600, 500); fade(gLens, 1700, 500); fade(gBloom, 1800, 500); fade(gLab, 900, 300); fade(gHub, 1300, 600);
       [...gDots.children].forEach((d, k, all) => pop(d, 2000 + Math.min(800, k * (800 / Math.max(1, all.length))), 220));
       const finish = () => { anims.forEach((a) => { try { a.finish(); } catch { /* done */ } }); document.removeEventListener("keydown", finish, true); container.removeEventListener("pointerdown", finish, true); };
       document.addEventListener("keydown", finish, true); container.addEventListener("pointerdown", finish, true);
