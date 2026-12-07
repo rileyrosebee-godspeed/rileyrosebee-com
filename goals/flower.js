@@ -103,7 +103,7 @@ export function createFlower(container, opts) {
   for (let i = 0; i < 6; i++) {
     const a = geo.a0 + 60 * i, rr = 3.33 * R, x = Math.cos((a * Math.PI) / 180) * rr, y = Math.sin((a * Math.PI) / 180) * rr;
     const lg = svg("g", { class: "plabel", "data-slot": i });
-    const rect = svg("rect", { class: "lhit", x: x - 85, y: y - 26, width: 170, height: 52 });
+    const rect = svg("rect", { class: "lhit", x: x - 110, y: y - 28, width: 220, height: 56 });
     const text = svg("text", { x: f2(x), y: f2(y - 3), "text-anchor": "middle", class: "petal-label" });
     lg.append(rect, text);
     const arcR = geo.bounding.r, A0 = a - 13, pt = (deg) => [Math.cos((deg * Math.PI) / 180) * arcR, Math.sin((deg * Math.PI) / 180) * arcR];
