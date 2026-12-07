@@ -171,7 +171,8 @@ export function createBloom(container, opts = {}) {
     sorted.forEach((g, k) => {
       const p = pos[g.id], w = warmth(g), done = g.status === "done", late = !done && g.due < (view.todayIso || "0");
       const tier = g.tier === 0 ? 1 : g.tier === 1 ? 0.78 : 0.6, core = R * 0.05 * tier, halo = core * 4.6;
-      const grp = svg("g", { class: "b-g" + (done ? " done" : "") + (late ? " late" : "") + (g.bridge && p.bridge ? " lens" : ""), "data-id": g.id, "data-d": g.domain, transform: `translate(${f2(p.x)} ${f2(p.y)})`, tabindex: interactive ? 0 : -1, role: "button", "aria-label": dotLabel(g) });
+      const grp = svg("g", { class: "b-g" + (done ? " done" : "") + (late ? " late" : "") + (g.bridge && p.bridge ? " lens" : ""), "data-id": g.id, "data-d": g.domain, tabindex: interactive ? 0 : -1, role: "button", "aria-label": dotLabel(g) });
+      grp.dataset.t = `translate(${f2(p.x)}px, ${f2(p.y)}px)`; grp.style.transform = grp.dataset.t;
       grp.style.setProperty("--k", k); grp.style.setProperty("--ph", `${(k * 1.7) % 9}s`);
       const col = mix(C.cool, C.warm, w);
       const hg = svg("g", { class: "b-halo" }), ho = svg("circle", { r: f2(halo) }), hi = svg("circle", { r: f2(halo * 0.5) }); ho.style.fill = col; hi.style.fill = col; ho.style.opacity = f2(0.2 + 0.28 * w + (done ? 0.12 : 0)); hi.style.opacity = f2(0.34 + 0.4 * w + (done ? 0.2 : 0)); hg.append(ho, hi);
@@ -321,6 +322,7 @@ export function createBloom(container, opts = {}) {
   /* ---------- the opening ---------- */
   let introRun = null;
   function intro() {
+    if (container.clientWidth !== W || container.clientHeight !== H) { hideCard(); build(); }
     if (reduce() || !W) { finishIntro(); return Promise.resolve(); }
     root.classList.add("opening");
     const A = (el, kf, o) => { const a = el.animate(kf, { fill: "both", ...o }); anims.add(a); return a; };
@@ -335,7 +337,7 @@ export function createBloom(container, opts = {}) {
     hold.push(A(gLab, [{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 4700 }));
     hold.push(A(gPetal, [{ opacity: 0 }, { opacity: 1 }], { duration: 800, delay: 4200 }));
     const gs = [...gGoals.children].sort((a, b) => Number(a.style.getPropertyValue("--k")) - Number(b.style.getPropertyValue("--k")));
-    gs.forEach((el, i) => hold.push(A(el, [{ opacity: 0, transform: el.getAttribute("transform") + " scale(.4)" }, { opacity: 1, transform: el.getAttribute("transform") + " scale(1)" }], { duration: 420, delay: 4300 + i * 40, easing: "cubic-bezier(.22,.61,.36,1)" })));
+    gs.forEach((el, i) => hold.push(A(el, [{ opacity: 0, transform: el.dataset.t + " scale(.4)" }, { opacity: 1, transform: el.dataset.t + " scale(1)" }], { duration: 420, delay: 4300 + i * 40, easing: "cubic-bezier(.22,.61,.36,1)" })));
     const total = 4300 + gs.length * 40 + 450;
     introRun = new Promise((res) => {
       const done = () => { clearTimeout(t); container.removeEventListener("pointerdown", skip); finishIntro(); res(); };
