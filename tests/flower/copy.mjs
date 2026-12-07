@@ -13,7 +13,7 @@ for (const f of files) {
     if (/^(https?:|\/|\.|#|[a-z-]+\s*:|M\d|[a-z]+-[a-z-]+$|\$\{)/.test(t) || /[{};=<>]|=>|\bfunction\b|\bconst\b|\breturn\b|\(\)/.test(t)) continue;
     if (/^[a-z0-9_.-]+(\s[a-z0-9_.-]+)*$/.test(t) && !/\s/.test(t)) continue;
     const issues = [];
-    if (/[—–]/.test(t)) issues.push("dash");
+    if (/[\u2014\u2013]/.test(t)) issues.push("dash");
     if (BAN.test(t)) issues.push("mystic word");
     if (/!/.test(t)) issues.push("exclamation");
     if (/\b(please|sorry|oops)\b/i.test(t)) issues.push("filler");
