@@ -583,9 +583,9 @@ export function createDash(ctx) {
       const edit = h("button", { type: "button", class: "dlink small iam-editbtn" }, lines.length ? "Edit" : "Write it"); 
       ed.hidden = lines.length > 0;
       edit.addEventListener("click", () => { ed.hidden = !ed.hidden; if (!ed.hidden) ed.querySelector("textarea").focus(); });
-      el.pbody.replaceChildren(h("p", { class: "iam-kicker" }, ctx.demoBar ? "Sample" : "Me"), h("h2", { class: "iam-name" }, nameOf()),
+      el.pbody.replaceChildren(...[h("p", { class: "iam-kicker" }, ctx.demoBar ? "Sample" : "Me"), h("h2", { class: "iam-name" }, nameOf()),
         lines.length ? h("div", { class: "iam-poem" }, ...lines.map((x) => h("p", { class: "iam-line" }, x))) : h("p", { class: "iam-line iam-empty" }, "Write your first I am."),
-        lines.length ? edit : null, ed);
+        lines.length ? edit : null, ed].filter(Boolean));
     };
     render(); el.apanel.setAttribute("aria-label", "My I am"); showPanel();
   }
@@ -600,9 +600,9 @@ export function createDash(ctx) {
       ed.hidden = !!decl;
       edit.addEventListener("click", () => { ed.hidden = !ed.hidden; if (!ed.hidden) ed.querySelector("textarea").focus(); });
       const list = h("ul", { class: "alist" }, ...goals.map((g) => { const b = h("button", { type: "button", class: "alist-row" }, h("span", { class: "alist-name" }, g.name), h("time", { datetime: g.due }, fullDate(g.due))); b.addEventListener("click", () => { closePanel(); ctx.openRoute(`goal/${g.id}`); }); return h("li", {}, b); }));
-      el.pbody.replaceChildren(h("p", { class: "iam-kicker" }, d.label),
+      el.pbody.replaceChildren(...[h("p", { class: "iam-kicker" }, d.label),
         decl ? h("h2", { class: "iam-head" }, decl) : h("h2", { class: "iam-head iam-empty" }, `Write your I am for ${d.label}.`),
-        decl ? edit : null, ed, goals.length ? list : h("p", { class: "lempty" }, "No goals here yet."));
+        decl ? edit : null, ed, goals.length ? list : h("p", { class: "lempty" }, "No goals here yet.")].filter(Boolean));
     };
     render(); el.apanel.setAttribute("aria-label", `${d.label}, I am`); showPanel();
   }
