@@ -32,7 +32,7 @@ function patternDefs(prefix) {
 }
 
 export function createFlower(container, opts) {
-  const { prefix = "f-", interactive = true, dashboard = false, onOpen = () => {}, onPetal = () => {}, onHub = () => {}, labelText = "Goal flower", centerLabel = "" } = opts;
+  const { prefix = "f-", interactive = true, dashboard = false, onOpen = () => {}, onPetal = () => {}, onHub = () => {}, labelText = "Goal flower", centerLabel = "", hubImage = null, monogram = "" } = opts;
   let domains = opts.domains || [];
   const geo = flowerGeometry(R);
   const root = svg("svg", { viewBox: `${VB.x} ${VB.y} ${VB.w} ${VB.h}`, role: "group", "aria-label": labelText, class: "flower" + (dashboard ? " dash" : "") });
@@ -106,13 +106,19 @@ export function createFlower(container, opts) {
     const rect = svg("rect", { class: "lhit", x: x - 85, y: y - 26, width: 170, height: 52 });
     const text = svg("text", { x: f2(x), y: f2(y - 3), "text-anchor": "middle", class: "petal-label" });
     lg.append(rect, text);
+    const arcR = geo.bounding.r, A0 = a - 13, pt = (deg) => [Math.cos((deg * Math.PI) / 180) * arcR, Math.sin((deg * Math.PI) / 180) * arcR];
+    const arcPath = (d0, d1) => { const [x0, y0] = pt(d0), [x1, y1] = pt(d1); return `M${f2(x0)} ${f2(y0)} A${f2(arcR)} ${f2(arcR)} 0 0 1 ${f2(x1)} ${f2(y1)}`; };
+    const ldot = svg("circle", { cx: f2(x), cy: f2(y - 24), r: 3.4, class: "ldot", "aria-hidden": "true" });
+    const atrack = svg("path", { d: arcPath(A0, A0 + 26), class: "parc-track", "vector-effect": "non-scaling-stroke", "aria-hidden": "true" });
+    const afill = svg("path", { d: arcPath(A0, A0 + 0.01), class: "parc-fill", "vector-effect": "non-scaling-stroke", "aria-hidden": "true" });
+    if (dashboard) lg.append(ldot, atrack, afill);
     if (dashboard) {
       lg.setAttribute("tabindex", "0"); lg.setAttribute("role", "button"); lg.setAttribute("aria-pressed", "false");
       const go = () => { const d = slots()[i]; if (d) onPetal(d.id); };
-      lg.addEventListener("click", go);
+      lg.addEventListener("click", go); lg.addEventListener("pointerenter", () => { const d = slots()[i]; if (d) hoverDomain(d.id); }); lg.addEventListener("pointerleave", () => hoverDomain(null));
       lg.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
     }
-    gLab.append(lg); labEls.push({ lg, text, x, y });
+    gLab.append(lg); labEls.push({ lg, text, x, y, afill, arcPath, A0 });
   }
 
   // ---- hub: momentum number, check-in ring, name ----
@@ -127,12 +133,22 @@ export function createFlower(container, opts) {
   const hubName = svg("text", { x: 0, y: 20, "text-anchor": "middle", class: "hub-name" });
   hubName.textContent = centerLabel; hubName.setAttribute("aria-hidden", "true");
   hubBtn.append(hubNum, hubName);
+  const clip = svg("clipPath", { id: `${prefix}hubclip` }); clip.append(svg("circle", { cx: 0, cy: 0, r: HUB - 1.5 })); defs.append(clip);
+  const face = svg("g", { class: "hub-face", "aria-hidden": "true" });
+  const mono = svg("text", { x: 0, y: 11, "text-anchor": "middle", class: "hub-mono" }); mono.textContent = (monogram || centerLabel || "R").slice(0, 1).toUpperCase();
+  face.append(mono);
+  if (hubImage) {
+    const im = svg("image", { href: hubImage, x: -HUB, y: -HUB, width: 2 * HUB, height: 2 * HUB, "clip-path": `url(#${prefix}hubclip)`, preserveAspectRatio: "xMidYMid slice", class: "hub-photo" });
+    mono.setAttribute("hidden", ""); im.addEventListener("load", () => mono.setAttribute("hidden", "")); im.addEventListener("error", () => { im.remove(); mono.removeAttribute("hidden"); });
+    face.append(im);
+  }
+  hubBtn.append(face);
   gHub.append(hubBtn);
   if (dashboard) { hubBtn.addEventListener("click", () => onHub()); hubBtn.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onHub(); } }); }
 
   // ---- abundance motion: a ring that leaves the hub every 9 seconds and a sparse field of motes drifting outward.
   // Transform and opacity only. Paused when the tab is hidden. Not built at all for reduced motion. ----
-  if (dashboard && !reduce()) {
+  if (!dashboard && !reduce()) {
     const edge = geo.outer.r;
     const halo = svg("circle", { cx: 0, cy: 0, r: HUB + 4, class: "halo", "vector-effect": "non-scaling-stroke" });
     halo.style.setProperty("--grow", String(f2((edge * 0.98) / (HUB + 4))));
@@ -214,8 +230,9 @@ export function createFlower(container, opts) {
       lab.text.replaceChildren();
       if (d) {
         const n = svg("tspan", { x: f2(lab.x), dy: 0 }); n.textContent = d.label;
-        const pc = svg("tspan", { x: f2(lab.x), dy: compact ? 24 : 17, class: "pct" }); pc.textContent = p == null ? " not started" : ` ${p}%`;
-        lab.text.append(n, pc);
+        lab.text.append(n);
+        lab.afill.setAttribute("d", lab.arcPath(lab.A0, lab.A0 + Math.max(0.01, 26 * ((p || 0) / 100))));
+        lab.afill.style.opacity = p ? 1 : 0;
         lab.lg.setAttribute("aria-label", p == null ? `${d.label} not started` : `${d.label} ${p}%`);
         lab.lg.setAttribute("aria-description", "Focus this area");
         lab.lg.setAttribute("aria-pressed", String(foc === d.id));
@@ -281,6 +298,50 @@ export function createFlower(container, opts) {
     return { z, x: cx - 0 / z, y: cy - 7 / z };
   };
 
+  // A goal as a star: a point of soft light. Size by tier, nearer dates burn brighter, done goals are fully lit with a faint ring,
+  // overdue goals dim and gain a soft halo (never red). Tier is also a shape, so color is never the only cue.
+  function drawStar(g, p, u, idx) {
+    const done = g.status === "done", parked = g.status === "parked", overdue = !done && !parked && g.due < (model.todayIso || "0000");
+    const near = Math.max(0, Math.min(1, 1 - Math.hypot(p.x, p.y) / geo.outer.r)), b = done ? 1 : 0.5 + 0.5 * near;
+    const rr = u(g.tier === 0 ? 4.6 : g.tier === 1 ? 3.4 : 2.6);
+    const dm = domains.find((d) => d.id === g.domain);
+    const grp = svg("g", { class: `dot star t${g.tier}` + (done ? " done" : "") + (overdue ? " overdue" : "") + (parked ? " parked" : ""), "data-id": g.id, "data-d": g.domain });
+    grp.style.setProperty("--c", colorOf(dm)); grp.style.setProperty("--b", b.toFixed(2)); grp.style.setProperty("--tw", `${((idx * 1.37) % 7).toFixed(2)}s`); grp.style.setProperty("--td", `${(5 + (idx % 5) * 1.1).toFixed(1)}s`);
+    if (interactive) { grp.setAttribute("tabindex", "0"); grp.setAttribute("role", "button"); } else grp.setAttribute("role", "img");
+    grp.setAttribute("aria-label", dotLabel(g));
+    const X = f2(p.x), Y = f2(p.y);
+    grp.append(svg("circle", { cx: X, cy: Y, r: f2(u(22)), fill: "transparent", class: "hit" }));
+    if (overdue) grp.append(svg("circle", { cx: X, cy: Y, r: f2(rr + u(9)), fill: "none", class: "shalo", "stroke-width": f2(u(1.4)) }));
+    const body = svg("g", { class: "twinkle" });
+    body.append(svg("circle", { cx: X, cy: Y, r: f2(rr * 4.4), class: "sg1" }), svg("circle", { cx: X, cy: Y, r: f2(rr * 2.4), class: "sg2" }));
+    if (g.tier === 0) { const s2 = rr * 2.2, t = rr * 0.6; body.append(svg("path", { d: `M${X} ${f2(p.y - s2)} L${f2(p.x + t)} ${f2(p.y - t)} L${f2(p.x + s2)} ${Y} L${f2(p.x + t)} ${f2(p.y + t)} L${X} ${f2(p.y + s2)} L${f2(p.x - t)} ${f2(p.y + t)} L${f2(p.x - s2)} ${Y} L${f2(p.x - t)} ${f2(p.y - t)} Z`, class: "score" })); }
+    else if (g.tier === 1) body.append(svg("circle", { cx: X, cy: Y, r: f2(rr), class: "score" }));
+    else body.append(svg("circle", { cx: X, cy: Y, r: f2(rr), class: "score hollow", "stroke-width": f2(u(1.3)) }));
+    grp.append(body);
+    if (done) grp.append(svg("circle", { cx: X, cy: Y, r: f2(rr + u(6)), fill: "none", class: "sring", "stroke-width": f2(u(1.1)) }));
+    if (g.flag) grp.append(svg("circle", { cx: X, cy: Y, r: f2(rr + u(6)), fill: "none", class: "flagring", "stroke-width": f2(u(1)), "stroke-dasharray": `${f2(u(2))} ${f2(u(3))}` }));
+    if (interactive) {
+      grp.addEventListener("pointerenter", () => { showCard(g, p); hoverDomain(g.domain); }); grp.addEventListener("pointerleave", () => { hideCard(); hoverDomain(null); });
+      grp.addEventListener("focus", () => { showCard(g, p); hoverDomain(g.domain); }); grp.addEventListener("blur", () => { hideCard(); hoverDomain(null); });
+      grp.addEventListener("click", (e) => { e.stopPropagation(); hideCard(); onOpen(g.id); });
+      grp.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); hideCard(); onOpen(g.id); } });
+    }
+    gDots.append(grp);
+  }
+  // Constellations: each area's goals joined in due-date order by the faintest line. Fully drawn only on hover or when the area is open.
+  const hoverDomain = (id) => { gLink.querySelectorAll(".const").forEach((e) => e.classList.toggle("on", !!id && e.dataset.d === id || (!id && e.dataset.d === model.focusDomain))); };
+  function drawConstellations(u) {
+    const by = {};
+    for (const g of shownGoals) if (pos[g.id] && g.status !== "parked") (by[g.domain] ||= []).push(g);
+    for (const [id, list] of Object.entries(by)) {
+      if (list.length < 2) continue;
+      list.sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : a.id < b.id ? -1 : 1));
+      const dm = domains.find((d) => d.id === id), path = svg("path", { d: list.map((g, k) => `${k ? "L" : "M"}${f2(pos[g.id].x)} ${f2(pos[g.id].y)}`).join(" "), class: "const", "data-d": id, "vector-effect": "non-scaling-stroke", fill: "none" });
+      path.style.setProperty("--c", colorOf(dm)); gLink.append(path);
+    }
+    hoverDomain(null);
+  }
+
   function drawDots() {
     const prevFocus = document.activeElement && root.contains(document.activeElement) ? document.activeElement.dataset.id : null;
     gDots.replaceChildren(); gLink.replaceChildren();
@@ -292,8 +353,10 @@ export function createFlower(container, opts) {
     if (model.focusDomain) { zt = zoomTarget(Object.values(pos)); pos = layoutGoals(shownGoals, geo, idsInOrder, { pxPerUnit: scalePx() * zt.z, minPx: 22 }); zt = zoomTarget(Object.values(pos)); }
     zoom = zt.z;
     const sc = scalePx() * zoom, u = (px) => px / sc;
+    let k = 0;
     for (const g of shownGoals) {
       const p = pos[g.id]; if (!p) continue;
+      if (dashboard) { drawStar(g, p, u, k++); continue; }
       const late = Number(g.due.slice(0, 4)) > model.yearLimit;
       const done = g.status === "done", parked = g.status === "parked";
       const rr = u(g.tier === 0 ? 7 : 5), hr = u(22);
@@ -324,6 +387,7 @@ export function createFlower(container, opts) {
       }
       gDots.append(grp);
     }
+    if (dashboard) drawConstellations(u);
     world.style.transform = zt.z === 1 ? "none" : `scale(${zt.z}) translate(${f2(-zt.x)}px, ${f2(-zt.y)}px)`;
     root.classList.toggle("zoomed", zt.z !== 1);
     if (prevFocus) gDots.querySelector(`[data-id="${CSS.escape(prevFocus)}"]`)?.focus({ preventScroll: true });
@@ -384,14 +448,14 @@ export function createFlower(container, opts) {
       const fade = (el, delay, dur = 400) => { try { anims.push(el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: dur, delay, easing: "ease-out", fill: "backwards" })); } catch { /* ignore */ } };
       const by = (ring) => geo.circles.map((c, i) => [c, latEls[i]]).filter(([c]) => c.ring === ring).map(([, e]) => e);
       pop(latEls[0], 0);
-      by("r1").forEach((e, k) => pop(e, 300 + k * 70));
-      [...by("r2a"), ...by("r2d")].forEach((e, k) => pop(e, 850 + k * 60));
-      fade(bound, 1650, 300); fade(bound2, 1750, 300);
-      fade(gFill, 1900, 500); fade(gLens, 2000, 500); fade(gBloom, 2100, 500); fade(gLab, 2100, 400); fade(gHub, 1500, 600);
-      [...gDots.children].forEach((d, k, all) => pop(d, 2300 + Math.min(850, k * (850 / Math.max(1, all.length))), 220));
+      by("r1").forEach((e, k) => pop(e, 260 + k * 60));
+      [...by("r2a"), ...by("r2d")].forEach((e, k) => pop(e, 700 + k * 50));
+      fade(bound, 1400, 300); fade(bound2, 1500, 300);
+      fade(gFill, 1600, 500); fade(gLens, 1700, 500); fade(gBloom, 1800, 500); fade(gLab, 1800, 400); fade(gHub, 1300, 600);
+      [...gDots.children].forEach((d, k, all) => pop(d, 2000 + Math.min(800, k * (800 / Math.max(1, all.length))), 220));
       const finish = () => { anims.forEach((a) => { try { a.finish(); } catch { /* done */ } }); document.removeEventListener("keydown", finish, true); container.removeEventListener("pointerdown", finish, true); };
       document.addEventListener("keydown", finish, true); container.addEventListener("pointerdown", finish, true);
-      setTimeout(finish, 3300);
+      setTimeout(finish, 3100);
       return finish;
     },
   };

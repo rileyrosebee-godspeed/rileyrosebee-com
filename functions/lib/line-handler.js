@@ -336,5 +336,7 @@ export async function lineState(db, now = new Date()) {
   }
   const last = days.results[days.results.length - 1];
   const glowGoal = last && last.aligned >= 2 && last.date >= addDays(t.date, -1) ? (goals.find((g) => g.tier === 0 && g.due >= t.date) || goals.find((g) => g.due >= t.date) || null) : null;
-  return { days: days.results, exchanges: groups.slice(-7), today: t.date, glow: glowGoal ? glowGoal.domain : null };
+  const cfg = await config(db), consent = await db.prepare("SELECT 1 AS ok FROM line_consent LIMIT 1").first();
+  const status = cfg.stopped === "1" ? "stopped" : cfg.paused === "1" ? "paused" : consent ? "on" : "not started";
+  return { days: days.results, exchanges: groups.slice(-7), today: t.date, glow: glowGoal ? glowGoal.domain : null, status };
 }
