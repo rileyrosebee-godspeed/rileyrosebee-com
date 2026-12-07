@@ -217,7 +217,7 @@ export function createBloom(container, opts = {}) {
     cardGoal = g; const p = pos[g.id]; if (!p) return;
     const dm = domains.find((d) => d.id === g.domain);
     const why = whyHere(g, label, order(), view.todayIso || "");
-    card.replaceChildren(mk(label(g.domain) + (g.bridge ? ` and ${label(g.bridge)}` : ""), "bc-k"), mk(g.name, "bc-t", "strong"), mk(`Due ${fullDate(g.due)}. ${why.replace(/^due [^,]+, /i, "").replace(/\.+$/, "").replace(/^./, (c) => c.toUpperCase())}.`, "bc-w"));
+    card.replaceChildren(mk(label(g.domain) + (g.bridge ? ` and ${label(g.bridge)}` : ""), "bc-k"), mk(g.name, "bc-t", "strong"), mk(`Due ${fullDate(g.due)}. ${why.replace(/^[^.]*\barea\.\s*/i, "").replace(/^due [^,]+, so /i, "").replace(/^due [^,]+, /i, "").replace(/\.+$/, "").replace(/^./, (c) => c.toUpperCase())}.`, "bc-w"));
     if (pinned) { const b = mk("Open", "bc-open", "button"); b.type = "button"; b.addEventListener("click", () => { hideCard(); onOpen(g.id); }); card.append(b); }
     card.hidden = false; card.classList.toggle("pinned", !!pinned);
     place(p);
@@ -325,7 +325,7 @@ export function createBloom(container, opts = {}) {
     root.classList.add("opening");
     const A = (el, kf, o) => { const a = el.animate(kf, { fill: "both", ...o }); anims.add(a); return a; };
     const seed = [...gLines.querySelectorAll(".b-seed .b-c")], rest = [...gLines.querySelectorAll(".b-rest .b-c")], outer = gLines.querySelector(".b-outer");
-    const draw = (el, delay, dur, k = 1) => { const L = 2 * Math.PI * R * k * 1.01; el.style.strokeDasharray = `${f2(L)}`; return A(el, [{ strokeDashoffset: f2(L) }, { strokeDashoffset: 0 }], { duration: dur, delay, easing: "cubic-bezier(.22,.61,.36,1)" }); };
+    const draw = (el, delay, dur, k = 1) => { const L = 2 * Math.PI * R * k * 1.01; el.style.strokeDasharray = `${f2(L)}px`; return A(el, [{ strokeDashoffset: `${f2(L)}px` }, { strokeDashoffset: "0px" }], { duration: dur, delay, easing: "cubic-bezier(.22,.61,.36,1)" }); };
     const hold = [];
     seed.forEach((el, i) => hold.push(draw(el, 250 + i * 300, 900)));                       // seed of life, one circle at a time
     const r2 = rest; r2.forEach((el, i) => hold.push(draw(el, 2500 + i * 120, 900)));      // then the rest, ring by ring

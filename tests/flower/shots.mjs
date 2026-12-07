@@ -12,7 +12,7 @@ async function open(w, h, theme, skipIntro = true) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2 }); const p = await ctx.newPage();
   await p.addInitScript(([t, s]) => { try { localStorage.setItem("goals_theme", t); sessionStorage.setItem("welcome_seen", "1"); if (s) sessionStorage.setItem("goals_intro", "1"); } catch {} }, [theme, skipIntro]);
   const errs = []; p.on("console", (m) => { if (["error", "warning"].includes(m.type())) errs.push(m.text().slice(0, 140)); }); p.on("pageerror", (e) => errs.push("pageerror " + e.message.slice(0, 140)));
-  await p.goto(base + "/goals/"); await p.fill("#pw", pw); await p.click("button[type=submit]"); await p.waitForSelector(".bloom");
+  await p.goto(base + "/goals/"); await p.fill("#pw", pw); await p.click("button[type=submit]"); await p.waitForSelector(".bloom"); await p.mouse.move(3, 3);
   return { ctx, p, errs };
 }
 if (frames) {
