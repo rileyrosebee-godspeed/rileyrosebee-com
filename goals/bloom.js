@@ -1,7 +1,7 @@
 // The Flower of Life as the whole experience. SVG, vanilla. Goals are small lights that grow out of the lattice.
 // API matches what dash.js needs: setDomains, update, setCenter, setHub, intro, bloom, pulseHub, domainProgress, overall, setFocus, gather, ungather.
 import { flowerGeometry, whyHere, fullDate } from "./flower-geometry.js?v=2";
-import { placeGoals, nearestCircle } from "./lattice.js?v=1";
+import { placeGoals, nearestCircle, separate, latticeNodes } from "./lattice.js?v=3";
 
 const NS = "http://www.w3.org/2000/svg";
 const f2 = (n) => Math.round(n * 100) / 100;
@@ -82,6 +82,8 @@ export function createBloom(container, opts = {}) {
     const at = svg("g", { class: "b-atm", transform: "scale(1.34)" });
     for (const c of geo.circles) at.append(svg("circle", { cx: f2(c.x), cy: f2(c.y), r: f2(R) }));
     atmos.append(at);
+    // echoes: the ring keeps radiating into the sky, slowly, so the space around the flower is lit rather than empty
+    [3.5, 4.3, 5.3].forEach((m, i) => { const e = svg("circle", { r: f2(R * m), class: "b-echo" }); e.style.setProperty("--i", i); atmos.append(e); });
     // the lattice. Seed circles (centre and the six around it) and the outer ring are a little stronger
     const ring = svg("g", { class: "b-ring" }), seed = svg("g", { class: "b-seed" }), rest = svg("g", { class: "b-rest" });
     geo.circles.forEach((c) => {
@@ -116,26 +118,42 @@ export function createBloom(container, opts = {}) {
       g.append(t); gLab.append(g);
       g.__t = t; g.__x = gx; g.__y = y; g.__d = d; g.__side = side;
     });
+    const nodePts = latticeNodes(geo).map((n) => [n.x, n.y, 0]);
     requestAnimationFrame(() => {
       const holes = [];
       for (const g of gLab.children) {
-        const t = g.__t; if (!t || !t.getBBox) continue; const bb = t.getBBox(); const padY = 8;
-        const dot = svg("circle", { cx: f2(bb.x - 9), cy: f2(g.__y), r: 2.3, class: "b-dot" });
+        const t = g.__t; if (!t || !t.getBBox) continue; let bb = t.getBBox(); const padY = 8;
+        if (g.__side) { // slide the name along the ring until no seed or lattice crossing sits under it or its dot
+          const pts = nodePts.concat(Object.values(pos || {}).map((q) => [q.x, q.y, 1])), hit = (dy) => pts.reduce((n, q) => n + (q[0] > bb.x - 16 && q[0] < bb.x + bb.width + 6 && q[1] > bb.y + dy - 4 && q[1] < bb.y + dy + bb.height + 4 ? (q[2] ? 2 : 1) : 0), 0);
+          let best = 0, bs = hit(0); for (const dy of [7, -7, 14, -14, 21, -21]) { const sc = hit(dy) + Math.abs(dy) / 40; if (sc < bs) { bs = sc; best = dy; } }
+          if (best) { t.setAttribute("y", f2(+t.getAttribute("y") + best)); g.__y += best; bb = t.getBBox(); }
+        }
         const hit = svg("rect", { x: f2(bb.x - 21), y: f2(bb.y - padY), width: f2(bb.width + 30), height: f2(bb.height + 2 * padY), class: "b-lhit", fill: "transparent" });
-        g.prepend(hit); g.append(dot);
-        if (!g.__side) holes.push(svg("rect", { x: f2(bb.x - 21), y: f2(bb.y - 4), width: f2(bb.width + 30), height: f2(bb.height + 8), fill: "#000" }));
+        g.prepend(hit);
+        if (!g.__side) holes.push(svg("rect", { x: f2(bb.x - 27), y: f2(bb.y - 5), width: f2(bb.width + 42), height: f2(bb.height + 8), fill: "#000" }));
       }
+      haloLabels();
       const m = defs.querySelector(`#${prefix}ringmask`); if (m) holes.forEach((h) => m.append(h));
     });
     if (interactive) for (const g of gLab.children) { const go = () => { hideCard(); onPetal(g.__d.id); }; g.addEventListener("click", go); g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }); }
     drawHub();
     applyTheme();
   }
+  // each area name sits on a halo of the sky behind it, so the plate is invisible but no line or seed shows between letters
+  function haloLabels() {
+    const hx = (n) => css(n) || "#FFFFFF", stops = [[0, hx("--sky-1")], [0.38, hx("--sky-m")], [0.66, hx("--sky-2")], [1, hx("--sky-3")]];
+    for (const g of gLab.children) {
+      const t = g.__t; if (!t) continue; const r = t.getBoundingClientRect(), f = Math.max(0, Math.min(1, (r.top + r.height / 2) / Math.max(1, innerHeight)));
+      let k = 0; while (k < 2 && f > stops[k + 1][0]) k++; const [f0, c0] = stops[k], [f1, c1] = stops[k + 1];
+      try { const sky = mix(c0, c1, (f - f0) / (f1 - f0)); t.style.setProperty("stroke", document.documentElement.dataset.theme === "dark" ? mix(sky, "#14286C", 0.22) : sky); } catch {}
+    }
+  }
   function applyTheme() {
     const v = (n, d) => css(n) || d;
     const set = (sel, prop, val) => root.querySelectorAll(sel).forEach((e) => e.style.setProperty(prop, val));
     set(".b-cg1", "stop-color", v("--seed-warm", "#E2A62E")); set(".b-cg2", "stop-color", v("--gold-l", "#C7AB68")); set(".b-ln1", "stop-color", v("--line-1", "#C9AE6B")); set(".b-ln2", "stop-color", v("--line-2", "#8A6A28"));
     set(".b-sun1", "stop-color", v("--sun-1", "#FFF6DC")); set(".b-sun2", "stop-color", v("--sun-2", "#F0DDAA")); set(".b-sun3", "stop-color", v("--sun-3", "#FFF"));
+    haloLabels();
     set(".b-pl1", "stop-color", v("--petal-1", "#FFF3C9")); set(".b-pl2", "stop-color", v("--petal-2", "#FFF3C9"));
   }
   new MutationObserver(() => { applyTheme(); drawGoals(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -166,17 +184,17 @@ export function createBloom(container, opts = {}) {
   function drawGoals() {
     gGoals.replaceChildren(); gArcs.replaceChildren();
     const live = goals.filter((g) => g.status !== "parked");
-    pos = placeGoals(live, geo, order());
+    pos = placeGoals(live, geo, order()); const near = separate(pos, R);
     const C = colors();
     const sorted = live.filter((g) => pos[g.id]).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : a.id < b.id ? -1 : 1));
     sorted.forEach((g, k) => {
       const p = pos[g.id], w = warmth(g), done = g.status === "done", late = !done && g.due < (view.todayIso || "0");
-      const tier = g.tier === 0 ? 1 : g.tier === 1 ? 0.78 : 0.6, core = R * 0.05 * tier, halo = core * 4.6;
+      const tier = g.tier === 0 ? 1 : g.tier === 1 ? 0.78 : 0.6, core = R * 0.05 * tier, nd = near[g.id] ?? 9 * R, halo = Math.max(core * 2.2, Math.min(core * 4.6, nd * 0.5)), dens = Math.min(1, halo / (core * 4.6));
       const grp = svg("g", { class: "b-g" + (done ? " done" : "") + (late ? " late" : "") + (g.bridge && p.bridge ? " lens" : ""), "data-id": g.id, "data-d": g.domain, tabindex: interactive ? 0 : -1, role: "button", "aria-label": dotLabel(g) });
       grp.dataset.t = `translate(${f2(p.x)}px, ${f2(p.y)}px)`; grp.style.transform = grp.dataset.t;
       grp.style.setProperty("--k", k); grp.style.setProperty("--ph", `${(k * 1.7) % 9}s`);
       const col = mix(C.cool, C.warm, w);
-      const hg = svg("g", { class: "b-halo" }), ho = svg("circle", { r: f2(halo) }), hi = svg("circle", { r: f2(halo * 0.5) }); ho.style.fill = col; hi.style.fill = col; ho.style.opacity = f2(0.2 + 0.28 * w + (done ? 0.12 : 0)); hi.style.opacity = f2(0.34 + 0.4 * w + (done ? 0.2 : 0)); hg.append(ho, hi);
+      const hg = svg("g", { class: "b-halo" }), ho = svg("circle", { r: f2(halo) }), hi = svg("circle", { r: f2(halo * 0.5) }); ho.style.fill = col; hi.style.fill = col; ho.style.opacity = f2((0.2 + 0.28 * w + (done ? 0.12 : 0)) * (0.55 + 0.45 * dens)); hi.style.opacity = f2((0.34 + 0.4 * w + (done ? 0.2 : 0)) * (0.7 + 0.3 * dens)); hg.append(ho, hi);
       const hit = svg("circle", { r: f2(Math.max(14, halo * 0.9)), fill: "transparent", class: "b-hit" });
       grp.append(hit, hg);
       const pct = Math.max(0, Math.min(100, done ? 100 : g.progress || 0));
@@ -227,11 +245,17 @@ export function createBloom(container, opts = {}) {
   function place(p) {
     const m = world.getScreenCTM(), cr = container.getBoundingClientRect(); if (!m) return;
     const px = m.a * p.x + m.c * p.y + m.e - cr.left, py = m.b * p.x + m.d * p.y + m.f - cr.top;
-    if (W < 640) { card.style.left = ""; card.style.top = ""; card.classList.add("sheet"); return; }
-    card.classList.remove("sheet");
-    const cw = card.offsetWidth, ch = card.offsetHeight; const out = px >= cx ? 1 : -1; let left = out > 0 ? px + 21 : px - cw - 21, top = py - ch / 2;
-    if (left + cw > W - 13) left = px - cw - 21; if (left < 13) left = Math.min(px + 21, W - cw - 13);
-    top = Math.max(13, Math.min(H - ch - 13, top)); card.style.left = `${f2(left)}px`; card.style.top = `${f2(top)}px`;
+    // beside the flower, outside the ring and its names, never over the lattice. If there is no room, a bottom sheet.
+    const cw = card.offsetWidth, ch = card.offsetHeight, ringHalf = m.a * 3 * R, out = px >= cx ? 1 : -1;
+    const room = (out > 0 ? W - cx : cx) - ringHalf - 14;
+    if (W < 640 || room < cw + 8) { card.style.left = ""; card.style.top = ""; card.classList.add("bsheet"); return; }
+    card.classList.remove("bsheet");
+    // beside the ring on the seed's side; slide up or down until it clears the area names
+    const left = out > 0 ? cx + ringHalf + 14 : cx - ringHalf - 14 - cw, names = [...gLab.children].map((g) => g.getBoundingClientRect()).map((r) => [r.top - cr.top - 6, r.bottom - cr.top + 6, r.left - cr.left, r.right - cr.left]);
+    const clear = (t) => names.every(([t0, b0, l0, r0]) => b0 < t || t0 > t + ch || r0 < left || l0 > left + cw);
+    let top = Math.max(13, Math.min(H - ch - 13, py - ch / 2)), best = top, bs = Infinity;
+    for (let d = 0; d <= H; d += 12) for (const sgn of [1, -1]) { const t = Math.max(13, Math.min(H - ch - 13, py - ch / 2 + sgn * d)); if (clear(t) && d < bs) { bs = d; best = t; } }
+    card.style.left = `${f2(left)}px`; card.style.top = `${f2(best)}px`;
   }
   function pin(g, focusOpen) { cardPinned = true; showCard(g, true); if (focusOpen) card.querySelector("button")?.focus(); }
   function hideCard() { cardPinned = false; card.hidden = true; cardGoal = null; }
@@ -306,7 +330,7 @@ export function createBloom(container, opts = {}) {
     if (comp) { // phone: the gathered flower rises, the six statements stack beneath it
       const s = 0.5, ty = Math.max(g * s + 70, H * 0.26); world.style.transform = `translate(${f2(cx)}px, ${f2(ty)}px) scale(${s})`;
       iamLayer.classList.add("stack"); iamLayer.style.setProperty("--top", `${f2(ty + 3 * R * s + 21)}px`);
-      sl.forEach((d, i) => { if (!d) return; const it = items.find((x) => x.id === d.id) || {}; const b = document.createElement("button"); b.type = "button"; b.className = "biam-s" + (it.text ? "" : " empty"); b.style.setProperty("--i", i); b.append(mk(d.label, "biam-k"), mk(it.text || "I am", "biam-t")); b.setAttribute("aria-label", `${d.label}. ${it.text || "Write your I am."}`); b.addEventListener("click", (e) => { e.stopPropagation(); onPick(d.id); }); iamLayer.append(b); });
+      sl.forEach((d, i) => { if (!d) return; const it = items.find((x) => x.id === d.id) || {}; const b = document.createElement("button"); b.type = "button"; b.className = "biam-s" + (it.text ? "" : " empty"); b.style.setProperty("--i", i); b.append(mk(d.label, "biam-k"), mk(it.text || "I am", "biam-t"), ...(it.text ? [] : [mk("Tap to write yours.", "biam-q")])); b.setAttribute("aria-label", `${d.label}. ${it.text || "Write your I am."}`); b.addEventListener("click", (e) => { e.stopPropagation(); onPick(d.id); }); iamLayer.append(b); });
     } else {
       iamLayer.classList.remove("stack"); const fs = Math.min(26, Math.max(18, W * 0.016));
       sl.forEach((d, i) => {
@@ -315,7 +339,7 @@ export function createBloom(container, opts = {}) {
         const gap = 34;
         b.style.left = `${f2(cx + (side ? c * g + (c < 0 ? -gap : gap) : 0))}px`; b.style.top = `${f2(cy + (side ? s * g : s * g + (s < 0 ? -gap : gap)))}px`; b.style.fontSize = `${fs}px`; b.style.setProperty("--i", i);
         if (side) b.style.maxWidth = `${f2(Math.max(120, W / 2 - Math.abs(c) * g - gap - 12))}px`;
-        b.append(mk(d.label, "biam-k"), mk(it.text || "I am", "biam-t")); b.setAttribute("aria-label", `${d.label}. ${it.text || "Write your I am."}`);
+        b.append(mk(d.label, "biam-k"), mk(it.text || "I am", "biam-t"), ...(it.text ? [] : [mk("Tap to write yours.", "biam-q")])); b.setAttribute("aria-label", `${d.label}. ${it.text || "Write your I am."}`);
         b.addEventListener("click", (e) => { e.stopPropagation(); onPick(d.id); });
         iamLayer.append(b);
       });

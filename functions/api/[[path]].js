@@ -5,6 +5,7 @@
 
 import { retrieve, describeSources } from "../lib/coach.js";
 import { lineState } from "../lib/line-handler.js";
+import { optinState, optinStart, optinVerify, optinRemove } from "../lib/line-optin.js";
 import { sampleLine } from "../lib/line-sample.js";
 
 const COOKIE = "rr_goals";
@@ -505,6 +506,14 @@ export async function onRequest({ request, env, waitUntil }) {
     if (parts[0] === "iam" && parts.length === 1 && method === "GET") return await getIam(db);
     if (parts[0] === "headshot" && parts.length === 1 && method === "GET") return await getHeadshot(db, role, request);
     if (parts[0] === "line" && parts.length === 1 && method === "GET") return json(role === "demo" ? sampleLine(denverDate()) : await lineState(db));   // the owner database is only ever reached as DB, the demo gets invented data
+    if (parts[0] === "line" && parts[1] === "optin") {   // owner only: the demo never collects a number
+      if (role !== "owner") return json({ error: "Not allowed." }, 403);
+      if (parts.length === 2 && method === "GET") return json(await optinState(env, db));
+      if (parts.length === 2 && method === "DELETE") { const [c, j] = await optinRemove(env, db); return json(j, c); }
+      if (parts.length === 2 && method === "POST") { let b; try { b = await request.json(); } catch { return bad(); } const [c, j] = await optinStart(env, db, b || {}); return json(j, c); }
+      if (parts.length === 3 && parts[2] === "verify" && method === "POST") { let b; try { b = await request.json(); } catch { return bad(); } const [c, j] = await optinVerify(env, db, b || {}); return json(j, c); }
+      return json({ error: "Not found." }, 404);
+    }
     if (parts[0] === "question" && method === "GET") return await getQuestion(db, Number(url.searchParams.get("principle")) || 0);
 
     let body = {};

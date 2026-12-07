@@ -47,7 +47,7 @@ div.dash { background: none; display: grid; grid-template-rows: var(--s5) minmax
 .bloom .b-sunbloom { animation: drift 14s var(--ease-io) infinite; }
 @keyframes breathe { 50% { opacity: 0.9; } }
 @keyframes drift { 50% { transform: translateY(-8px); } }
-:root[data-theme="dark"] .bloom .b-sunbloom { opacity: 0.4; }
+:root[data-theme="dark"] .bloom .b-sunbloom { opacity: 0.22; mix-blend-mode: screen; }
 .bloom.paused *, .bloom.opening .b-lines, .bloom.opening .b-sunbloom { animation-play-state: paused; }
 .bloom .b-world { transform-origin: 0 0; transform-box: view-box; transition: transform 700ms var(--ease-io); }
 .bloom .b-sun, .bloom .b-atmos { transition: transform var(--d4) var(--ease-out); }
@@ -97,9 +97,9 @@ div.dash { background: none; display: grid; grid-template-rows: var(--s5) minmax
 .dtop, .dock { transition: opacity var(--d4) var(--ease-out); }
 
 /* Card: a serif note beside the seed; a sheet on a phone */
-.bcard { position: absolute; z-index: 8; width: 233px; padding: var(--s3); background: var(--glass-2); border: var(--hair) solid var(--edge); border-radius: var(--r2); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); display: flex; flex-direction: column; gap: var(--s1); animation: rise var(--d3) var(--ease-out); }
+.bcard { position: absolute; z-index: 8; width: 244px; padding: var(--s3); background: var(--glass-2); border: var(--hair) solid var(--edge); border-radius: var(--r2); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); display: flex; flex-direction: column; gap: var(--s1); animation: rise var(--d3) var(--ease-out); }
 .bcard[hidden] { display: none; }
-.bcard.sheet { left: var(--s2); right: var(--s2); bottom: var(--s2); width: auto; padding: var(--s3) var(--s3) var(--s3); }
+.bcard.bsheet { left: var(--s2); right: var(--s2); bottom: var(--s2); width: auto; padding: var(--s3) var(--s3) var(--s3); }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 .bc-k { font: 500 var(--t-s) var(--sans); letter-spacing: var(--track); text-transform: uppercase; color: var(--ink-2); }
 .bc-t { font-family: var(--serif); font-size: var(--t-l); font-weight: 400; line-height: 1.382; text-wrap: balance; }
@@ -186,7 +186,7 @@ body.drawer-open .dock { opacity: 0; pointer-events: none; }
 /* Gate: the flower, one line, one field */
 .login { background: none; min-height: 100dvh; }
 .login-box { background: none !important; border: 0 !important; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; width: min(320px, 100%); justify-items: center; text-align: center; gap: var(--s3); }
-.gate-flower { width: min(55vw, 233px); color: var(--gold); animation: breathe 10s var(--ease-io) infinite; }
+.gate-flower { overflow: visible; width: min(60vw, 233px); color: var(--gold); animation: breathe 10s var(--ease-io) infinite; }
 .gate-line { margin: 0; font-family: var(--serif); font-size: var(--t-l); color: var(--ink); }
 .login-box input { width: 100%; height: 48px; text-align: center; font: 400 var(--t-m) var(--sans); letter-spacing: 0.3em; color: var(--ink); background: var(--veil); border: var(--hair) solid var(--gold); border-radius: var(--r1); }
 .login-box .btn { min-height: 44px; padding: 0 var(--s4); border-radius: var(--r1); border: var(--hair) solid var(--gold); background: none; color: var(--ink); font: 500 var(--t-s) var(--sans); letter-spacing: 0.28em; text-transform: uppercase; box-shadow: none; cursor: pointer; }
@@ -225,3 +225,66 @@ body.menu-open .dock, body.menu-open .dfilter { opacity: 0; pointer-events: none
 .mcard, .mcard:first-child { --ink: #1B2F5C; --ink-2: #43567F; --gold: #86672A; color: var(--ink); background: var(--ivory-card, #FBF8F0); border: var(--hair) solid rgba(134, 103, 42, 0.38); border-radius: 6px; padding: var(--s3) var(--s4); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .mcard:first-child .mline { font-size: var(--t-xl); }
 .bcard, .apanel, .phone, .lcard { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+
+/* Phone: the flower fills the width, and flower plus verdict sit as one group centred between bar and bottom */
+@media (max-width: 639px) {
+  .stage { grid-template-rows: auto auto; align-content: center; row-gap: var(--s2); }
+  .stage > .figwrap { aspect-ratio: 1 / 1; height: auto; width: min(100%, calc(100dvh - var(--s5) - 190px)); justify-self: center; min-width: 0; }
+  .stage > .dock { padding-bottom: 0; }
+  .dverdict .vh { line-height: 1.3; max-width: 15em; margin-inline: auto; text-wrap: balance; }
+}
+
+/* Echo rings in the sky: hairline, drifting outward and fading */
+.bloom .b-echo { fill: none; stroke: var(--gold-l); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: calc(0.3 - var(--i) * 0.09); transform-box: fill-box; transform-origin: center; animation: echo 9s var(--ease-io) infinite; animation-delay: calc(var(--i) * -3s); }
+@keyframes echo { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); opacity: calc(0.12 - var(--i) * 0.03); } }
+@media (prefers-reduced-motion: reduce) { .bloom .b-echo { animation: none; } }
+
+/* Twilight sky: saturated periwinkle that warms toward champagne at the foot; interpolated in OKLCH so it never greys */
+@supports (background: linear-gradient(in oklch, red, blue)) { :root[data-theme="dark"] body { background: linear-gradient(in oklch 180deg, var(--sky-1) 0%, var(--sky-m) 38%, var(--sky-2) 66%, var(--sky-3) 100%) fixed; } }
+
+/* The tap card: beside the flower when there is room, otherwise a sheet at the foot. Never over the lattice. */
+.bcard.bsheet { position: fixed; z-index: 20; left: 0; right: 0; bottom: var(--s2); top: auto; width: min(480px, calc(100% - 2 * var(--s2))); margin-inline: auto; }
+.dash:has(.bcard.bsheet:not([hidden])) .dock { opacity: 0; pointer-events: none; }
+
+/* Headshot grade toward the palette: a touch less saturation and a warm ivory cast. The source file is untouched. */
+.bloom .b-photo { filter: saturate(0.74) sepia(0.14) contrast(0.97) brightness(1.03); }
+
+/* Phone opt-in, inside the Menu Line card only */
+.mopt { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s2); margin-top: var(--s2); padding-top: var(--s2); border-top: var(--hair) solid var(--hairc); width: 100%; }
+.mopt:empty { display: none; }
+.mopt-in { width: 100%; min-height: 44px; padding: 0 var(--s2); font: 400 var(--t-m) var(--sans); letter-spacing: 0.06em; color: var(--ink); background: transparent; border: var(--hair) solid var(--gold); border-radius: var(--r1); }
+.mopt-in:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.mopt-consent { font-size: 0.8125rem; line-height: 1.5; }
+.mopt-link { background: none; border: 0; padding: 0; min-height: 44px; color: var(--ink-2); font: 500 var(--t-s) var(--sans); letter-spacing: 0.12em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.mopt-msg { margin: 0; font-size: var(--t-s); color: var(--ink); }
+.mopt-dev { color: var(--gold); }
+.mtop { background: var(--bar-solid, #EEF1F8); }
+:root[data-theme="dark"] .mtop { --bar-solid: #22448C; }
+
+/* An empty I am is an invitation, not a gray placeholder: the same serif at 55 percent ink, and one quiet line */
+.biam-s.empty .biam-t, .miam.empty .mit, .iam-empty { opacity: 1; color: color-mix(in srgb, var(--ink) 55%, transparent); }
+.biam-q, .miq, .iam-q { display: block; margin: 4px 0 0; font: 500 var(--t-s) var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: color-mix(in srgb, var(--ink) 72%, transparent); }
+.iam-blank { display: flex; flex-direction: column; gap: var(--s1); }
+.iam-q { margin: 0; }
+
+/* Print: the flower alone, in ink on white. No menu, no dock, no sky. */
+@media print {
+  html, body { background: #fff !important; color: #000; }
+  .dtop, .dock, .dfilter, .mdash, .bcard, .biam, .b-echo, .b-sunbloom, .b-atm, .b-travel, .b-fx { display: none !important; }
+  div.dash { display: block; height: auto; }
+  .stage { height: 7in; }
+  .stage > .figwrap { width: 7in; height: 7in; margin: 0 auto; }
+  .bloom .b-c { stroke: #5b4515 !important; opacity: 0.8; }
+  .bloom .b-name { fill: #000 !important; stroke: #fff !important; }
+  .bloom .b-core { fill: #fff !important; stroke: #000 !important; stroke-width: 1.2px; }
+  .bloom .b-halo { display: none; }
+  .bloom, .bloom * { animation: none !important; transition: none !important; }
+  @page { margin: 0.5in; }
+}
+
+/* Legibility plates: the area names carry a wide halo of the sky so no line or seed shows between letters */
+.bloom .b-name { stroke-width: 8px; stroke-opacity: 0.92; }
+.bloom.compact .b-name { stroke-width: 6px; stroke-opacity: 0.9; }
+:root[data-theme="dark"] .dock { background: linear-gradient(180deg, transparent 0, rgba(20, 40, 108, 0.88) 26%); }
+
+.bloom .b-name, .bloom.compact .b-name { stroke-opacity: 1; }

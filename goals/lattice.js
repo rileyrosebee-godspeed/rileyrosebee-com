@@ -62,3 +62,29 @@ export function nearestCircle(geo, x, y) {
   for (const c of geo.circles) { const d = Math.abs(Math.hypot(x - c.x, y - c.y) - geo.R); if (d < bd) { bd = d; best = c; } }
   return best;
 }
+
+// Visual separation. Seeds that share or neighbour a node are fanned apart so no two ever overlap.
+// pos: { id: {x,y,...} } (geo units). Moves points in place, keeps them near home and inside the ring.
+// Returns { id: nearest-neighbour distance } so the renderer can shrink halos by local density.
+export function separate(pos, R, { sep = 0.27, minHub = 0.55, iters = 120 } = {}) {
+  const ids = Object.keys(pos), S = sep * R, lim = 3 * R * 0.965, lo = minHub * R;
+  const home = Object.fromEntries(ids.map((id) => [id, [pos[id].x, pos[id].y]]));
+  for (let it = 0; it < iters; it++) {
+    let moved = false;
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+      const a = pos[ids[i]], b = pos[ids[j]]; let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+      if (d >= S) continue;
+      if (d < 1e-6) { const t = (i * 2.399963) % 6.2832; dx = Math.cos(t); dy = Math.sin(t); d = 1; }
+      const push = (S - d) / 2 + 0.01 * R, ux = dx / d, uy = dy / d;
+      a.x -= ux * push; a.y -= uy * push; b.x += ux * push; b.y += uy * push; moved = true;
+    }
+    for (const id of ids) {
+      const p = pos[id], h = home[id]; p.x += (h[0] - p.x) * 0.02; p.y += (h[1] - p.y) * 0.02;
+      const m = Math.hypot(p.x, p.y) || 1, c = Math.min(lim, Math.max(lo, m)); if (c !== m) { p.x *= c / m; p.y *= c / m; }
+    }
+    if (!moved && it > 8) break;
+  }
+  const near = {};
+  for (const id of ids) { let m = Infinity; for (const o of ids) if (o !== id) m = Math.min(m, Math.hypot(pos[id].x - pos[o].x, pos[id].y - pos[o].y)); near[id] = m; }
+  return near;
+}

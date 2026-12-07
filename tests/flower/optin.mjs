@@ -1,0 +1,27 @@
+// Phone opt-in flow in the Menu Line card. Usage: node tests/flower/optin.mjs <base> [shotdir]. Dry run: no text is sent.
+import { createRequire } from "node:module";
+const { chromium } = createRequire("/Users/rileyrosebee/rileyrosebee.com/private/gate/")("playwright");
+const [base, shot] = process.argv.slice(2); let fail = 0; const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) fail++; };
+const b = await chromium.launch({ executablePath: process.env.HOME + "/Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell" });
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, timezoneId: "America/Denver" }); const p = await ctx.newPage();
+await p.addInitScript(() => { localStorage.setItem("goals_theme", "light"); sessionStorage.setItem("welcome_seen", "1"); sessionStorage.setItem("goals_intro", "1"); });
+const bodies = []; p.on("request", (r) => { if (r.url().includes("/api/line/optin") && r.method() !== "GET") bodies.push(r.url()); });
+await p.goto(base + "/goals/"); await p.fill("#pw", process.env.GOALS_PASSWORD); await p.click("button[type=submit]"); await p.waitForSelector(".bloom");
+await p.evaluate(() => fetch("/api/line/optin", { method: "DELETE", credentials: "same-origin", headers: { "Content-Type": "application/json" } })); await p.reload(); await p.waitForSelector(".bloom");
+await p.click(".dmenu"); await p.waitForSelector(".mopt-in");
+ok(await p.locator("#dnav .mopt").count() === 1, "opt-in exists once, in the Menu");
+ok((await p.locator(".mopt .mopt-in").count()) === 1, "one number field");
+console.log("OPT:", JSON.stringify(await p.locator(".mopt").innerText())); ok(/11:11/.test(await p.locator(".mopt").innerText()) && /America\/Denver|America Denver/.test(await p.locator(".mopt").innerText()), "shows 11:11 and the detected time zone");
+ok(/STOP/.test(await p.locator(".mopt-consent").innerText()), "consent line with STOP");
+if (shot) await p.evaluate(() => document.querySelector(".mopt").scrollIntoView({ block: "center" })); await p.waitForTimeout(300); await p.screenshot({ path: shot + "/optin-1-number.png" });
+await p.fill(".mopt-in", "970 555 0142"); await p.click(".mopt .mact"); await p.waitForSelector(".mopt-dev", { state: "attached" }); 
+const dev = (await p.locator(".mopt-dev").innerText()).match(/\d{6}/)[0];
+ok(/no text was sent/i.test(await p.locator(".mopt-dev").innerText()), "dry run says no text was sent");
+if (shot) await p.evaluate(() => document.querySelector(".mopt").scrollIntoView({ block: "center" })); await p.waitForTimeout(300); await p.screenshot({ path: shot + "/optin-2-code.png" });
+await p.fill(".mopt-in", "000000"); await p.click(".mopt .mact"); await p.waitForSelector(".mopt-msg"); ok(/not right/.test(await p.locator(".mopt-msg").innerText()), "wrong code refused");
+await p.fill(".mopt-in", dev); await p.click(".mopt .mact"); await p.waitForSelector("text=ending 0142");
+ok(true, "right code confirms, shows only the last four digits");
+if (shot) await p.evaluate(() => document.querySelector(".mopt").scrollIntoView({ block: "center" })); await p.waitForTimeout(300); await p.screenshot({ path: shot + "/optin-3-on.png" });
+ok(bodies.every((u) => !/\d{7,}/.test(u)), "no number in any request URL");
+await p.click(".mopt-link"); await p.waitForSelector(".mopt-in"); ok(true, "remove returns to the form");
+await b.close(); process.exit(fail ? 1 : 0);

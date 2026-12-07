@@ -1,7 +1,8 @@
 // The dashboard shell: top bar, Today panel, the flower, Next Move, Scoreboard, the 13 week quilt, overlays and the mobile sheet.
 // It reads state through ctx.getS() and writes only through the ctx functions, so every save goes down the same paths as before.
 import { h, addDays, daysBetween, shortDate, longDate, dayOfWeek, reducedMotion } from "./util.js?v=2";
-import { createBloom, svg } from "./bloom.js?v=12";
+import { createBloom, svg } from "./bloom.js?v=22";
+import { buildOptin } from "./optin.js?v=2";
 const colorOf = (d) => (d && d.color) || "#C9A24A";
 import { paceStat } from "./growth.js?v=5";
 import { whyHere, fullDate, RING_YEARS } from "./flower-geometry.js?v=2";
@@ -103,7 +104,7 @@ export function createDash(ctx) {
         card("today", "Today", el.mNext = h("p", { class: "mline" }), el.mStreak = h("p", { class: "msmall" }), act("today-open", "Check in")),
         card("iam", "My I ams", el.mIams = h("div", { class: "miams" })),
         card("goals", "Goals", el.mGoals = h("div", { class: "mgoals" }), act("open-goals", "All goals")),
-        card("line", "The Line", el.mLine = h("p", { class: "mline" }), act("open-line", "Open the Line")),
+        card("line", "The Line", el.mLine = h("p", { class: "mline" }), act("open-line", "Open the Line"), ...(ctx.demoBar ? [] : [(el.optin = buildOptin()).el])),
         card("guide", "Guide", h("p", { class: "mline" }, "Ask anything. It answers plainly."), act("guide-open", "Ask the Guide")),
         card("prog", "Progress and review", el.mProg = h("div", { class: "mprog" }), h("div", { class: "mrow" }, act("open-progress", "Progress"), act("open-review", "Review"), act("open-history", "History"), act("open-growth", "Growth"))),
         card("set", "Settings", el.mWho, h("div", { class: "mrow" },
@@ -534,13 +535,13 @@ export function createDash(ctx) {
     const nx = nextMove();
     el.mNext.textContent = nx ? `Next: ${nx.name}. Due ${fullDate(nx.due)}.` : "Nothing is due. A quiet day.";
     const st = streak(); el.mStreak.textContent = st ? `${st} ${st === 1 ? "day" : "days"} in a row.` : "";
-    el.mIams.replaceChildren(...s.domains.map((d) => { const t = (d.declaration || "").trim(); const b = h("button", { type: "button", class: "miam" + (t ? "" : " empty"), "data-keep": "1" }, h("span", { class: "mik" }, d.label), h("span", { class: "mit" }, t || "I am")); b.addEventListener("click", () => { setMenuClosed(); openArea(d.id); }); return b; }));
+    el.mIams.replaceChildren(...s.domains.map((d) => { const t = (d.declaration || "").trim(); const b = h("button", { type: "button", class: "miam" + (t ? "" : " empty"), "data-keep": "1" }, h("span", { class: "mik" }, d.label), h("span", { class: "mit" }, t || "I am"), ...(t ? [] : [h("span", { class: "miq" }, "Tap to write yours.")])); b.addEventListener("click", () => { setMenuClosed(); openArea(d.id); }); return b; }));
     el.mGoals.replaceChildren(...s.domains.flatMap((d) => { const l = live.filter((g) => g.domain === d.id).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0)); if (!l.length) return []; return [h("h3", { class: "mgh" }, d.label), ...l.slice(0, 3).map((g) => { const b = h("button", { type: "button", class: "mg" }, h("span", { class: "mgn" }, g.name), h("time", { datetime: g.due }, fullDate(g.due))); b.addEventListener("click", () => { setMenuClosed(); ctx.openRoute(`goal/${g.id}`); }); return b; })]; }));
     const any = live.some((g) => (g.progress || 0) > 0 || g.status === "done");
     const dp = flower ? flower.domainProgress() : {};
     el.mProg.replaceChildren(...(any ? s.domains.filter((d) => dp[d.id] != null).map((d) => h("div", { class: "mp" }, h("span", {}, d.label), h("i", { class: "mpt" }, (() => { const b = h("b"); b.style.width = `${dp[d.id]}%`; return b; })()), h("span", { class: "mpn" }, `${dp[d.id]}%`))) : [h("p", { class: "msmall" }, "No steps logged yet.")]));
     el.mWho.textContent = ctx.demoBar ? "Viewing the sample" : "Signed in as owner";
-    el.mLine.textContent = lineStatusText;
+    el.mLine.textContent = lineStatusText; if (el.optin) el.optin.load();
     ctx.line().then((r) => { lineStatusText = ({ on: "On. One text a day, and you can text back any time.", paused: "Paused. No texts until you resume.", stopped: "Stopped. Text START to begin again." })[r && r.status] || "Not started. It texts only your own number, and only after you confirm."; el.mLine.textContent = lineStatusText; }).catch(() => {});
   }
   let lineStatusText = "One short text a day, and you can text back any time.";
@@ -633,7 +634,7 @@ export function createDash(ctx) {
       edit.addEventListener("click", () => { ed.hidden = !ed.hidden; if (!ed.hidden) ed.querySelector("textarea").focus(); });
       const list = h("ul", { class: "alist" }, ...goals.map((g) => { const b = h("button", { type: "button", class: "alist-row" }, h("span", { class: "alist-name" }, g.name), h("time", { datetime: g.due }, fullDate(g.due))); b.addEventListener("click", () => { closePanel(); ctx.openRoute(`goal/${g.id}`); }); return h("li", {}, b); }));
       el.pbody.replaceChildren(...[h("p", { class: "iam-kicker" }, d.label),
-        decl ? h("h2", { class: "iam-head" }, decl) : h("h2", { class: "iam-head iam-empty" }, `Write your I am for ${d.label}.`),
+        decl ? h("h2", { class: "iam-head" }, decl) : h("div", { class: "iam-blank" }, h("h2", { class: "iam-head iam-empty" }, "I am"), h("p", { class: "iam-q" }, `Write your ${d.label} I am.`)),
         decl ? edit : null, ed, goals.length ? list : h("p", { class: "lempty" }, "No goals here yet.")].filter(Boolean));
     };
     render(); el.apanel.setAttribute("aria-label", `${d.label}, I am`); showPanel();
