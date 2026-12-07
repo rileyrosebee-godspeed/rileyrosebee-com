@@ -213,3 +213,8 @@ body.drawer-open .dfilter { display: none; }
 .mcard:first-child .mline { font-size: var(--t-xl); line-height: 1.236; }
 .dash:has(.is-gathered) .dock { opacity: 0; pointer-events: none; }
 .biam.stack { z-index: 9; }
+
+.dock { padding-top: var(--s2); }
+.dverdict .vh { text-wrap: balance; }
+body.menu-open .stage { filter: none; }
+.mdash { -webkit-backdrop-filter: blur(34px) saturate(1.1); backdrop-filter: blur(34px) saturate(1.1); }

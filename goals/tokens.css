@@ -25,7 +25,7 @@
   --petal-1: #FFF1C2; --petal-2: #FFF1C2; --seed-warm: #E2A62E; --seed-cool: #E9EFFA; --seed-core: #FFFFFF;
   --glass: rgba(251, 248, 240, 0.62); --glass-2: rgba(251, 248, 240, 0.86); --edge: rgba(134, 103, 42, 0.38);
   --hairc: rgba(27, 47, 92, 0.22); --focus: #86672A; --sel: rgba(199, 171, 104, 0.4);
-  --veil: rgba(251, 248, 240, 0.74); --scrim: rgba(246, 245, 239, 0.5);
+  --veil: rgba(251, 248, 240, 0.74); --scrim: rgba(246, 245, 239, 0.82);
   /* legacy names so older panels adopt the new palette */
   --bg: #F6F5EF; --bg-a: #F6F5EF; --bg-b: #F6F5EF; --bg-c: #F6F5EF; --fg: var(--ink); --muted: var(--ink-2); --line: var(--hairc); --soft: rgba(251, 248, 240, 0.5);
   --accent: var(--gold); --shadow: rgba(27, 47, 92, 0.06); --sheen-a: rgba(255, 255, 255, 0.2); --sheen-b: rgba(255, 255, 255, 0.04); --aura-o: 0;
@@ -36,9 +36,9 @@
   --ink: #FAF5E8; --ink-2: #D9DFEE; --gold: #EBD292; --gold-l: #F6E7BC; --ivory: #FAF5E8;
   --line-1: #F6E7BC; --line-2: #DDBE79; --sun-1: #FFF1CB; --sun-2: #E9CB8C; --sun-3: #FFFFFF;
   --petal-1: #FFF1C2; --petal-2: #FFF1C2; --seed-warm: #FFD36E; --seed-cool: #BFD2F2; --seed-core: #FFFFFF;
-  --glass: rgba(30, 58, 118, 0.52); --glass-2: rgba(33, 62, 124, 0.84); --edge: rgba(235, 210, 146, 0.5);
+  --glass: rgba(40, 72, 140, 0.62); --glass-2: rgba(33, 62, 124, 0.9); --edge: rgba(235, 210, 146, 0.5);
   --hairc: rgba(250, 245, 232, 0.26); --focus: #F6E7BC; --sel: rgba(235, 210, 146, 0.35);
-  --veil: rgba(18, 42, 100, 0.62); --scrim: rgba(29, 60, 120, 0.5);
+  --veil: rgba(18, 42, 100, 0.62); --scrim: rgba(24, 50, 104, 0.8);
   --bg: #2A4C92; --bg-a: #2A4C92; --bg-b: #2A4C92; --bg-c: #2A4C92; --fg: var(--ink); --muted: var(--ink-2); --line: var(--hairc); --soft: rgba(250, 245, 232, 0.08);
   --accent: var(--gold); --shadow: rgba(10, 20, 60, 0.12); --sheen-a: rgba(255, 255, 255, 0.06); --sheen-b: rgba(255, 255, 255, 0.02); --aura-o: 0;
   color-scheme: dark;
