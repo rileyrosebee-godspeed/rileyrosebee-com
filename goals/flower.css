@@ -211,3 +211,5 @@ body.drawer-open .dfilter { display: none; }
 .mcard { background: none; border: 0; border-top: var(--hair) solid var(--edge); border-radius: 0; padding: var(--s3) 0 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .mcard:first-child { background: var(--glass); border: var(--hair) solid var(--edge); border-radius: var(--r2); padding: var(--s4); }
 .mcard:first-child .mline { font-size: var(--t-xl); line-height: 1.236; }
+.dash:has(.is-gathered) .dock { opacity: 0; pointer-events: none; }
+.biam.stack { z-index: 9; }
