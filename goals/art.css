@@ -121,3 +121,8 @@ div.dash { grid-template-rows: var(--s5) minmax(0, 1fr); height: 100dvh; }
 :root[data-theme="dark"] .flower .star .score.hollow { fill: #0A1330; }
 :root[data-theme="dark"] .flower .lat { stroke-opacity: 0.3; }
 :root[data-theme="dark"] { --aura-o: 0.1; --bg-a: #070E24; --bg-b: #0A1330; --bg-c: #12163A; }
+
+/* A soft veil behind each area name keeps it readable over the lattice, in both themes. No stroke, so it never reads as a pill. */
+.flower .plabel .lhit, :root[data-theme="dark"] .flower .plabel .lhit { fill: var(--bg); fill-opacity: 0.82; stroke: none; rx: 13; }
+:root[data-theme="dark"] .flower .plabel .lhit { fill: #0A1330; }
+.flower .plabel.empty .lhit { display: none; }
