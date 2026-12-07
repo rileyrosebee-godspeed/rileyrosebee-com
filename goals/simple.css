@@ -84,3 +84,4 @@ div.dash [hidden] { display: none !important; }
 .dsample { color: var(--fg); }
 :root[data-theme="dark"] .prog, :root[data-theme="dark"] .ov, :root[data-theme="dark"] .drawer, :root[data-theme="dark"] .guide { background: rgba(26, 42, 98, 0.96); }
 :root[data-theme="dark"] .prog .pintro, :root[data-theme="dark"] .prog .prog-foot { color: var(--fg); }
+.boot { position: fixed; left: 16px; top: 16px; margin: 0; }
