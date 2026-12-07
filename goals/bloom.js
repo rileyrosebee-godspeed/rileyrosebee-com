@@ -57,11 +57,11 @@ export function createBloom(container, opts = {}) {
     W = container.clientWidth; H = container.clientHeight;
     if (!W || !H) return false;
     // the outer ring (3R) with a small margin is the largest thing that fits; area names sit on the ring itself
-    const compact = W < 640; root.classList.toggle('compact', compact);
+    const compact = W < 640; root.classList.toggle("compact", compact);
     const fs0 = compact ? 10 : Math.max(10.5, Math.min(13, Math.min(W, H) / 2 / 3.32 * 0.2));
     const longest = Math.max(8, ...slots().map((d) => (d ? d.label.length : 0)));
-    const half = longest * fs0 * (compact ? 0.78 : 0.92) / 2 + (compact ? 14 : 22);
-    R = Math.max(30, Math.min(Math.min(W, H) / 2 / 3.32, (W / 2 - half - 6) / 2.6));
+    const half = longest * fs0 * 0.92 + 40;
+    R = compact ? Math.min(Math.min(W, H) / 2 / 3.1, (W / 2 - 4) / 3) : Math.max(30, Math.min(Math.min(W, H) / 2 / 3.32, (W / 2 - half) / 2.6));
     cx = W / 2; cy = H / 2;
     geo = flowerGeometry(R);
     root.setAttribute("viewBox", `0 0 ${W} ${H}`);
@@ -107,21 +107,22 @@ export function createBloom(container, opts = {}) {
     const fs = W < 640 ? 10 : Math.max(10.5, Math.min(13, R * 0.2));
     gLab.style.setProperty("--lab", `${fs}px`);
     slots().forEach((d, i) => {
-      if (!d) return; const a = AREA_ANGLE(i), x = Math.cos((a * Math.PI) / 180) * 3 * R, y = Math.sin((a * Math.PI) / 180) * 3 * R;
-      const g = svg("g", { class: "b-lab", "data-d": d.id, role: "button", tabindex: interactive ? 0 : -1, "aria-label": `${d.label}. Open this area.` });
-      const t = svg("text", { x: f2(x), y: f2(y + fs * 0.36), "text-anchor": "middle", class: "b-name" }); t.textContent = d.label;
+      if (!d) return; const a = AREA_ANGLE(i), c = Math.cos((a * Math.PI) / 180), sn = Math.sin((a * Math.PI) / 180), x = c * 3 * R, y = sn * 3 * R, side = Math.abs(c) > 0.5, comp = W < 640;
+      // top and bottom names sit in a gap of the ring; side names sit outside it (inside it on a phone, so the flower can fill the screen)
+      const anchor = !side ? "middle" : (c < 0) === comp ? "start" : "end", gx = !side ? x : x + (c < 0 ? -1 : 1) * (comp ? -12 : 20) * 1;
+      const g = svg("g", { class: "b-lab" + (side ? " side" : ""), "data-d": d.id, role: "button", tabindex: interactive ? 0 : -1, "aria-label": `${d.label}. Open this area.` });
+      const t = svg("text", { x: f2(gx), y: f2(y + fs * 0.36), "text-anchor": anchor, class: "b-name" }); t.textContent = d.label;
       g.append(t); gLab.append(g);
-      g.__t = t; g.__x = x; g.__y = y; g.__d = d;
+      g.__t = t; g.__x = gx; g.__y = y; g.__d = d; g.__side = side;
     });
-    // names are measured once drawn so the ring can break around them and the hit areas fit them
     requestAnimationFrame(() => {
       const holes = [];
       for (const g of gLab.children) {
-        const t = g.__t; if (!t || !t.getBBox) continue; const b = t.getBBox(); const padX = 13, padY = 8;
-        const dot = svg("circle", { cx: f2(b.x - 9), cy: f2(g.__y), r: 2.3, class: "b-dot" }); dot.style.fill = colorOf(g.__d);
-        const hit = svg("rect", { x: f2(b.x - 21), y: f2(b.y - padY), width: f2(b.width + 30), height: f2(b.height + 2 * padY), class: "b-lhit", fill: "transparent" });
+        const t = g.__t; if (!t || !t.getBBox) continue; const bb = t.getBBox(); const padY = 8;
+        const dot = svg("circle", { cx: f2(bb.x - 9), cy: f2(g.__y), r: 2.3, class: "b-dot" });
+        const hit = svg("rect", { x: f2(bb.x - 21), y: f2(bb.y - padY), width: f2(bb.width + 30), height: f2(bb.height + 2 * padY), class: "b-lhit", fill: "transparent" });
         g.prepend(hit); g.append(dot);
-        holes.push(svg("rect", { x: f2(b.x - 21), y: f2(b.y - 4), width: f2(b.width + 30), height: f2(b.height + 8), fill: "#000", transform: "" }));
+        if (!g.__side) holes.push(svg("rect", { x: f2(bb.x - 21), y: f2(bb.y - 4), width: f2(bb.width + 30), height: f2(bb.height + 8), fill: "#000" }));
       }
       const m = defs.querySelector(`#${prefix}ringmask`); if (m) holes.forEach((h) => m.append(h));
     });
@@ -184,8 +185,7 @@ export function createBloom(container, opts = {}) {
         for (let i = 0; i < 6; i++) ros.append(svg("circle", { cx: f2(Math.cos((i * Math.PI) / 3) * rr), cy: f2(Math.sin((i * Math.PI) / 3) * rr), r: f2(rr) }));
         grp.append(ros);
       }
-      if (p.bridge && g.bridge) grp.append(svg("circle", { r: f2(core * 2), class: "b-bridge" }));
-      grp.append((() => { const c = svg("circle", { r: f2(core * (done ? 1.35 : 1)), class: "b-core" }); c.style.fill = mix("#FFFFFF", C.warm, 0.18 + 0.5 * w); return c; })(), svg("circle", { r: f2(core * 2.6), class: "b-focus" }));
+      grp.append((() => { const c = svg("circle", { r: f2(core * (done ? 1.35 : 1)), class: "b-core" }); c.style.fill = mix("#FFFFFF", C.warm, 0.45 + 0.5 * w); return c; })(), svg("circle", { r: f2(core * 2.6), class: "b-focus" }));
       if (interactive) {
         grp.addEventListener("pointerenter", (e) => { if (e.pointerType === "touch" || gathered) return; lightCircle(p); showCard(g, false); });
         grp.addEventListener("pointerleave", (e) => { if (e.pointerType === "touch") return; if (!cardPinned) hideCard(); });
@@ -325,11 +325,11 @@ export function createBloom(container, opts = {}) {
     root.classList.add("opening");
     const A = (el, kf, o) => { const a = el.animate(kf, { fill: "both", ...o }); anims.add(a); return a; };
     const seed = [...gLines.querySelectorAll(".b-seed .b-c")], rest = [...gLines.querySelectorAll(".b-rest .b-c")], outer = gLines.querySelector(".b-outer");
-    const draw = (el, delay, dur) => { el.style.strokeDasharray = "1"; return A(el, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: dur, delay, easing: "cubic-bezier(.22,.61,.36,1)" }); };
+    const draw = (el, delay, dur, k = 1) => { const L = 2 * Math.PI * R * k * 1.01; el.style.strokeDasharray = `${f2(L)}`; return A(el, [{ strokeDashoffset: f2(L) }, { strokeDashoffset: 0 }], { duration: dur, delay, easing: "cubic-bezier(.22,.61,.36,1)" }); };
     const hold = [];
     seed.forEach((el, i) => hold.push(draw(el, 250 + i * 300, 900)));                       // seed of life, one circle at a time
     const r2 = rest; r2.forEach((el, i) => hold.push(draw(el, 2500 + i * 120, 900)));      // then the rest, ring by ring
-    if (outer) hold.push(draw(outer, 3800, 1100));
+    if (outer) hold.push(draw(outer, 3800, 1100, 3));
     hold.push(A(sun, [{ opacity: 0 }, { opacity: 1 }], { duration: 2200, delay: 3000, easing: "cubic-bezier(.22,.61,.36,1)" }));
     hold.push(A(gHub, [{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 5000 }));
     hold.push(A(gLab, [{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 4700 }));

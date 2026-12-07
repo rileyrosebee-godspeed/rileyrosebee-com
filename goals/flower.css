@@ -191,3 +191,7 @@ body.drawer-open .dock { opacity: 0; pointer-events: none; }
 .login-box input { width: 100%; height: 48px; text-align: center; font: 400 var(--t-m) var(--sans); letter-spacing: 0.3em; color: var(--ink); background: var(--veil); border: var(--hair) solid var(--gold); border-radius: var(--r1); }
 .login-box .btn { min-height: 44px; padding: 0 var(--s4); border-radius: var(--r1); border: var(--hair) solid var(--gold); background: none; color: var(--ink); font: 500 var(--t-s) var(--sans); letter-spacing: 0.28em; text-transform: uppercase; box-shadow: none; cursor: pointer; }
 .login-msg { color: var(--ink-2); font-size: var(--t-s); min-height: 1.6em; margin: 0; }
+.bloom .b-dot { fill: var(--gold); }
+.bloom .b-name { paint-order: stroke; stroke: var(--sky-2); stroke-width: 5px; stroke-linejoin: round; }
+.bloom .b-core { stroke-width: 0.5; }
+:root:not([data-theme="dark"]) .bloom .b-halo circle { filter: none; }
