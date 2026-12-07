@@ -1304,3 +1304,37 @@ h2.tray-title {
   .social { flex-direction: column; margin-top: 8pt; }
   .social a { min-height: 0; }
 }
+
+/* Marble text. Default (Sun) colors only: white letters with pale blue-gray veining and a soft shadow
+   so they lift off the Aqua Splash page. Moon and your own colors are left alone. Print stays plain. */
+@media screen {
+  :root:not([data-theme="moon"]):not([data-theme="own"]):not(:has(#theme-moon:checked)) {
+    --marble: linear-gradient(112deg, #fff 0%, #fff 14%, #dbeaed 17%, #fff 21%, #fff 38%, #e6f2f4 41%, #fff 44%, #fff 61%, #d3e6ea 64%, #fff 68%, #fff 84%, #e3f0f2 87%, #fff 91%, #fff 100%),
+              linear-gradient(200deg, #fff 0%, #f5fbfb 50%, #fff 100%);
+  }
+  :root:not([data-theme="moon"]):not([data-theme="own"]):not(:has(#theme-moon:checked)) :is(h1, h2) {
+    background-image: var(--marble);
+    background-size: 100% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.55)) drop-shadow(0 3px 4px rgb(10 70 85 / 0.38));
+  }
+  :root:not([data-theme="moon"]):not([data-theme="own"]):not(:has(#theme-moon:checked)) .hero h1 {
+    background-image: none;
+    color: #fff;
+    -webkit-text-fill-color: currentColor;
+  }
+  :root:not([data-theme="moon"]):not([data-theme="own"]):not(:has(#theme-moon:checked)) .hero h1 :is(.inside span, .out) {
+    background-image: var(--marble);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+  :root:not([data-theme="moon"]):not([data-theme="own"]):not(:has(#theme-moon:checked)) :is(h1, h2) .stroke { color: #fff; }
+  :root:not([data-theme="moon"]):not([data-theme="own"]):not(:has(#theme-moon:checked)) :is(p, li, h3, .brand) {
+    text-shadow: 0 1px 2px rgb(10 70 85 / 0.45);
+  }
+}
