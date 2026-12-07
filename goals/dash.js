@@ -145,7 +145,7 @@ export function createDash(ctx) {
     el.wibgLine = h("p", { class: "dwibg", hidden: true });
     const controls = h("div", { class: "dctl" }, el.showAll, el.structBtn, el.rail, el.railOut, el.legendBtn);
     el.verdict = h("p", { class: "dverdict", role: "status" });
-    el.caption = h("p", { class: "dcaption", hidden: true }, h("span", {}, "Each petal is an area of your life. Closer to the center is sooner."), h("button", { type: "button", class: "dlink small", id: "caption-ok", "aria-label": "Dismiss this hint" }, "Got it"));
+    el.caption = h("p", { class: "dcaption", hidden: true }, h("span", {}, "Each petal is an area of your life. Closer to the center is sooner."), h("button", { type: "button", class: "dlink small", id: "caption-ok", "aria-label": "Got it, hide this hint" }, "Got it"));
     el.caption.querySelector("button").addEventListener("click", () => { lsSet("goals_caption_seen", "1"); el.caption.hidden = true; });
     el.cta = h("div", { class: "lcta" });
     el.moving = h("div", { class: "lmove" });
@@ -495,7 +495,7 @@ export function createDash(ctx) {
   function fillHub() {
     const st = steps(), done = st.filter(Boolean).length;
     flower.setCenter(done / 3);
-    flower.setHub({ number: "", ring: done / 3, label: `Today's check-in, ${done} of 3 steps done. Open check-in.` });
+    flower.setHub({ number: "", ring: done / 3, label: `${S().name ? S().name.split(" ")[0] + ". " : ""}Today's check-in, ${done} of 3 steps done. Open check-in.` });
   }
   function draw() {
     const s = S();

@@ -12,7 +12,7 @@ for (const [name, w, h, cpu, down, lat] of [["mobile throttled (4x CPU, 1.6 Mbps
   await p.goto(base + "/goals/"); await p.fill("#pw", process.env.DEMO_PASSWORD); await p.click("button[type=submit]"); await p.waitForSelector(".dash");
   if (cpu > 1) { await cdp.send("Emulation.setCPUThrottlingRate", { rate: cpu }); await cdp.send("Network.enable"); await cdp.send("Network.emulateNetworkConditions", { offline: false, downloadThroughput: down, uploadThroughput: down / 2, latency: lat }); }
   const t0 = Date.now(); await p.goto(base + "/goals/", { waitUntil: "commit" }); await p.waitForSelector(".dash .flower .dot", { timeout: 60000 });
-  const fp = await p.evaluate(() => { const e = performance.getEntriesByType("paint"); return Object.fromEntries(e.map((x) => [x.name, Math.round(x.startTime)])); });
+  await p.waitForTimeout(400); const fp = await p.evaluate(() => { const e = performance.getEntriesByType("paint"); return Object.fromEntries(e.map((x) => [x.name, Math.round(x.startTime)])); });
   const shown = Date.now() - t0;
   await p.waitForTimeout(1500);
   const fps = await p.evaluate(() => new Promise((res) => { let n = 0, worst = 0, last = performance.now(); const t0 = last; const f = (t) => { n++; worst = Math.max(worst, t - last); last = t; if (t - t0 < 4000) requestAnimationFrame(f); else res({ fps: Math.round(n / ((t - t0) / 1000)), worstFrameMs: Math.round(worst) }); }; requestAnimationFrame(f); }));

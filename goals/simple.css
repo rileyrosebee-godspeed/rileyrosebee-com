@@ -60,7 +60,7 @@ div.dash [hidden] { display: none !important; }
 .progwrap { display: grid; gap: 14px; padding: 4px 2px 16px; }
 @media (min-width: 900px) { .progwrap { grid-template-columns: 1fr 1fr; } .progwrap .dquilt { grid-column: 1 / -1; } }
 .vdot { display: none !important; }
-@media (max-width: 700px) { .flower.compact .petal-label, .flower .petal-label { font-size: 22px; } }
+@media (max-width: 700px) { .flower.compact .petal-label, .flower .petal-label { font-size: 19px; } }
 .lact { display: flex; flex-direction: column; align-items: center; }
 
 /* Back control for the area zoom */

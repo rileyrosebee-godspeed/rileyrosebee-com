@@ -3,7 +3,7 @@ import { api, ApiError } from "./api.js";
 import { h, addDays, longDate, shortDate, dayOfWeek, saved, SAVE_ERROR } from "./util.js?v=2";
 import { svg, COLORS } from "./flower.js?v=13";
 import { renderGrowth } from "./growth.js?v=5";
-import { createDash } from "./dash.js?v=12";
+import { createDash } from "./dash.js?v=13";
 import { createGuide } from "./guide.js?v=3";
 import { createPrograms } from "./programs.js?v=2";
 
