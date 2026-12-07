@@ -217,7 +217,7 @@ export function createBloom(container, opts = {}) {
     cardGoal = g; const p = pos[g.id]; if (!p) return;
     const dm = domains.find((d) => d.id === g.domain);
     const why = whyHere(g, label, order(), view.todayIso || "");
-    card.replaceChildren(mk(label(g.domain) + (g.bridge ? ` and ${label(g.bridge)}` : ""), "bc-k"), mk(g.name, "bc-t", "strong"), mk(`Due ${fullDate(g.due)}. ${why.charAt(0).toUpperCase() + why.slice(1)}.`, "bc-w"));
+    card.replaceChildren(mk(label(g.domain) + (g.bridge ? ` and ${label(g.bridge)}` : ""), "bc-k"), mk(g.name, "bc-t", "strong"), mk(`Due ${fullDate(g.due)}. ${why.replace(/^due [^,]+, /i, "").replace(/\.+$/, "").replace(/^./, (c) => c.toUpperCase())}.`, "bc-w"));
     if (pinned) { const b = mk("Open", "bc-open", "button"); b.type = "button"; b.addEventListener("click", () => { hideCard(); onOpen(g.id); }); card.append(b); }
     card.hidden = false; card.classList.toggle("pinned", !!pinned);
     place(p);
@@ -300,17 +300,18 @@ export function createBloom(container, opts = {}) {
   function gather(items, { onPick = () => {}, onClose = () => {} } = {}) {
     gathered = true; hideCard(); root.classList.add("gathered"); container.classList.add("is-gathered"); world.style.transform = `translate(${f2(cx)}px, ${f2(cy)}px) scale(0.62)`;
     iamLayer.replaceChildren(); iamLayer.hidden = false;
-    const rr = Math.min(W, H) * (W < 640 ? 0.33 : 0.34), fs = W < 640 ? 17 : Math.min(26, Math.max(18, W * 0.016));
-    const sl = slots();
+    const fs = W < 640 ? 16 : Math.min(26, Math.max(18, W * 0.016)), g = 1.86 * R, sl = slots();
     sl.forEach((d, i) => {
-      if (!d) return; const it = items.find((x) => x.id === d.id) || {}; const a = (AREA_ANGLE(i) * Math.PI) / 180;
-      const b = document.createElement("button"); b.type = "button"; b.className = "biam-s" + (it.text ? "" : " empty");
-      b.style.left = `${f2(cx + Math.cos(a) * rr * (Math.abs(Math.cos(a)) > 0.5 ? 1.18 : 1))}px`; b.style.top = `${f2(cy + Math.sin(a) * rr)}px`; b.style.fontSize = `${fs}px`; b.style.setProperty("--i", i);
+      if (!d) return; const it = items.find((x) => x.id === d.id) || {}; const a = (AREA_ANGLE(i) * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a), side = Math.abs(c) > 0.5;
+      const b = document.createElement("button"); b.type = "button"; b.className = "biam-s" + (it.text ? "" : " empty") + (side ? (c < 0 ? " l" : " r") : "");
+      const gap = W < 640 ? 14 : 34;
+      b.style.left = `${f2(cx + (side ? c * g + (c < 0 ? -gap : gap) : 0))}px`; b.style.top = `${f2(cy + (side ? s * g : s * g + (s < 0 ? -gap : gap)))}px`; b.style.fontSize = `${fs}px`; b.style.setProperty("--i", i);
+      if (side) b.style.maxWidth = `${f2(Math.max(120, W / 2 - Math.abs(c) * g - gap - 12))}px`;
       b.append(mk(d.label, "biam-k"), mk(it.text || "I am", "biam-t")); b.setAttribute("aria-label", `${d.label}. ${it.text || "Write your I am."}`);
       b.addEventListener("click", (e) => { e.stopPropagation(); onPick(d.id); });
       iamLayer.append(b);
     });
-    const nm = mk(centerName, "biam-name"); nm.style.left = `${f2(cx)}px`; nm.style.top = `${f2(cy + R * 0.3 + 34)}px`; if (centerName) iamLayer.append(nm);
+    const nm = mk(centerName, "biam-name"); nm.style.left = `${f2(cx)}px`; nm.style.top = `${f2(cy + R * 0.3 + 21)}px`; if (centerName) iamLayer.append(nm);
     const close = () => { ungather(); onClose(); };
     iamLayer.onclick = close; gather.close = close;
     iamLayer.querySelector("button")?.focus({ preventScroll: true });

@@ -158,3 +158,5 @@ body.drawer-open .dock { opacity: 0; pointer-events: none; }
 .apanel button, .apanel .linklike { font: 500 var(--t-s) var(--sans); letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink); background: none; border: 0; box-shadow: none; min-height: 44px; padding: 0 var(--s2); border-radius: var(--r1); cursor: pointer; }
 .apanel button[type="submit"], .apanel .primary, .apanel button.save, .apanel .iam-save, .apanel .dprimary { border: var(--hair) solid var(--gold); background: var(--veil); padding: 0 var(--s3); }
 .apanel textarea { font-family: var(--serif); font-size: var(--t-l); line-height: 1.382; color: var(--ink); background: var(--veil); border: var(--hair) solid var(--gold); border-radius: var(--r1); padding: var(--s2); }
+.biam-s.l { transform: translate(-100%, -50%); text-align: right; } .biam-s.r { transform: translate(0, -50%); text-align: left; }
+.bloom.gathered .b-labels { opacity: 0 !important; }
