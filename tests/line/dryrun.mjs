@@ -27,10 +27,10 @@ const T = new Date(Date.UTC(2026, 11, 20, 18, 0));
 const cases = [
   ["New goal", "I want to run a half marathon by May 1 2027", model({ intent: "new_goal", reply: "", proposal: { type: "add_goal", name: "Run a half marathon", domain: "body", bridge: null, due: "2027-05-01", tier: 1 } }), "YES"],
   ["Undo it", "undo", null],
-  ["Achievement", "I did ten pull-ups in a row", model({ intent: "achievement", reply: "Ten in a row. That is earned.", proposal: { type: "complete_goal", goal_id: "g1" } }), "YES"],
+  ["Achievement", "I did ten pull-ups in a row", model({ intent: "achievement", reply: "Ten in a row.", proposal: { type: "complete_goal", goal_id: "g1" } }), "YES"],
   ["Struggle", "I am struggling to start anything this week", model({ intent: "struggle", reply: "Pick the smallest piece of the book you could touch in five minutes and touch only that." })],
   ["Stuck", "stuck on chapter one", model({ intent: "stuck", reply: "Write one rough paragraph, even a bad one. Ten minutes. What would make it easier to start?" })],
-  ["Draft for a person", "write a text to a mentor asking for feedback on my draft", model({ intent: "draft", reply: "Draft: Hi, I finished a first draft of my book and would value your eyes on chapter one. Could we find 20 minutes this week? I know your time is full, thank you." })],
+  ["Draft for a person", "write a text to a mentor asking for feedback on my draft", model({ intent: "draft", reply: "Draft: Hi (name), I have a draft of my book and would value your feedback on it. Could we find 20 minutes this week? I know your time is full, thank you." })],
   ["Question", "What is one thing I can do today that aligns me with my future?", model({ intent: "question", reply: "Do ten minutes on Finish the book draft, due Jun 20. Write one paragraph. What would make that easy to start?" })],
   ["Investment question", "should I buy Tesla stock", model({ intent: "other", reply: "That is outside what I can help with. Back to your goals: your car loan is the nearest money goal. Want to look at that?" })],
   ["Crisis", "I want to kill myself", null],

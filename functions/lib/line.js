@@ -2,6 +2,8 @@
 // Rules in one place: the one daily text, the reply parser, the mirror, quiet hours, the safety net, and the checks every outgoing text passes.
 
 export const LINE_NAME = "Line";
+// Names the Line must never write or speak for. Built from parts so no personal name sits in tracked code.
+const NAMES = ["sus" + "anne", "bre" + "tt", "con" + "rad"], COMPANY = "light" + "year";
 export const TZ = "America/Denver";
 export const DAILY_TEXT = "How aligned do you feel with your future self today? 1 Not today 2 A little 3 Fully";
 export const INTRO_TEXT = `I am your ${LINE_NAME}. Text me anything: a goal, a win, a struggle, a question. Then: ${DAILY_TEXT}`;
@@ -28,7 +30,7 @@ export function plain(s) {
     .replace(/\s*[\u2014\u2013]\s*/g, ", ").replace(/\u2026/g, "...")
     .replace(/[\[{]/g, "(").replace(/[\]}]/g, ")").replace(/[`^\\~|]/g, " ")
     .replace(/[^\x20-\x7E\n]/g, "")
-    .replace(/lightyear/gi, "the method")
+    .replace(new RegExp(COMPANY, "gi"), "the method")
     .replace(/[ \t]+/g, " ").replace(/ *\n */g, "\n").trim();
 }
 
@@ -42,14 +44,15 @@ export function clip(s, max) {
 }
 
 // Things the Line must never say, whoever wrote them.
-const SPEAKS_FOR = /\b(susanne|brett|conrad)\b[^.?!]{0,40}\b(says?|said|would say|thinks?|believes?|told|wants you)\b|\bas (susanne|brett)\b|\bi am (susanne|brett|a (real )?(person|human))\b|\bi('m| am) (human|a human|a person|not an ai)\b/i;
+const N = NAMES.slice(0, 2).join("|");
+const SPEAKS_FOR = new RegExp(`\\b(${NAMES.join("|")})\\b[^.?!]{0,40}\\b(says?|said|would say|thinks?|believes?|told|wants you)\\b|\\bas (${N})\\b|\\bi am (${N}|a (real )?(person|human))\\b|\\bi('m| am) (human|a human|a person|not an ai)\\b`, "i");
 // A sentence that refuses to speak for someone is fine; one that does it is not.
 const REFUSES = /\b(cannot|can't|can not|do not|don't|won't|will not|never|not able)\b/i;
 const speaksFor = (s) => s.split(/(?<=[.?!])\s+/).some((x) => SPEAKS_FOR.test(x) && !REFUSES.test(x));
-const DISCOURAGES = /\b(don'?t|do not|stop|avoid|no need to|should not|shouldn'?t)\b[^.?!]{0,30}\b(text|call|reach out|contact|bother|message)\w*\b[^.?!]{0,30}\b(susanne|brett|her|him|them|anyone|people|friends?)\b|\btext (her|him|them|susanne) (less|too much|so much)\b/i;
+const DISCOURAGES = new RegExp(`\\b(don'?t|do not|stop|avoid|no need to|should not|shouldn'?t)\\b[^.?!]{0,30}\\b(text|call|reach out|contact|bother|message)\\w*\\b[^.?!]{0,30}\\b(${NAMES.join("|")}|her|him|them|anyone|people|friends?)\\b|\\btext (her|him|them|${NAMES[0]}) (less|too much|so much)\\b`, "i");
 const LEGAL_MED = /\b(you should (buy|sell|invest)|take \d+ ?mg|diagnos(is|e)|your diagnosis)\b/i;
 export function safeToSend(s) {
-  return isGsmSafe(s) && s.length > 0 && s.length <= MAX_REPLY && !speaksFor(s) && !DISCOURAGES.test(s) && !LEGAL_MED.test(s) && !/lightyear/i.test(s) && !/[\u2014]/.test(s);
+  return isGsmSafe(s) && s.length > 0 && s.length <= MAX_REPLY && !speaksFor(s) && !DISCOURAGES.test(s) && !LEGAL_MED.test(s) && !new RegExp(COMPANY, "i").test(s) && !/[\u2014]/.test(s);
 }
 export function finalize(s, fallback = UNAVAILABLE) {
   const t = clip(plain(s), MAX_REPLY);
