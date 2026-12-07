@@ -15,7 +15,7 @@ body { font-family: var(--sans); }
 div.dash { grid-template-rows: var(--s5) minmax(0, 1fr); height: 100dvh; }
 .dtop { padding: 0 var(--s3); gap: var(--s2); }
 .dbrand { font-family: var(--serif); font-size: var(--t2); font-weight: 400; letter-spacing: 0.01em; }
-.dnav { top: calc(var(--s5) + 3px); right: var(--s2); width: 280px; gap: 0; padding: var(--s1); }
+.dnav { top: calc(var(--s5) + 3px); right: var(--s2); width: min(377px, calc(100vw - var(--s3))); gap: 0; padding: var(--s1); }
 .dnav .nmain, .dnav .nmore { display: flex; flex-direction: column; }
 .dnav [hidden] { display: none !important; }
 .stage { grid-template-rows: auto minmax(0, 1fr) auto; padding: 0 var(--s2) var(--s2); gap: 0; }
@@ -25,7 +25,7 @@ div.dash { grid-template-rows: var(--s5) minmax(0, 1fr); height: 100dvh; }
 .stage .fig { overflow: visible; }
 .lact { grid-row: 3; display: flex; flex-direction: column; align-items: center; gap: var(--s1); padding-top: var(--s2); }
 .lcta { flex-direction: row; gap: var(--s3); margin: 0; flex-wrap: wrap; justify-content: center; }
-.lbtn { min-width: 0; padding: 0 var(--s4); min-height: 55px; font-size: var(--t1); font-weight: 600; letter-spacing: 0.04em; border-radius: 99px; }
+.lbtn { min-width: 0; padding: 0 var(--s4); min-height: 55px; font-size: var(--t1); font-weight: 600; letter-spacing: 0.04em; border-radius: var(--s5); }
 .lnext { font-size: var(--t1); }
 .lmove { margin-top: 0; font-size: var(--t1); color: var(--muted); }
 .lcta .lbtn, .lcta .dprimary { min-height: 55px; }
@@ -77,7 +77,7 @@ div.dash { grid-template-rows: var(--s5) minmax(0, 1fr); height: 100dvh; }
 
 /* Panels over glass: large poem-like typography. */
 .pback { position: fixed; inset: 0; z-index: 40; background: rgba(10, 19, 48, 0.28); }
-.apanel { position: fixed; z-index: 41; top: 0; right: 0; bottom: 0; width: min(560px, 100vw); overflow-y: auto; padding: var(--s4) var(--s4) var(--s5); background: var(--glass-2); -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5); border-left: 1px solid var(--edge); }
+.apanel { position: fixed; z-index: 41; top: 0; right: 0; bottom: 0; width: min(610px, 100vw); overflow-y: auto; padding: var(--s4) var(--s4) var(--s5); background: var(--glass-2); -webkit-backdrop-filter: blur(24px) saturate(1.5); backdrop-filter: blur(24px) saturate(1.5); border-left: 1px solid var(--edge); }
 .apanel .pclose { position: absolute; top: var(--s2); right: var(--s2); min-height: 44px; }
 .iam-kicker { margin: var(--s4) 0 var(--s1); font-size: var(--t1); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
 .iam-name { margin: 0 0 var(--s3); font-family: var(--serif); font-size: var(--t3); font-weight: 400; }
@@ -100,13 +100,13 @@ div.dash { grid-template-rows: var(--s5) minmax(0, 1fr); height: 100dvh; }
 .iam-editbtn { min-height: 44px; }
 
 /* Line page: a centered, comfortable column, glass phone, dots big enough to read and tap, a full wrapping legend. */
-.linepage { width: min(560px, 100%); margin: 0 auto; padding: var(--s3) var(--s2) var(--s4); gap: var(--s3); box-sizing: border-box; align-items: stretch; }
+.linepage { width: min(610px, 100%); margin: 0 auto; padding: var(--s3) var(--s2) var(--s4); gap: var(--s3); box-sizing: border-box; align-items: stretch; }
 .linepage .lnote, .linepage .lcap, .linepage .lempty { font-size: var(--t1); text-align: center; }
 .linepage .lempty { padding: var(--s3) 0; }
 .ldots-wrap { width: 100%; align-items: center; gap: var(--s2); }
 .ldots { grid-template-columns: repeat(7, 34px); gap: var(--s1); max-width: none; justify-content: center; }
 .ld { min-width: 0; width: 34px; height: 34px; aspect-ratio: auto; }
-.llegend { font-size: var(--t1); line-height: 1.5; text-align: center; max-width: 420px; white-space: normal; overflow-wrap: anywhere; }
+.llegend { font-size: var(--t1); line-height: 1.5; text-align: center; max-width: 377px; white-space: normal; overflow-wrap: anywhere; }
 .phone { background: var(--glass-2); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-color: var(--edge); }
 .lthread { max-height: none; overflow: visible; padding: 0; width: 100%; }
 .lcard { padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--s3); background: var(--glass-2); font-size: var(--t1); text-align: center; display: flex; flex-direction: column; gap: var(--s1); align-items: center; }
