@@ -129,3 +129,4 @@ div.dash { grid-template-rows: var(--s5) minmax(0, 1fr); height: 100dvh; }
 :root[data-theme="dark"] .flower .plabel .lhit { transform: none; fill-opacity: 0.96; }
 :root[data-theme="dark"] .flower .hub-disc { fill: #0F1B45; fill-opacity: 0.92; }
 :root[data-theme="dark"] .flower .hub-mono { fill: #F3F6FF; }
+:root[data-theme="dark"] .flower .hub-glare { display: none; }
