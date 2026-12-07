@@ -60,9 +60,9 @@ div.dash { background: none; display: grid; grid-template-rows: var(--s5) minmax
 .bloom .b-arc { stroke: var(--gold); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: 0.55; }
 
 /* Area names on the ring */
-.bloom .b-name, .bloom .b-nameh { font: 500 var(--lab, 12px) var(--sans); letter-spacing: 0.22em; text-transform: uppercase; fill: var(--ink); font-kerning: normal; }
+.bloom .b-name { font: 500 var(--lab, 12px) var(--sans); letter-spacing: 0.22em; text-transform: uppercase; fill: var(--ink); font-kerning: normal; }
 .bloom .b-lab { cursor: pointer; outline: none; }
-.bloom.compact .b-name, .bloom.compact .b-nameh { letter-spacing: 0.14em; }
+.bloom.compact .b-name { letter-spacing: 0.14em; }
 .bloom .b-lab:focus-visible .b-lhit { stroke: var(--focus); stroke-width: 1; vector-effect: non-scaling-stroke; rx: 4; }
 .bloom .b-dot { stroke: var(--sky-2); stroke-width: 0.6; }
 
@@ -294,8 +294,46 @@ body.menu-open .dock, body.menu-open .dfilter { opacity: 0; pointer-events: none
 
 /* The halo behind an area name is a soft glow of the sky, not a pill: a blurred copy of the word sits under the crisp one */
 .bloom .b-name { stroke: none; paint-order: normal; }
-.bloom .b-nameh { fill: none; stroke-width: 9px; stroke-linejoin: round; stroke-opacity: 1; filter: blur(2.2px); pointer-events: none; }
-.bloom.compact .b-nameh { stroke-width: 8px; }
 .bloom.compact .b-name { stroke: none; }
 /* The old hand-lettered face is no longer used anywhere visible; the hidden heading uses the serif so the font file is never fetched */
 .login-box h1, .brand, .hero h1, .kicker { font-family: var(--serif); }
+
+/* Seeds: a ring of sky separates each from the lattice, so the content of the page is what the eye lands on */
+.bloom .b-corering { fill: none; stroke: var(--sky-2); stroke-width: 1.6px; opacity: 0.95; pointer-events: none; }
+
+/* Round 7 */
+/* Twilight: no slab behind the verdict. The sky itself is dark enough where the words sit. */
+:root[data-theme="dark"] .dock { background: none; }
+/* The dock and the card must never ghost over each other: they leave fast, they come back slowly */
+.dash:has(.bcard:not([hidden])) .dock, .dash:has(.is-gathered) .dock, body.drawer-open .dock, body.menu-open .dock { transition-duration: 120ms; }
+.dtop { border-bottom: 0; }
+/* Primary action: solid ink, ivory type, 6 px corners like the cards */
+.lbtn, .lcta .dprimary { background: var(--ink); color: var(--ivory-inv, #FBF8F0); border: 0; border-radius: 6px; min-width: 188px; }
+.lbtn:hover, .lcta .dprimary:hover { background: color-mix(in srgb, var(--ink) 88%, var(--gold)); }
+:root[data-theme="dark"] .lbtn, :root[data-theme="dark"] .lcta .dprimary { background: var(--ivory); color: #1B2F5C; }
+:root[data-theme="dark"] .lbtn:hover, :root[data-theme="dark"] .lcta .dprimary:hover { background: var(--gold-l); }
+/* Menu: the flower shows through, softly; the first card leads */
+.mdash { background: color-mix(in srgb, var(--scrim) 22%, transparent); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.mcard:first-child { border-top: 2px solid var(--gold); }
+.mrow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s3); }
+/* Headshot: further toward the palette */
+.bloom .b-photo { filter: saturate(0.55) sepia(0.2) contrast(0.96) brightness(1.04); }
+/* Twilight inner light: calmer, warm, and the lattice stays readable inside it */
+:root[data-theme="dark"] .bloom .b-pl { mix-blend-mode: screen; }
+:root[data-theme="dark"] .bloom .b-hubhalo { opacity: 0.35; }
+.bc-x { position: absolute; top: 6px; right: 8px; min-height: 44px; min-width: 44px; background: none; border: 0; color: var(--ink-2); font: 500 var(--t-s) var(--sans); letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer; }
+.bcard { padding-right: var(--s3); }
+.dverdict .vh { overflow-wrap: normal; }
+
+/* Breathing you can see at a glance: seeds pulse out of phase, the lines swell and settle, the sun lifts, a light travels the ring */
+@keyframes breathe { 50% { opacity: 0.62; } }
+@keyframes drift { 50% { transform: translateY(-22px) scale(1.04); } }
+.bloom .b-g .b-halo { transform-box: fill-box; transform-origin: center; animation: shimmer 6.5s var(--ease-io) var(--ph, 0s) infinite; }
+@keyframes shimmer { 50% { opacity: 0.4; transform: scale(1.28); } }
+.bloom .b-g .b-core { transform-box: fill-box; transform-origin: center; animation: pulse 5.2s var(--ease-io) var(--ph, 0s) infinite; }
+@keyframes pulse { 50% { transform: scale(1.18); } }
+.bloom .b-sweep { fill: none; stroke: var(--gold-l); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 0.07 0.93; opacity: 0.95; animation: sweep 16s linear infinite; filter: drop-shadow(0 0 4px var(--gold-l)); }
+@keyframes sweep { to { stroke-dashoffset: -1; } }
+@media (prefers-reduced-motion: reduce) { .bloom .b-sweep, .bloom .b-g .b-core, .bloom .b-g .b-halo { animation: none; } }
+.bloom.opening .b-sweep { opacity: 0; }
+:root[data-theme="dark"] .bloom .b-hubhalo { opacity: 0.16; }

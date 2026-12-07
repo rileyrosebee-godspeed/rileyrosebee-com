@@ -22,7 +22,7 @@
   --sky-1: #C9DAF3; --sky-m: #E9EEF7; --sky-2: #FBF6E9; --sky-3: #F2DFB0;
   --ink: #1B2F5C; --ink-2: #43567F; --gold: #86672A; --gold-l: #C7AB68; --ivory: #FBF8F0;
   --line-1: #C7AB68; --line-2: #86672A; --sun-1: #FFF4D2; --sun-2: #F4DFA6; --sun-3: #FFFFFF;
-  --petal-1: #FFF1C2; --petal-2: #FFF1C2; --seed-warm: #E2A62E; --seed-cool: #E9EFFA; --seed-core: #FFFFFF;
+  --petal-1: #FFF1C2; --petal-2: #FFF1C2; --seed-warm: #D98A1C; --seed-edge: #A5671A; --seed-cool: #8196D2; --seed-core: #FFFFFF;
   --glass: rgba(251, 248, 240, 0.62); --glass-2: rgba(251, 248, 240, 0.86); --edge: rgba(134, 103, 42, 0.38);
   --hairc: rgba(27, 47, 92, 0.22); --focus: #86672A; --sel: rgba(199, 171, 104, 0.4);
   --veil: rgba(251, 248, 240, 0.74); --scrim: rgba(246, 245, 239, 0.82);
@@ -35,7 +35,7 @@
   --sky-1: #1D3C78; --sky-m: #2F54B0; --sky-2: #3F58C0; --sky-3: #5A62D0;
   --ink: #FAF5E8; --ink-2: #D9DFEE; --gold: #EBD292; --gold-l: #F6E7BC; --ivory: #FAF5E8;
   --line-1: #F6E7BC; --line-2: #DDBE79; --sun-1: #FFC77A; --sun-2: #FF9E73; --sun-3: #FF9E73;
-  --petal-1: #FFF1C2; --petal-2: #FFF1C2; --seed-warm: #FFD36E; --seed-cool: #BFD2F2; --seed-core: #FFFFFF;
+  --petal-1: #FFF1C2; --petal-2: #FFF1C2; --seed-warm: #FFD36E; --seed-edge: #F3C45E; --seed-cool: #BFD2F2; --seed-core: #FFFFFF;
   --glass: rgba(40, 72, 140, 0.62); --glass-2: rgba(33, 62, 124, 0.9); --edge: rgba(235, 210, 146, 0.5);
   --hairc: rgba(250, 245, 232, 0.26); --focus: #F6E7BC; --sel: rgba(235, 210, 146, 0.35);
   --veil: rgba(18, 42, 100, 0.62); --scrim: rgba(24, 50, 104, 0.8);

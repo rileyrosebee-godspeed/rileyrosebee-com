@@ -1,7 +1,7 @@
 // The dashboard shell: top bar, Today panel, the flower, Next Move, Scoreboard, the 13 week quilt, overlays and the mobile sheet.
 // It reads state through ctx.getS() and writes only through the ctx functions, so every save goes down the same paths as before.
 import { h, addDays, daysBetween, shortDate, longDate, dayOfWeek, reducedMotion } from "./util.js?v=2";
-import { createBloom, svg } from "./bloom.js?v=26";
+import { createBloom, svg } from "./bloom.js?v=28";
 import { buildOptin } from "./optin.js?v=2";
 const colorOf = (d) => (d && d.color) || "#C9A24A";
 import { paceStat } from "./growth.js?v=5";
@@ -695,7 +695,7 @@ export function createDash(ctx) {
   function fillVerdict() {
     const s = S(), text = verdictText(), any = s.checkins.some((c) => c.done) || s.wins.length > 0 || s.gratitudes.length > 0 || (s.answers || []).some((a) => !a.sample);
     el.verdict.className = `dverdict ${text ? "has" : "none"}`;
-    el.verdict.replaceChildren(h("span", { class: "vh" }, text));
+    el.verdict.replaceChildren(h("span", { class: "vh" }, text.replace(/ (\S+,)/, "\u00A0$1").replace(/ (\d+)\b/g, "\u00A0$1")));
     // What do I do now
     const st = steps(), checkedIn = answeredOn(s.today) || (st[0] && st[1]), g = nextMove();
     if (!checkedIn || !g) {

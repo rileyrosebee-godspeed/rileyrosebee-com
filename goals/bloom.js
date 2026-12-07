@@ -19,7 +19,7 @@ export const AREA_ANGLE = (i) => -90 + 60 * i;
 export function createBloom(container, opts = {}) {
   const { prefix = "b-", interactive = true, hubImage = null, monogram = "", onOpen = () => {}, onPetal = () => {}, onHub = () => {}, playIntro = false, centerName = "" } = opts;
   let domains = opts.domains || [], goals = [], view = { focusDomain: null, todayIso: "", inset: { r: 0, b: 0 } };
-  let W = 0, H = 0, R = 60, cx = 0, cy = 0, geo = flowerGeometry(60), pos = {}, prog = {}, overallV = null, centerLevel = 0, gathered = false;
+  let labelMask = null, W = 0, H = 0, R = 60, cx = 0, cy = 0, geo = flowerGeometry(60), pos = {}, prog = {}, overallV = null, centerLevel = 0, gathered = false;
   const timers = new Set(), anims = new Set();
   let cardGoal = null;
 
@@ -94,7 +94,12 @@ export function createBloom(container, opts = {}) {
     const mid = `${prefix}ringmask`, mask = svg("mask", { id: mid, maskUnits: "userSpaceOnUse", x: f2(-3.4 * R), y: f2(-3.4 * R), width: f2(6.8 * R), height: f2(6.8 * R) });
     mask.append(svg("rect", { x: f2(-3.4 * R), y: f2(-3.4 * R), width: f2(6.8 * R), height: f2(6.8 * R), fill: "#fff" }));
     const ringEl = svg("circle", { r: f2(3 * R), pathLength: 1, class: "b-c b-outer", mask: `url(#${mid})` });
-    defs.append(mask); ring.append(ringEl);
+    // a second mask clears the lattice, and the sky echoes, behind every area name: type on clean sky, no halo
+    const lmid = `${prefix}lblmask`, lm = svg("mask", { id: lmid, maskUnits: "userSpaceOnUse", x: f2(-W), y: f2(-H), width: f2(2 * W), height: f2(2 * H) });
+    lm.append(svg("rect", { x: f2(-W), y: f2(-H), width: f2(2 * W), height: f2(2 * H), fill: "#fff" })); defs.append(lm); labelMask = lm;
+    gLines.setAttribute("mask", `url(#${lmid})`); atmos.setAttribute("mask", `url(#${lmid})`);
+    const sweep = svg("circle", { r: f2(3 * R), pathLength: 1, class: "b-sweep", mask: `url(#${mid})` });
+    defs.append(mask); ring.append(ringEl, sweep);
     gLines.append(rest, seed, ring);
     // petal light: a faint radial light in each area's petal that rises as steps accumulate
     slots().forEach((d, i) => {
@@ -115,8 +120,7 @@ export function createBloom(container, opts = {}) {
       const anchor = !side ? "middle" : (c < 0) === comp ? "start" : "end", gx = !side ? x : x + (c < 0 ? -1 : 1) * (comp ? -12 : 20) * 1;
       const g = svg("g", { class: "b-lab" + (side ? " side" : ""), "data-d": d.id, role: "button", tabindex: interactive ? 0 : -1, "aria-label": `${d.label}. Open this area.` });
       const t = svg("text", { x: f2(gx), y: f2(y + fs * 0.36), "text-anchor": anchor, class: "b-name" }); t.textContent = d.label;
-      const th = svg("text", { x: f2(gx), y: f2(y + fs * 0.36), "text-anchor": anchor, class: "b-nameh", "aria-hidden": "true" }); th.textContent = d.label; g.__h = th;
-      g.append(th, t); gLab.append(g);
+      g.append(t); gLab.append(g);
       g.__t = t; g.__x = gx; g.__y = y; g.__d = d; g.__side = side;
     });
     const nodePts = latticeNodes(geo).map((n) => [n.x, n.y, 0]);
@@ -127,34 +131,24 @@ export function createBloom(container, opts = {}) {
         if (g.__side) { // slide the name along the ring until no seed or lattice crossing sits under it or its dot
           const pts = nodePts.concat(Object.values(pos || {}).map((q) => [q.x, q.y, 1])), hit = (dy) => pts.reduce((n, q) => n + (q[0] > bb.x - 16 && q[0] < bb.x + bb.width + 6 && q[1] > bb.y + dy - 4 && q[1] < bb.y + dy + bb.height + 4 ? (q[2] ? 2 : 1) : 0), 0);
           let best = 0, bs = hit(0); for (const dy of [7, -7, 14, -14, 21, -21]) { const sc = hit(dy) + Math.abs(dy) / 40; if (sc < bs) { bs = sc; best = dy; } }
-          if (best) { t.setAttribute("y", f2(+t.getAttribute("y") + best)); g.__h?.setAttribute("y", t.getAttribute("y")); g.__y += best; bb = t.getBBox(); }
+          if (best) { t.setAttribute("y", f2(+t.getAttribute("y") + best)); g.__y += best; bb = t.getBBox(); }
         }
         const hit = svg("rect", { x: f2(bb.x - 21), y: f2(bb.y - padY), width: f2(bb.width + 30), height: f2(bb.height + 2 * padY), class: "b-lhit", fill: "transparent" });
         g.prepend(hit);
+        if (labelMask) labelMask.append(svg("rect", { x: f2(bb.x - 9), y: f2(bb.y - 4), width: f2(bb.width + 18), height: f2(bb.height + 8), rx: 5, fill: "#000" }));
         if (!g.__side) holes.push(svg("rect", { x: f2(bb.x - 27), y: f2(bb.y - 5), width: f2(bb.width + 42), height: f2(bb.height + 8), fill: "#000" }));
       }
-      haloLabels();
       const m = defs.querySelector(`#${prefix}ringmask`); if (m) holes.forEach((h) => m.append(h));
     });
     if (interactive) for (const g of gLab.children) { const go = () => { hideCard(); onPetal(g.__d.id); }; g.addEventListener("click", go); g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }); }
     drawHub();
     applyTheme();
   }
-  // each area name sits on a halo of the sky behind it, so the plate is invisible but no line or seed shows between letters
-  function haloLabels() {
-    const hx = (n) => css(n) || "#FFFFFF", stops = [[0, hx("--sky-1")], [0.36, hx("--sky-m")], [0.58, hx("--sky-2")], [1, hx("--sky-3")]];
-    for (const g of gLab.children) {
-      const t = g.__t; if (!t) continue; const r = t.getBoundingClientRect(), f = Math.max(0, Math.min(1, (r.top + r.height / 2) / Math.max(1, innerHeight)));
-      let k = 0; while (k < 2 && f > stops[k + 1][0]) k++; const [f0, c0] = stops[k], [f1, c1] = stops[k + 1];
-      try { const sky = mix(c0, c1, (f - f0) / (f1 - f0)); (g.__h || t).style.setProperty("stroke", document.documentElement.dataset.theme === "dark" ? mix(sky, "#14286C", 0.22) : sky); } catch {}
-    }
-  }
   function applyTheme() {
     const v = (n, d) => css(n) || d;
     const set = (sel, prop, val) => root.querySelectorAll(sel).forEach((e) => e.style.setProperty(prop, val));
-    set(".b-cg1", "stop-color", v("--seed-warm", "#E2A62E")); set(".b-cg2", "stop-color", v("--gold-l", "#C7AB68")); set(".b-ln1", "stop-color", v("--line-1", "#C9AE6B")); set(".b-ln2", "stop-color", v("--line-2", "#8A6A28"));
+    set(".b-cg1", "stop-color", v("--seed-warm", "#E2A62E")); set(".b-cg2", "stop-color", v("--seed-edge", "#B07A1C")); set(".b-ln1", "stop-color", v("--line-1", "#C9AE6B")); set(".b-ln2", "stop-color", v("--line-2", "#8A6A28"));
     set(".b-sun1", "stop-color", v("--sun-1", "#FFF6DC")); set(".b-sun2", "stop-color", v("--sun-2", "#F0DDAA")); set(".b-sun3", "stop-color", v("--sun-3", "#FFF"));
-    haloLabels();
     set(".b-pl1", "stop-color", v("--petal-1", "#FFF3C9")); set(".b-pl2", "stop-color", v("--petal-2", "#FFF3C9"));
   }
   new MutationObserver(() => { applyTheme(); drawGoals(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -190,12 +184,12 @@ export function createBloom(container, opts = {}) {
     const sorted = live.filter((g) => pos[g.id]).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : a.id < b.id ? -1 : 1));
     sorted.forEach((g, k) => {
       const p = pos[g.id], w = warmth(g), done = g.status === "done", late = !done && g.due < (view.todayIso || "0");
-      const tier = g.tier === 0 ? 1 : g.tier === 1 ? 0.78 : 0.6, core = R * 0.05 * tier, nd = near[g.id] ?? 9 * R, halo = Math.max(core * 2.2, Math.min(core * 4.6, nd * 0.5)), dens = Math.min(1, halo / (core * 4.6));
+      const tier = g.tier === 0 ? 1 : g.tier === 1 ? 0.78 : 0.6, core = R * 0.07 * tier, nd = near[g.id] ?? 9 * R, halo = Math.max(core * 2.2, Math.min(core * 4.6, nd * 0.5)), dens = Math.min(1, halo / (core * 4.6));
       const grp = svg("g", { class: "b-g" + (done ? " done" : "") + (late ? " late" : "") + (g.bridge && p.bridge ? " lens" : ""), "data-id": g.id, "data-d": g.domain, tabindex: interactive ? 0 : -1, role: "button", "aria-label": dotLabel(g) });
       grp.dataset.t = `translate(${f2(p.x)}px, ${f2(p.y)}px)`; grp.style.transform = grp.dataset.t;
       grp.style.setProperty("--k", k); grp.style.setProperty("--ph", `${(k * 1.7) % 9}s`);
       const col = mix(C.cool, C.warm, w);
-      const hg = svg("g", { class: "b-halo" }), ho = svg("circle", { r: f2(halo) }), hi = svg("circle", { r: f2(halo * 0.5) }); ho.style.fill = col; hi.style.fill = col; ho.style.opacity = f2((0.2 + 0.28 * w + (done ? 0.12 : 0)) * (0.55 + 0.45 * dens)); hi.style.opacity = f2((0.34 + 0.4 * w + (done ? 0.2 : 0)) * (0.7 + 0.3 * dens)); hg.append(ho, hi);
+      const hg = svg("g", { class: "b-halo" }), ho = svg("circle", { r: f2(halo) }), hi = svg("circle", { r: f2(halo * 0.5) }); const hcol = mix(C.cool, C.warm, 0.4 + 0.6 * w); ho.style.fill = hcol; hi.style.fill = hcol; ho.style.opacity = f2((0.2 + 0.28 * w + (done ? 0.12 : 0)) * (0.55 + 0.45 * dens)); hi.style.opacity = f2((0.34 + 0.4 * w + (done ? 0.2 : 0)) * (0.7 + 0.3 * dens)); hg.append(ho, hi);
       const hit = svg("circle", { r: f2(Math.max(14, halo * 0.9)), fill: "transparent", class: "b-hit" });
       grp.append(hit, hg);
       const pct = Math.max(0, Math.min(100, done ? 100 : g.progress || 0));
@@ -206,7 +200,7 @@ export function createBloom(container, opts = {}) {
         for (let i = 0; i < 6; i++) ros.append(svg("circle", { cx: f2(Math.cos((i * Math.PI) / 3) * rr), cy: f2(Math.sin((i * Math.PI) / 3) * rr), r: f2(rr) }));
         grp.append(ros);
       }
-      grp.append((() => { const c = svg("circle", { r: f2(core * (done ? 1.35 : 1)), class: "b-core" }); c.style.fill = `url(#${prefix}seedg)`; return c; })(), svg("circle", { r: f2(core * 2.6), class: "b-focus" }));
+      grp.append(svg("circle", { r: f2(core * (done ? 1.35 : 1) * 1.32), class: "b-corering" }), (() => { const c = svg("circle", { r: f2(core * (done ? 1.35 : 1)), class: "b-core" }); c.style.fill = `url(#${prefix}seedg)`; return c; })(), svg("circle", { r: f2(core * 2.6), class: "b-focus" }));
       if (interactive) {
         grp.addEventListener("pointerenter", (e) => { if (e.pointerType === "touch" || gathered) return; lightCircle(p); showCard(g, false); });
         grp.addEventListener("pointerleave", (e) => { if (e.pointerType === "touch") return; if (!cardPinned) hideCard(); });
@@ -227,7 +221,7 @@ export function createBloom(container, opts = {}) {
     // petal light follows honest progress: no logged steps keeps a calm baseline
     const sl = slots();
     sl.forEach((d) => {
-      if (!d) return; const p = prog[d.id]; const el = gPetal.querySelector(`.b-pl[data-d="${d.id}"]`); if (el) el.style.opacity = f2(0.16 + 0.7 * ((p || 0) / 100));
+      if (!d) return; const p = prog[d.id]; const el = gPetal.querySelector(`.b-pl[data-d="${d.id}"]`); if (el) el.style.opacity = f2((document.documentElement.dataset.theme === "dark" ? 0.06 : 0.16) + 0.7 * ((p || 0) / 100));
     });
   }
 
@@ -239,6 +233,7 @@ export function createBloom(container, opts = {}) {
     const dm = domains.find((d) => d.id === g.domain);
     const why = whyHere(g, label, order(), view.todayIso || "");
     card.replaceChildren(mk(label(g.domain) + (g.bridge ? ` and ${label(g.bridge)}` : ""), "bc-k"), mk(g.name, "bc-t", "strong"), mk(`Due ${fullDate(g.due)}. ${why.replace(/^[^.]*\barea\.\s*/i, "").replace(/^due [^,]+, so /i, "").replace(/^due [^,]+, /i, "").replace(/\.+$/, "").replace(/^./, (c) => c.toUpperCase())}.`, "bc-w"));
+    if (pinned) { const x = mk("Close", "bc-x", "button"); x.type = "button"; x.setAttribute("aria-label", "Close"); x.addEventListener("click", (e) => { e.stopPropagation(); hideCard(); }); card.append(x); }
     if (pinned) { const b = mk("Open", "bc-open", "button"); b.type = "button"; b.addEventListener("click", () => { hideCard(); onOpen(g.id); }); card.append(b); }
     card.hidden = false; card.classList.toggle("pinned", !!pinned);
     place(p);
@@ -390,7 +385,12 @@ export function createBloom(container, opts = {}) {
   function finishIntro() { root.classList.remove("opening"); root.classList.add("ready"); anims.forEach((a) => { try { if (a.playState !== "running") a.cancel(); } catch { /* ok */ } }); scheduleTravel(); }
 
   /* ---------- API ---------- */
-  function build() { if (!measure()) return; drawStatic(); drawGoals(); applyCamera(); }
+  // A fresh build places the world at once; the glide is only for zooms and gathers that follow. No slide-in from a corner on load.
+  function build() {
+    if (!measure()) return; world.style.setProperty("transition", "none"); root.style.setProperty("transition", "none");
+    drawStatic(); drawGoals(); applyCamera(); void world.getBoundingClientRect();
+    requestAnimationFrame(() => requestAnimationFrame(() => { world.style.removeProperty("transition"); root.style.removeProperty("transition"); }));
+  }
   const ro = new ResizeObserver(() => { const w = container.clientWidth, h = container.clientHeight; if (w === W && h === H) return; hideCard(); build(); });
   ro.observe(container);
   let started = false;
