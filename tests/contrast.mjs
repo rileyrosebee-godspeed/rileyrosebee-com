@@ -11,7 +11,7 @@ const results = [];
 for (const theme of ["light", "dark"]) for (const [w, h] of [[1440, 900], [390, 844]]) {
   const ctx = await b.newContext({ viewport: { width: w, height: h } }); const p = await ctx.newPage();
   await p.addInitScript((t) => { localStorage.setItem("goals_theme", t); localStorage.setItem("goals_legend_seen", "1"); sessionStorage.setItem("welcome_seen", "1"); }, theme);
-  await p.goto(base + "/goals/"); await p.fill("#pw", process.env.DEMO_PASSWORD); await p.click("button[type=submit]"); await p.waitForSelector(".dash"); await p.waitForTimeout(3600);
+  await p.goto(base + "/goals/"); await p.fill("#pw", process.env.DEMO_PASSWORD); await p.click("button[type=submit]"); await p.waitForSelector(".dash"); await p.mouse.move(2, 2); await p.waitForTimeout(3600);
   for (const state of ["dash", "menu", "checkin", "progress", "programs"]) {
     if (state === "menu") { await p.click(".dmenu"); await p.waitForTimeout(300); }
     if (state === "checkin") { await p.keyboard.press("Escape"); await p.click(".dmenu"); await p.click("#today-open"); await p.waitForTimeout(500); }
