@@ -15,7 +15,6 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   await menu("today-open"); ok(await p.locator(".tdrawer .ptog").count() > 3 && await p.locator("#step-1 .fchip").count() > 0, `${t}: Today's plan with practices and focus`); await p.click("#today-close");
   await menu("open-goals"); ok(await p.locator("#add-goal").isVisible(), `${t}: Goals list and Add goal`); await p.click("#ov-close");
   await menu("open-progress"); ok(await p.locator(".mgrid").isVisible() && await p.locator(".qgrid").count() === 1, `${t}: Progress with four numbers and the 13 week grid`); await p.click("#ov-close");
-  await menu("open-review"); ok(await p.locator("#align").isVisible(), `${t}: Review`); await p.click("#ov-close");
   await p.click(".dmenu"); await p.click("#open-review"); await p.waitForTimeout(500); ok(await p.locator("#align").isVisible(), `${t}: Review`); await p.click("#ov-close");
   await menu("open-history"); ok(await p.locator("#act input[type=text]").count() > 4, `${t}: History (journal lines)`); await p.click("#ov-close");
   await menu("open-growth"); ok(await p.locator("#growth svg.chart path").count() >= 1, `${t}: Growth`); await p.click("#ov-close");
