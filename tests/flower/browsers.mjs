@@ -1,4 +1,5 @@
 // Cross-browser smoke: Chromium, Firefox, WebKit at desktop size, plus the iPhone 14 (WebKit) and Pixel 7 (Chromium) device profiles.
+// WebKit screenshots inject a stylesheet that the page CSP refuses; that message is a harness artifact and is ignored.
 // Usage: node tests/flower/browsers.mjs <base> <outdir>
 import { createRequire } from "node:module"; import fs from "node:fs";
 const pw = createRequire("/Users/rileyrosebee/rileyrosebee.com/private/gate/")("playwright"); const { chromium, firefox, webkit, devices } = pw;
@@ -16,7 +17,7 @@ for (const [name, launch, opt] of runs) {
   let b; try { b = await launch(); } catch (e) { console.log("SKIP", name, String(e).slice(0, 90)); continue; }
   const ctx = await b.newContext(opt), p = await ctx.newPage(), errs = [];
   await p.addInitScript(() => { localStorage.setItem("goals_theme", "light"); sessionStorage.setItem("welcome_seen", "1"); sessionStorage.setItem("goals_intro", "1"); });
-  p.on("console", (m) => { if (m.type() === "error") errs.push(m.text().slice(0, 120)); }); p.on("pageerror", (e) => errs.push("pageerror " + e.message.slice(0, 120)));
+  p.on("console", (m) => { if (m.type() === "error" && !/Refused to apply a stylesheet/.test(m.text())) errs.push(m.text().slice(0, 60) + " @" + (m.location().url || "").split("/").pop() + ":" + m.location().lineNumber); }); p.on("pageerror", (e) => errs.push("pageerror " + e.message.slice(0, 120)));
   const res = {};
   try {
     await p.goto(base + "/goals/"); await p.fill("#pw", process.env.GOALS_PASSWORD); await p.click("button[type=submit]"); await p.waitForSelector(".bloom", { timeout: 15000 }); await p.waitForTimeout(1500);

@@ -18,7 +18,7 @@ for (const theme of ["light", "dark"]) for (const [w, h] of [[1440, 900], [390, 
       const cs = getComputedStyle(e), r = (() => { const rg = document.createRange(); rg.selectNodeContents(t); return rg.getBoundingClientRect(); })();
       if (cs.visibility === "hidden" || cs.display === "none" || r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
       let o = 1, n = e; while (n && n !== document.body) { o *= +getComputedStyle(n).opacity; n = n.parentElement; } if (o < 0.3) continue;
-      if (e.closest("[hidden]") || e.closest(".sr, .skip, .boot")) continue;
+      if (e.closest("[hidden]") || e.closest(".sr, .skip, .boot") || e.getAttribute("aria-hidden") === "true") continue;
       { const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!top || !(top === e || e.contains(top) || top.contains(e))) continue; }
       const isSvg = e instanceof SVGElement, col = isSvg ? cs.fill : cs.color;
       const ink = isSvg ? [r.top + r.height * 0.22, r.height * 0.56] : [r.top, r.height];   // SVG text: the cap-height band, not the whole line box

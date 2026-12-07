@@ -115,7 +115,8 @@ export function createBloom(container, opts = {}) {
       const anchor = !side ? "middle" : (c < 0) === comp ? "start" : "end", gx = !side ? x : x + (c < 0 ? -1 : 1) * (comp ? -12 : 20) * 1;
       const g = svg("g", { class: "b-lab" + (side ? " side" : ""), "data-d": d.id, role: "button", tabindex: interactive ? 0 : -1, "aria-label": `${d.label}. Open this area.` });
       const t = svg("text", { x: f2(gx), y: f2(y + fs * 0.36), "text-anchor": anchor, class: "b-name" }); t.textContent = d.label;
-      g.append(t); gLab.append(g);
+      const th = svg("text", { x: f2(gx), y: f2(y + fs * 0.36), "text-anchor": anchor, class: "b-nameh", "aria-hidden": "true" }); th.textContent = d.label; g.__h = th;
+      g.append(th, t); gLab.append(g);
       g.__t = t; g.__x = gx; g.__y = y; g.__d = d; g.__side = side;
     });
     const nodePts = latticeNodes(geo).map((n) => [n.x, n.y, 0]);
@@ -126,7 +127,7 @@ export function createBloom(container, opts = {}) {
         if (g.__side) { // slide the name along the ring until no seed or lattice crossing sits under it or its dot
           const pts = nodePts.concat(Object.values(pos || {}).map((q) => [q.x, q.y, 1])), hit = (dy) => pts.reduce((n, q) => n + (q[0] > bb.x - 16 && q[0] < bb.x + bb.width + 6 && q[1] > bb.y + dy - 4 && q[1] < bb.y + dy + bb.height + 4 ? (q[2] ? 2 : 1) : 0), 0);
           let best = 0, bs = hit(0); for (const dy of [7, -7, 14, -14, 21, -21]) { const sc = hit(dy) + Math.abs(dy) / 40; if (sc < bs) { bs = sc; best = dy; } }
-          if (best) { t.setAttribute("y", f2(+t.getAttribute("y") + best)); g.__y += best; bb = t.getBBox(); }
+          if (best) { t.setAttribute("y", f2(+t.getAttribute("y") + best)); g.__h?.setAttribute("y", t.getAttribute("y")); g.__y += best; bb = t.getBBox(); }
         }
         const hit = svg("rect", { x: f2(bb.x - 21), y: f2(bb.y - padY), width: f2(bb.width + 30), height: f2(bb.height + 2 * padY), class: "b-lhit", fill: "transparent" });
         g.prepend(hit);
@@ -141,11 +142,11 @@ export function createBloom(container, opts = {}) {
   }
   // each area name sits on a halo of the sky behind it, so the plate is invisible but no line or seed shows between letters
   function haloLabels() {
-    const hx = (n) => css(n) || "#FFFFFF", stops = [[0, hx("--sky-1")], [0.38, hx("--sky-m")], [0.66, hx("--sky-2")], [1, hx("--sky-3")]];
+    const hx = (n) => css(n) || "#FFFFFF", stops = [[0, hx("--sky-1")], [0.36, hx("--sky-m")], [0.58, hx("--sky-2")], [1, hx("--sky-3")]];
     for (const g of gLab.children) {
       const t = g.__t; if (!t) continue; const r = t.getBoundingClientRect(), f = Math.max(0, Math.min(1, (r.top + r.height / 2) / Math.max(1, innerHeight)));
       let k = 0; while (k < 2 && f > stops[k + 1][0]) k++; const [f0, c0] = stops[k], [f1, c1] = stops[k + 1];
-      try { const sky = mix(c0, c1, (f - f0) / (f1 - f0)); t.style.setProperty("stroke", document.documentElement.dataset.theme === "dark" ? mix(sky, "#14286C", 0.22) : sky); } catch {}
+      try { const sky = mix(c0, c1, (f - f0) / (f1 - f0)); (g.__h || t).style.setProperty("stroke", document.documentElement.dataset.theme === "dark" ? mix(sky, "#14286C", 0.22) : sky); } catch {}
     }
   }
   function applyTheme() {
@@ -248,7 +249,8 @@ export function createBloom(container, opts = {}) {
     // beside the flower, outside the ring and its names, never over the lattice. If there is no room, a bottom sheet.
     const cw = card.offsetWidth, ch = card.offsetHeight, ringHalf = m.a * 3 * R, out = px >= cx ? 1 : -1;
     const room = (out > 0 ? W - cx : cx) - ringHalf - 14;
-    if (W < 640 || room < cw + 8) { card.style.left = ""; card.style.top = ""; card.classList.add("bsheet"); return; }
+    if (W < 640 || room < cw + 8) { card.style.left = ""; card.style.top = ""; card.classList.add("bsheet"); liftFor(); return; }
+    lower();
     card.classList.remove("bsheet");
     // beside the ring on the seed's side; slide up or down until it clears the area names
     const left = out > 0 ? cx + ringHalf + 14 : cx - ringHalf - 14 - cw, names = [...gLab.children].map((g) => g.getBoundingClientRect()).map((r) => [r.top - cr.top - 6, r.bottom - cr.top + 6, r.left - cr.left, r.right - cr.left]);
@@ -257,8 +259,14 @@ export function createBloom(container, opts = {}) {
     for (let d = 0; d <= H; d += 12) for (const sgn of [1, -1]) { const t = Math.max(13, Math.min(H - ch - 13, py - ch / 2 + sgn * d)); if (clear(t) && d < bs) { bs = d; best = t; } }
     card.style.left = `${f2(left)}px`; card.style.top = `${f2(best)}px`;
   }
+  // a sheet at the foot must not sit on the flower: if it would, the flower rises by exactly the overlap
+  function liftFor() {
+    const cr = container.getBoundingClientRect(), sheetTop = card.getBoundingClientRect().top, flowerBottom = cr.top + cy + 3 * R * (world.getScreenCTM()?.a || 1) + 26, over = flowerBottom - (sheetTop - 8);
+    root.style.setProperty("translate", over > 0 ? `0 ${f2(-Math.min(over, Math.max(0, cr.top - 64)))}px` : "0 0");
+  }
+  const lower = () => root.style.setProperty("translate", "0 0");
   function pin(g, focusOpen) { cardPinned = true; showCard(g, true); if (focusOpen) card.querySelector("button")?.focus(); }
-  function hideCard() { cardPinned = false; card.hidden = true; cardGoal = null; }
+  function hideCard() { cardPinned = false; card.hidden = true; cardGoal = null; lower(); }
   container.addEventListener("click", (e) => { if (cardPinned && !e.target.closest(".bcard,.b-g")) hideCard(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !card.hidden) hideCard(); });
 
