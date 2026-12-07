@@ -297,3 +297,5 @@ body.menu-open .dock, body.menu-open .dfilter { opacity: 0; pointer-events: none
 .bloom .b-nameh { fill: none; stroke-width: 9px; stroke-linejoin: round; stroke-opacity: 1; filter: blur(2.2px); pointer-events: none; }
 .bloom.compact .b-nameh { stroke-width: 8px; }
 .bloom.compact .b-name { stroke: none; }
+/* The old hand-lettered face is no longer used anywhere visible; the hidden heading uses the serif so the font file is never fetched */
+.login-box h1, .brand, .hero h1, .kicker { font-family: var(--serif); }
