@@ -57,9 +57,10 @@ export function createBloom(container, opts = {}) {
     W = container.clientWidth; H = container.clientHeight;
     if (!W || !H) return false;
     // the outer ring (3R) with a small margin is the largest thing that fits; area names sit on the ring itself
-    const fs0 = Math.max(10.5, Math.min(13, Math.min(W, H) / 2 / 3.32 * 0.2));
+    const compact = W < 640; root.classList.toggle('compact', compact);
+    const fs0 = compact ? 10 : Math.max(10.5, Math.min(13, Math.min(W, H) / 2 / 3.32 * 0.2));
     const longest = Math.max(8, ...slots().map((d) => (d ? d.label.length : 0)));
-    const half = longest * fs0 * 0.92 / 2 + 22;
+    const half = longest * fs0 * (compact ? 0.78 : 0.92) / 2 + (compact ? 14 : 22);
     R = Math.max(30, Math.min(Math.min(W, H) / 2 / 3.32, (W / 2 - half - 6) / 2.6));
     cx = W / 2; cy = H / 2;
     geo = flowerGeometry(R);
@@ -103,7 +104,7 @@ export function createBloom(container, opts = {}) {
       gPetal.append(lit, hit);
     });
     // area names on the ring: small spaced caps, a tiny tinted dot, nothing else
-    const fs = Math.max(10.5, Math.min(13, R * 0.2));
+    const fs = W < 640 ? 10 : Math.max(10.5, Math.min(13, R * 0.2));
     gLab.style.setProperty("--lab", `${fs}px`);
     slots().forEach((d, i) => {
       if (!d) return; const a = AREA_ANGLE(i), x = Math.cos((a * Math.PI) / 180) * 3 * R, y = Math.sin((a * Math.PI) / 180) * 3 * R;

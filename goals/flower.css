@@ -12,7 +12,7 @@ div.dash { background: none; display: grid; grid-template-rows: var(--s5) minmax
 /* Top bar: the name, and Menu. Nothing else. */
 .dtop { height: var(--s5); padding: 0 var(--s3); display: flex; align-items: center; justify-content: space-between; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom: var(--hair) solid var(--hairc); border-radius: 0; z-index: 12; }
 .dbrand { text-transform: none; font-family: var(--serif); font-size: var(--t-l); font-weight: 400; letter-spacing: 0.015em; font-kerning: normal; font-feature-settings: "kern", "liga"; color: var(--ink); }
-.dmenu { font: 500 var(--t-s) var(--sans); letter-spacing: var(--track); text-transform: uppercase; color: var(--ink); min-height: 44px; padding: 0 var(--s1); margin: 0; background: none; border: 0; }
+.dmenu { font: 500 var(--t-s) var(--sans); letter-spacing: var(--track); text-transform: uppercase; color: var(--ink); min-height: 44px; padding: 0 var(--s1); margin: 0; background: none !important; border: 0; box-shadow: none; }
 .dchip, .dsample { display: none; }
 
 /* Stage: the flower, then one line and one button. */
@@ -61,6 +61,7 @@ div.dash { background: none; display: grid; grid-template-rows: var(--s5) minmax
 /* Area names on the ring */
 .bloom .b-name { font: 500 var(--lab, 12px) var(--sans); letter-spacing: 0.22em; text-transform: uppercase; fill: var(--ink); font-kerning: normal; }
 .bloom .b-lab { cursor: pointer; outline: none; }
+.bloom.compact .b-name { letter-spacing: 0.14em; }
 .bloom .b-lab:focus-visible .b-lhit { stroke: var(--focus); stroke-width: 1; vector-effect: non-scaling-stroke; rx: 4; }
 .bloom .b-dot { stroke: var(--sky-2); stroke-width: 0.6; }
 
