@@ -1,4 +1,4 @@
-/* Black on white by default, with one gray and one hairline. Visitors may choose other colors. */
+/* Black on Pantone Aqua Splash (14-4812, #85CED1), the 2027 Color of the Year, by default, with one dark gray and one hairline. Visitors may choose other colors. */
 
 /* Handwriting: Shadows Into Light Two by Kimberly Geswein, SIL Open Font License. See fonts/OFL.txt. */
 @font-face {
@@ -31,10 +31,10 @@
 
 :root {
   color-scheme: light;
-  --bg: #fff;
+  --bg: #85ced1;
   --fg: #000;
-  --muted: #595959;
-  --line: #d9d9d9;
+  --muted: #2e2e2e;
+  --line: #4f9a9e;
   --hand: "Hand", "Hand Fallback Bradley", "Bradley Hand", "Segoe Print", "Hand Fallback Comic", "Comic Sans MS", cursive;
 }
 
@@ -51,7 +51,7 @@
 /* Your own. Secondary text uses the full text color so it stays readable. */
 :root[data-theme="own"] {
   color-scheme: var(--own-scheme, light);
-  --bg: var(--own-bg, #fff);
+  --bg: var(--own-bg, #85ced1);
   --fg: var(--own-fg, #000);
   --muted: var(--fg);
   --line: var(--fg);
