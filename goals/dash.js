@@ -1,8 +1,10 @@
 // The dashboard shell: top bar, Today panel, the flower, Next Move, Scoreboard, the 13 week quilt, overlays and the mobile sheet.
 // It reads state through ctx.getS() and writes only through the ctx functions, so every save goes down the same paths as before.
 import { h, addDays, daysBetween, shortDate, longDate, dayOfWeek, reducedMotion } from "./util.js?v=2";
-import { createFlower, svg, colorOf } from "./flower.js?v=13";
+import { createFlower, svg, colorOf } from "./flower.js?v=15";
 import { paceStat } from "./growth.js?v=5";
+import { whyHere, fullDate, RING_YEARS } from "./flower-geometry.js?v=2";
+import { verdictFor } from "./verdict.js?v=1";
 
 const dcolor = (S, id) => colorOf(S.domains.find((d) => d.id === id));
 const GR = "grate" + "ful", GR_CAP = "Grate" + "ful";
@@ -25,7 +27,9 @@ export function createDash(ctx) {
   const practiceList = () => active().filter(inView);
   const checked = (pid, day) => !!S().checks.get(`${pid}|${day}`);
   // A day qualifies when 80 percent of the active practices are done. Same rule as the Act streak.
+  const answeredOn = (day) => (S().answers || []).some((a) => a.day === day && !a.sample);
   function dayQualifies(day) {
+    if (answeredOn(day)) return true;   // answering the daily question completes the check-in
     const act = active(), need = Math.ceil(act.length * 0.8);
     return need > 0 && act.filter((p) => checked(p.id, day)).length >= need;
   }
@@ -35,7 +39,7 @@ export function createDash(ctx) {
   function completeness(day) {
     const act = practiceList(); if (!act.length) return 0;
     const frac = act.filter((p) => checked(p.id, day)).length / act.length;
-    return Math.min(1, 0.7 * frac + (hasNote(day) ? 0.3 : 0));
+    return Math.min(1, Math.max(answeredOn(day) ? 0.7 : 0, 0.7 * frac) + (hasNote(day) ? 0.3 : 0));
   }
   // Momentum: practice completions plus days with a note in the last 7 days, against the 7 days before. Signed percent.
   function momentum() {
@@ -95,6 +99,8 @@ export function createDash(ctx) {
         h("button", { type: "button", class: "dlink", id: "guide-open" }, "Guide"),
         h("button", { type: "button", class: "dlink", id: "open-history" }, "History"),
         h("button", { type: "button", class: "dlink", id: "open-growth" }, "Growth"),
+        h("button", { type: "button", class: "dlink", id: "ask-open" }, "Ask"),
+        h("button", { type: "button", class: "dlink", id: "open-layout" }, "How this is laid out"),
         h("button", { type: "button", class: "dlink", id: "opts-open", "aria-pressed": "false" }, "Flower options"),
         el.themeBtn = h("button", { type: "button", class: "dlink dtheme", id: "theme-toggle", "aria-label": "Switch theme" }, "Theme"),
         ctx.demoBar || null,
@@ -111,7 +117,9 @@ export function createDash(ctx) {
     nav("open-goals", () => ctx.openRoute("review/goals"));
     nav("open-history", () => ctx.openRoute("review/journal"));
     nav("open-progress", () => ctx.openRoute("progress"));
-    nav("today-open", () => openToday());
+    nav("today-open", () => openToday({ more: true }));
+    nav("open-layout", () => ctx.openRoute("layout"));
+    nav("ask-open", () => ctx.ask(nextMove()));
     nav("opts-open", () => { const on = !el.stage.classList.contains("opts"); el.stage.classList.toggle("opts", on); el.nav.querySelector("#opts-open").setAttribute("aria-pressed", String(on)); });
 
     el.today = buildToday();
@@ -145,7 +153,7 @@ export function createDash(ctx) {
     el.wibgLine = h("p", { class: "dwibg", hidden: true });
     const controls = h("div", { class: "dctl" }, el.showAll, el.structBtn, el.rail, el.railOut, el.legendBtn);
     el.verdict = h("p", { class: "dverdict", role: "status" });
-    el.caption = h("p", { class: "dcaption", hidden: true }, h("span", {}, "Each petal is an area of your life. Closer to the center is sooner."), h("button", { type: "button", class: "dlink small", id: "caption-ok", "aria-label": "Got it, hide this hint" }, "Got it"));
+    el.caption = h("p", { class: "dcaption", hidden: true }, h("span", {}, "Direction is the area. Distance from the center is how soon."), h("button", { type: "button", class: "dlink small", id: "caption-ok", "aria-label": "Got it, hide this hint" }, "Got it"));
     el.caption.querySelector("button").addEventListener("click", () => { lsSet("goals_caption_seen", "1"); el.caption.hidden = true; });
     el.cta = h("div", { class: "lcta" });
     el.moving = h("div", { class: "lmove" });
@@ -160,14 +168,20 @@ export function createDash(ctx) {
     el.tclose = h("button", { type: "button", class: "btn small", id: "today-close" }, "Close");
     el.tclose.addEventListener("click", () => closeToday());
     el.tback = h("div", { class: "tback", hidden: true }); el.tback.addEventListener("click", () => closeToday());
-    el.tdrawer = h("aside", { class: "tdrawer", hidden: true, role: "dialog", "aria-label": "Check in", tabindex: "-1" }, h("div", { class: "thd" }, h("span", { class: "grabber", "aria-hidden": "true" }), el.tclose), el.today);
+    el.q = h("div", { class: "qsheet" });
+    el.moreBtn = h("button", { type: "button", class: "dlink qmore", id: "q-more", "aria-expanded": "false" }, "Today's plan");
+    el.moreBtn.addEventListener("click", () => { el.today.hidden = false; el.moreBtn.hidden = true; el.moreBtn.setAttribute("aria-expanded", "true"); (el.s2.querySelector(".ptog:not(.auto)") || el.today).focus?.({ preventScroll: true }); });
+    el.today.hidden = true;
+    el.tdrawer = h("aside", { class: "tdrawer", hidden: true, role: "dialog", "aria-label": "Check in", tabindex: "-1" }, h("div", { class: "thd" }, h("span", { class: "grabber", "aria-hidden": "true" }), el.tclose), el.q, el.moreBtn, el.today);
+    el.rcard = h("div", { class: "rcard", hidden: true, role: "region", "aria-label": "Principle" });
+    el.layoutBody = buildLayout();
     el.main = h("div", { class: "dmain" }, el.stage);
 
     // Overlays
     el.ov = buildOverlay();
     el.aura = h("div", { class: "aura", "aria-hidden": "true" }, ...Array.from({ length: 6 }, () => h("i")));
     el.strip = h("section", { class: "nstrip", "aria-label": "Next step" });
-    const root = h("div", { class: "dash" }, el.aura, top, el.main, el.tback, el.tdrawer);
+    const root = h("div", { class: "dash" }, el.aura, top, el.main, el.rcard, el.tback, el.tdrawer);
     return root;
   }
 
@@ -390,7 +404,7 @@ export function createDash(ctx) {
   function openOverlay(kind, sub) {
     const o = el.ov;
     if (!o.last) o.last = document.activeElement;
-    const map = { review: ["Review", { review: ["Review", ctx.els.align], goals: ["Goals", ctx.els.envision], journal: ["Journal", ctx.els.act] }], growth: ["Growth", { growth: ["Growth", ctx.els.growth] }], progress: ["Progress", { progress: ["Progress", el.progWrap] }] };
+    const map = { review: ["Review", { review: ["Review", ctx.els.align], goals: ["Goals", ctx.els.envision], journal: ["Journal", ctx.els.act] }], growth: ["Growth", { growth: ["Growth", ctx.els.growth] }], progress: ["Progress", { progress: ["Progress", el.progWrap] }], layout: ["How this is laid out", { layout: ["How this is laid out", el.layoutBody] }] };
     const [name, panes] = map[kind]; const key = panes[sub] ? sub : Object.keys(panes)[0];
     o.title.textContent = name;
     o.tabs.replaceChildren(...(Object.keys(panes).length > 1 ? Object.entries(panes).map(([k, [l]]) => {
@@ -430,17 +444,94 @@ export function createDash(ctx) {
     const open = on === undefined ? el.legend.hidden : on;
     el.legend.hidden = !open; el.legendBtn.setAttribute("aria-expanded", String(open));
   }
-  function openToday() {
-    el.setMenu?.(false);
+  async function openToday(opts = {}) {
+    el.setMenu?.(false); hideRing();
     lastFocusToday = document.activeElement;
     el.tdrawer.hidden = false; el.tback.hidden = false; document.body.classList.add("today-open");
-    (el.s1.querySelector(".fchip.on") || el.s1.querySelector(".fchip") || el.s3.querySelector("input") || el.tdrawer).focus?.({ preventScroll: true });
+    if (opts.more) { el.q.hidden = true; el.today.hidden = false; el.moreBtn.hidden = true; (el.s1.querySelector(".fchip.on") || el.s1.querySelector(".fchip") || el.tdrawer).focus?.({ preventScroll: true }); return; }
+    el.q.hidden = false; el.today.hidden = true; el.moreBtn.hidden = false; el.moreBtn.setAttribute("aria-expanded", "false");
+    await loadQuestion(opts.principle);
+  }
+  /* ---------- The daily question ---------- */
+  async function loadQuestion(forced) {
+    el.q.replaceChildren(h("p", { class: "qwait", role: "status" }, "One moment."));
+    let r = null; try { r = await ctx.getQuestion(forced); } catch { r = null; }
+    renderQuestion(r);
+  }
+  function renderQuestion(r) {
+    if (!r || (!r.question && !r.done)) { el.q.hidden = true; el.today.hidden = false; el.moreBtn.hidden = true; return; }   // nothing to ask: show the plan
+    if (r.done) { el.q.replaceChildren(h("p", { class: "qdone", role: "status" }, "Today's check-in is done."), h("p", { class: "qsub" }, "Open More to see today's plan.")); el.q.querySelector(".qdone").tabIndex = -1; el.q.querySelector(".qdone").focus(); return; }
+    const q = r.question, tx = h("input", { type: "text", id: "q-text", maxlength: 400, placeholder: "Or write one line", "aria-label": "Answer in one line", enterkeyhint: "send", autocomplete: "off" });
+    const go = async (answer, text = "") => {
+      el.q.querySelectorAll("button, input").forEach((x) => { x.disabled = true; });
+      try {
+        await ctx.postAnswer({ goalId: q.goalId, principle: q.principle, answer, text });
+        flower.bloom(q.domain); updateAll();
+        el.q.replaceChildren(h("p", { class: "qdone", role: "status" }, "Logged.")); setTimeout(closeToday, 1000);
+      } catch { el.q.querySelectorAll("button, input").forEach((x) => { x.disabled = false; }); el.q.querySelector(".qerr").textContent = "Couldn't save. Try again."; }
+    };
+    const btn = (label, key) => { const b = h("button", { type: "button", class: "qbtn", "data-a": key }, label); b.addEventListener("click", () => go(key)); return b; };
+    tx.addEventListener("keydown", (e) => { if (e.key === "Enter" && tx.value.trim()) { e.preventDefault(); go("text", tx.value.trim()); } });
+    el.q.replaceChildren(
+      h("h2", { class: "qtext", id: "q-text-h" }, q.text),
+      h("div", { class: "qbtns", role: "group", "aria-labelledby": "q-text-h" }, btn("Yes", "yes"), btn("Some", "some"), btn("Not yet", "not_yet")),
+      tx, h("p", { class: "qerr sr", role: "status" }),
+      q.principleTitle ? h("p", { class: "qprin" }, q.principleTitle) : null);
+    el.q.querySelector(".qbtn").focus({ preventScroll: true });
   }
   let lastFocusToday = null;
   function closeToday() {
     if (el.tdrawer.hidden) return;
     el.tdrawer.hidden = true; el.tback.hidden = true; document.body.classList.remove("today-open");
     lastFocusToday?.focus?.({ preventScroll: true }); lastFocusToday = null;
+  }
+
+  /* ---------- How this is laid out ---------- */
+  function buildLayout() {
+    const W = 96, mk = (kids) => { const sv = svg("svg", { viewBox: "0 0 96 96", width: W, height: W, "aria-hidden": "true", class: "lay-svg" }); sv.append(...kids); return sv; };
+    const petal = mk([svg("circle", { cx: 48, cy: 56, r: 30, class: "ld-fill" }), svg("circle", { cx: 48, cy: 56, r: 4, class: "ld-dot" }), svg("path", { d: "M48 56 L48 22", class: "ld-line" })]);
+    const ring = mk([svg("circle", { cx: 48, cy: 48, r: 14, class: "ld-ring" }), svg("circle", { cx: 48, cy: 48, r: 28, class: "ld-ring" }), svg("circle", { cx: 48, cy: 48, r: 42, class: "ld-ring" }), svg("circle", { cx: 48, cy: 48, r: 3, class: "ld-dot" }), svg("circle", { cx: 48, cy: 20, r: 4, class: "ld-dot" })]);
+    const lens = mk([svg("circle", { cx: 36, cy: 48, r: 26, class: "ld-fill" }), svg("circle", { cx: 60, cy: 48, r: 26, class: "ld-fill b" }), svg("circle", { cx: 48, cy: 48, r: 4, class: "ld-dot" })]);
+    const fig = (sv, cap) => h("figure", { class: "lay-fig" }, sv, h("figcaption", {}, cap));
+    const years = RING_YEARS.map((r, i) => h("li", {}, h("span", { class: "ly" }, String(r.year)), h("span", {}, i === 0 ? "the center, about now" : i === RING_YEARS.length - 1 ? "the outer edge" : `${Math.round((r.r / 3) * 100)} percent of the way out`)));
+    return h("div", { class: "laybody" },
+      h("div", { class: "lay-figs" }, fig(petal, "A petal is an area"), fig(ring, "A ring is a date"), fig(lens, "A lens is a bridge")),
+      h("ul", { class: "lay-lines" },
+        h("li", {}, "Angle is the area. Each petal is one area of your life."),
+        h("li", {}, "Distance from the center is the due date. Closer is sooner."),
+        h("li", {}, "A bridge goal sits between its two areas. If they are not neighbors, a dotted line reaches the second one."),
+        h("li", {}, "The rings are uneven on purpose. The near future gets the most room because it needs the most attention.")),
+      h("h3", { class: "lay-h" }, "The rings, by year"),
+      h("ol", { class: "lay-years" }, years));
+  }
+
+  /* ---------- Principle ring ---------- */
+  let progData = null;
+  function principleList() {
+    const si = progData && (progData.items || []).find((x) => Array.isArray(x.principles) && x.principles.length);
+    return si ? si.principles.slice().sort((a, b) => a.n - b.n) : [];
+  }
+  function ringStats() {
+    const cutoff = addDays(S().today, -90), ans = (S().answers || []).filter((a) => a.day >= cutoff);
+    return principleList().map((p) => {
+      const mine = ans.filter((a) => a.principle === p.n);
+      return { n: p.n, title: p.title, note: p.note || "", use: p.use || "", count: mine.length, last: mine.map((a) => a.day).sort().pop() || "", goals: [...new Set(mine.map((a) => a.goal_id).filter(Boolean))] };
+    });
+  }
+  function fillRing() { const list = ringStats(); if (list.length) flower.setRing(list, showPrinciple); }
+  async function loadRing() { try { progData = await ctx.programs(); fillRing(); } catch { /* the ring simply stays out */ } }
+  function hideRing() { el.rcard.hidden = true; }
+  function showPrinciple(it) {
+    const names = it.goals.map((id) => S().goals.find((g) => g.id === id)?.name).filter(Boolean);
+    const first = (it.note.split(/(?<=[.!?])\s/)[0] || "").slice(0, 160);
+    const use = h("button", { type: "button", class: "dprimary", id: "ring-use" }, "Use it today");
+    use.addEventListener("click", () => { hideRing(); openToday({ principle: it.n }); });
+    const x = h("button", { type: "button", class: "dlink small", "aria-label": "Close" }, "Close"); x.addEventListener("click", hideRing);
+    el.rcard.replaceChildren(h("h3", {}, it.title), first ? h("p", {}, first) : null,
+      h("p", { class: "rstat" }, it.count ? `Used ${it.count} ${it.count === 1 ? "time" : "times"} in 90 days. Last: ${fullDate(it.last)}.` : "Not used in the last 90 days."),
+      names.length ? h("p", { class: "rgoals" }, `Goals: ${names.slice(0, 3).join(", ")}${names.length > 3 ? `, and ${names.length - 3} more` : ""}`) : null,
+      S().sampleAnswers ? h("p", { class: "rsample" }, "Sample data") : null, h("div", { class: "rrow" }, use, x));
+    el.rcard.hidden = false; use.focus({ preventScroll: true });
   }
 
   /* ---------- Draw ---------- */
@@ -465,15 +556,13 @@ export function createDash(ctx) {
     for (let w = 12; w >= 0; w--) { const start = addDays(s.weekStart, -7 * w); let sum = 0, n = 0; for (let k = 0; k < 7; k++) { const d = addDays(start, k); if (d > s.today) break; sum += completeness(d); n++; } out.push(n ? sum / n : 0); }
     return out;
   }
+  const verdictText = () => verdictFor(goalsInView(), S().today);
   function fillVerdict() {
-    const s = S(), any = s.checkins.some((c) => c.done) || s.wins.length > 0 || s.gratitudes.length > 0;
-    const { on, known } = areasOnTrack();
-    const kind = !any || !known ? "none" : on === known ? "ahead" : on === 0 ? "behind" : "mixed";
-    const text = !any ? "Nothing logged yet." : !known ? "You are just getting started." : view.focusDomain ? (on ? "You are on track here." : "You are a little behind here.") : `You are on track in ${on} of ${known} areas.`;
-    el.verdict.className = `dverdict ${kind}`;
-    el.verdict.replaceChildren(h("span", { class: "vh" }, h("i", { class: "vdot", "aria-hidden": "true" }), text));
+    const s = S(), text = verdictText(), any = s.checkins.some((c) => c.done) || s.wins.length > 0 || s.gratitudes.length > 0 || (s.answers || []).some((a) => !a.sample);
+    el.verdict.className = `dverdict ${text ? "has" : "none"}`;
+    el.verdict.replaceChildren(h("span", { class: "vh" }, text));
     // What do I do now
-    const st = steps(), checkedIn = st[0] && st[1], g = nextMove();
+    const st = steps(), checkedIn = answeredOn(s.today) || (st[0] && st[1]), g = nextMove();
     if (!checkedIn || !g) {
       const b = h("button", { type: "button", class: "dprimary lbtn", id: "checkin-btn" }, "Check in");
       b.addEventListener("click", () => openToday());
@@ -485,12 +574,12 @@ export function createDash(ctx) {
       el.cta.replaceChildren(h("p", { class: "lnext" }, h("span", { class: "lk" }, "Next step"), h("b", {}, g.name)), log, msg);
     }
     // Am I moving
-    if (!any) { el.moving.replaceChildren(); el.moving.hidden = true; return; }
+    if (!any || streak() === 0) { el.moving.replaceChildren(); el.moving.hidden = true; return; }
     el.moving.hidden = false;
     const n = streak(), bars = weekBars();
     const sv = svg("svg", { viewBox: "0 0 52 16", width: 52, height: 16, class: "lspark", role: "img", "aria-label": "Check-ins over the last 13 weeks" });
     bars.forEach((v, i) => { const ht = Math.max(1.5, 14 * v); sv.append(svg("rect", { x: i * 4, y: 15 - ht, width: 3, height: ht, rx: 1, class: "lsb" })); });
-    el.moving.replaceChildren(h("span", { class: "lnum" }, n > 0 ? `${n} ${n === 1 ? "day" : "days"} in a row` : "Ready for a fresh start"), sv);
+    el.moving.replaceChildren(h("span", { class: "lnum" }, `${n} ${n === 1 ? "day" : "days"} in a row`), sv);
   }
   function fillHub() {
     const st = steps(), done = st.filter(Boolean).length;
@@ -505,7 +594,7 @@ export function createDash(ctx) {
   function updateAll() {
     if (!flower) return;
     el.aura.querySelectorAll("i").forEach((n, i) => n.style.setProperty("--c", S().domains[i] ? dcolor(S(), S().domains[i].id) : "transparent"));
-    draw(); fillHub(); fillVerdict(); fillChip(); fillToday(); fillNext(); fillScore(); fillQuilt(); fillSr();
+    draw(); fillRing(); fillHub(); fillVerdict(); fillChip(); fillToday(); fillNext(); fillScore(); fillQuilt(); fillSr();
     const w = S().wibg;
     document.documentElement.dataset.empty = S().checkins.some((c) => c.done) ? "0" : "1";
   }
@@ -514,6 +603,7 @@ export function createDash(ctx) {
   function onKey(e) {
     const a = document.activeElement, typing = a && a.matches("input, textarea, select, [contenteditable]");
     if (e.key === "Escape") {
+      if (!el.rcard.hidden) { hideRing(); return; }
       if (el.top.classList.contains("menu")) { el.setMenu(false); el.menuBtn.focus(); return; }
       if (!el.tdrawer.hidden && !ctx.anyOpen()) { closeToday(); return; }
       if (!el.legend.hidden) { toggleLegend(false); return; }
@@ -522,9 +612,9 @@ export function createDash(ctx) {
       return;
     }
     if (typing || e.metaKey || e.ctrlKey || e.altKey || ctx.anyOpen()) return;
-    if (e.key === "1") { e.preventDefault(); openToday(); (el.s1.querySelector(".fchip.on") || el.s1.querySelector(".fchip"))?.focus(); }
-    if (e.key === "2") { e.preventDefault(); openToday(); el.s2.querySelector(".ptog:not(.auto)")?.focus(); }
-    if (e.key === "3") { e.preventDefault(); openToday(); el.s3.querySelector("#dash-note")?.focus(); }
+    if (e.key === "1") { e.preventDefault(); openToday({ more: true }); (el.s1.querySelector(".fchip.on") || el.s1.querySelector(".fchip"))?.focus(); }
+    if (e.key === "2") { e.preventDefault(); openToday({ more: true }); el.s2.querySelector(".ptog:not(.auto)")?.focus(); }
+    if (e.key === "3") { e.preventDefault(); openToday({ more: true }); el.s3.querySelector("#dash-note")?.focus(); }
   }
 
   /* ---------- Theme ---------- */
@@ -550,6 +640,7 @@ export function createDash(ctx) {
       let seen = false; try { seen = sessionStorage.getItem("goals_intro") === "1"; sessionStorage.setItem("goals_intro", "1"); } catch { /* play */ }
       if (!seen && !reducedMotion()) requestAnimationFrame(() => flower.intro());
       el.caption.hidden = !!lsGet("goals_caption_seen");
+      loadRing();
     },
     update: updateAll,
     get flower() { return flower; },

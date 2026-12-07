@@ -1,11 +1,12 @@
 // The goals app: Envision, Align, Act, Growth. State comes from the API and is never cached on disk.
 import { api, ApiError } from "./api.js";
-import { h, addDays, longDate, shortDate, dayOfWeek, saved, SAVE_ERROR } from "./util.js?v=2";
-import { svg, COLORS } from "./flower.js?v=13";
+import { h, addDays, daysBetween, longDate, shortDate, dayOfWeek, saved, SAVE_ERROR } from "./util.js?v=2";
+import { svg, COLORS } from "./flower.js?v=15";
+import { whyHere } from "./flower-geometry.js?v=2";
 import { renderGrowth } from "./growth.js?v=5";
-import { createDash } from "./dash.js?v=13";
-import { createGuide } from "./guide.js?v=3";
-import { createPrograms } from "./programs.js?v=2";
+import { createDash } from "./dash.js?v=16";
+import { createGuide } from "./guide.js?v=4";
+import { createPrograms } from "./programs.js?v=3";
 
 // Built from pieces so no gratitude copy sits in the static file as one searchable phrase.
 const GR = "grate" + "ful", GR_CAP = "Grate" + "ful";
@@ -20,6 +21,7 @@ const goalById = (id) => S.goals.find((g) => g.id === id);
 
 function prep(state) {
   S = state;
+  S.answers = S.answers || [];
   S.checks = new Map(S.checkins.map((c) => [`${c.practice_id}|${c.day}`, c.done]));
   S.dailyMap = new Map(S.daily.map((d) => [d.day, d]));
   S.gmap = new Map(S.gratitudes.map((g) => [gKey(g.day, g.slot, g.pos), g.text]));
@@ -65,7 +67,7 @@ export function mount(root, state) {
   els.growth = h("section", { id: "growth", class: "wrap section", "aria-labelledby": "t-growth" });
   els.drawer = buildDrawer();
   els.guide = createGuide({ useThis });
-  els.programs = createPrograms({ onUse: (p) => dash.setPrompt(p) });
+  els.programs = createPrograms({ onUse: (p) => dash.setPrompt(p), getAnswers: () => S.answers, isSample: () => !!S.sampleAnswers });
   dash = createDash(ctx(state));
   const shell = dash.build();
   root.append(shell, ...dash.overlayEls(), els.drawer.backdrop, els.drawer.el, els.guide.backdrop, els.guide.el, els.programs.backdrop, els.programs.el);
@@ -114,18 +116,27 @@ function route() {
   if (kind !== "goal" && els.drawer.isOpen()) els.drawer.close();
   if (kind !== "guide" && els.guide.isOpen()) els.guide.close();
   if (kind !== "programs" && els.programs.isOpen()) els.programs.close();
-  if (kind !== "review" && kind !== "growth" && kind !== "progress" && dash.isOverlayOpen()) dash.closeOverlay();
+  if (kind !== "review" && kind !== "growth" && kind !== "progress" && kind !== "layout" && dash.isOverlayOpen()) dash.closeOverlay();
   if (kind === "goal" && arg && arg !== "new" && !goalById(arg)) { closeRoute(); return; }
   if (kind === "goal" && arg) { if (!els.drawer.isOpen()) els.drawer.open(arg === "new" ? null : arg); }
-  else if (kind === "review" || kind === "growth" || kind === "progress") { updateEnvision(); dash.openOverlay(kind, arg); }
+  else if (kind === "review" || kind === "growth" || kind === "progress" || kind === "layout") { updateEnvision(); dash.openOverlay(kind, arg); }
   else if (kind === "guide") { if (!els.guide.isOpen()) els.guide.open(); }
   else if (kind === "programs") { if (!els.programs.isOpen()) els.programs.open(); }
+}
+let progP = null;
+function askGuide(goal) {
+  const name = goal ? goal.name : "my next goal";
+  els.guide.ask(`What should I do next on ${name}? Answer in at most four sentences: one next action, one principle named by its title, and one question back. Do not claim to be a person or to speak for anyone.`);
 }
 function ctx(state) {
   return {
     getS: () => S, els, anyOpen, openRoute, closeRoute, notify: () => dash.update(),
     domain: dom, renderGrowth: () => renderGrowthSection(),
     demoBar: state.role === "demo" ? demoBanner() : null,
+    answers: () => S.answers, sampleAnswers: () => !!S.sampleAnswers,
+    async getQuestion(forced) { const r = await api("GET", "question" + (forced ? `?principle=${forced}` : "")); return r; },
+    async postAnswer(p) { const r = await api("POST", "answers", p); S.answers.unshift(r.answer); S.sampleAnswers = false; S.answers = S.answers.filter((a) => !a.sample); return r.answer; },
+    ask: askGuide, programs: () => (progP ||= api("GET", "programs")),
     togglePractice, logMove: (g) => addWin(`Moved ${g.name}`, g.id),
     addWin: (t) => addWin(t, null), addWibg: (t) => addWibg(t),
     async addGratitude(text) {
@@ -435,7 +446,17 @@ function buildDrawer() {
       field("Notes", f.notes, "dr-notes"), f.msg, f.delWrap);
     form.addEventListener("submit", (e) => e.preventDefault());
     el.append(h("div", { class: "dr-head" }, h("h2", { id: "dr-title" }, current ? "Edit goal" : "Add goal"),
-      h("button", { type: "button", class: "btn", onclick: close }, "Close")), form);
+      h("button", { type: "button", class: "btn", onclick: close }, "Close")));
+    if (current) {
+      const order = S.domains.map((d) => d.id);
+      el.append(h("p", { class: "dr-why", id: "dr-why" }, whyHere(current, domLabel, order, S.today)));
+      const last = [current.updated_at ? current.updated_at.slice(0, 10) : "", ...S.wins.filter((w) => w.goal_id === current.id).map((w) => w.day), ...S.answers.filter((a) => a.goal_id === current.id && !a.sample).map((a) => a.day)].sort().pop() || "";
+      if (current.status === "live" && current.progress < 100 && last && daysBetween(last, S.today) >= 21) {
+        el.append(h("p", { class: "dr-quiet", id: "dr-quiet" }, `No movement for ${daysBetween(last, S.today)} days. What is the smallest step you could take?`, " ",
+          h("button", { type: "button", class: "dlink small", onclick: () => askGuide(current) }, "Ask")));
+      } else { el.append(h("p", { class: "dr-ask" }, h("button", { type: "button", class: "dlink small", id: "dr-ask", onclick: () => askGuide(current) }, "Ask: what should I do next on this?"))); }
+    }
+    el.append(form);
     el.hidden = false; backdrop.hidden = false; document.body.classList.add("drawer-open");
     f.name.focus();
   }

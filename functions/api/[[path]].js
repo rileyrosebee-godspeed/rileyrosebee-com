@@ -184,7 +184,12 @@ async function getState(db, me) {
     db.prepare("SELECT * FROM gratitudes WHERE day >= ? ORDER BY day, slot, pos").bind(since),
     db.prepare("SELECT * FROM wibg ORDER BY day DESC, id DESC"),
   ]);
+  let answers = [];
+  try { answers = (await db.prepare("SELECT id, day, goal_id, principle, answer, text FROM answers WHERE day >= ? ORDER BY day DESC, id DESC").bind(since).all()).results; } catch { answers = []; }
+  let sampleAnswers = false;
+  if (me.role === "demo" && !answers.length) { answers = sampleAnswerRows(goals.results, today); sampleAnswers = true; }
   return json({
+    answers, sampleAnswers,
     today, weekStart, role: me.role, name: me.name,
     domains: domains.results, goals: goals.results, practices: practices.results,
     checkins: checkins.results, daily: daily.results, wins: wins.results,
@@ -192,6 +197,64 @@ async function getState(db, me) {
     gratitudes: grat.results, wibg: wibg.results,
     snapshots: snaps.results.map((s) => ({ day: s.day, data: JSON.parse(s.data) })),
   });
+}
+
+// Demo only: a fixed, plainly labelled sample so the principle ring has something to show. Never written to the database.
+function sampleAnswerRows(goals, today) {
+  const live = goals.filter((g) => g.status === "live");
+  if (!live.length) return [];
+  const plan = [[9, 1], [9, 3], [9, 6], [9, 10], [9, 15], [8, 2], [8, 8], [8, 20], [6, 4], [6, 12], [1, 5], [1, 30], [3, 9], [7, 14], [4, 40], [2, 55]];
+  return plan.map(([n, ago], i) => ({ id: -(i + 1), day: addDays(today, -ago), goal_id: live[(i * 3) % live.length].id, principle: n, answer: i % 3 === 0 ? "yes" : "some", text: "", sample: true }));
+}
+
+const ANSWER_KINDS = ["yes", "some", "not_yet", "text"];
+async function postAnswer(db, body) {
+  const principle = Number(body.principle), answer = String(body.answer || ""), text = String(body.text || "").trim().slice(0, 400);
+  if (!Number.isInteger(principle) || principle < 1 || principle > 9) return bad();
+  if (!ANSWER_KINDS.includes(answer) || (answer === "text" && !text)) return bad();
+  let goalId = null;
+  if (body.goalId) { const g = await db.prepare("SELECT id FROM goals WHERE id = ?").bind(String(body.goalId)).first(); if (!g) return bad(); goalId = g.id; }
+  const day = denverDate();
+  const r = await db.prepare("INSERT INTO answers (day, goal_id, principle, answer, text, created_at) VALUES (?, ?, ?, ?, ?, ?)").bind(day, goalId, principle, answer, text, new Date().toISOString()).run();
+  return json({ answer: { id: r.meta.last_row_id, day, goal_id: goalId, principle, answer, text } });
+}
+
+// One question a day. The goal and the principle are picked from data, never by the model: the principle that has gone longest
+// unused (never the one used yesterday), the goal due soonest or least recently touched, never parked or finished.
+// The sentence comes from stored templates, so it appears with or without a model.
+async function getQuestion(db, forced = 0) {
+  const today = denverDate(), yest = addDays(today, -1);
+  const [goals, answers, wins, cfg] = await db.batch([
+    db.prepare("SELECT id, name, domain, due FROM goals WHERE status = 'live' AND progress < 100 ORDER BY due, id"),
+    db.prepare("SELECT day, goal_id, principle FROM answers WHERE day >= ? ORDER BY day DESC, id DESC").bind(addDays(today, -200)),
+    db.prepare("SELECT day, goal_id FROM wins WHERE goal_id IS NOT NULL AND day >= ?").bind(addDays(today, -200)),
+    db.prepare("SELECT key, value FROM coach_config WHERE key IN ('programs', 'question_templates')"),
+  ]).catch(() => [{ results: [] }, { results: [] }, { results: [] }, { results: [] }]);
+  const c = Object.fromEntries(cfg.results.map((r) => [r.key, r.value]));
+  let tpl = {}, prog = {};
+  try { tpl = JSON.parse(c.question_templates || "{}"); } catch { tpl = {}; }
+  try { prog = JSON.parse(c.programs || "{}"); } catch { prog = {}; }
+  const titles = {};
+  for (const it of prog.items || []) for (const p of it.principles || []) titles[p.n] = p.title;
+  if (!forced && answers.results.some((a) => a.day === today)) return json({ done: true });
+  if (!goals.results.length) return json({ question: null });
+  const last = {}; for (const a of answers.results) if (!last[a.principle]) last[a.principle] = a.day;
+  const dayNum = Math.floor(Date.UTC(...today.split("-").map((x, i) => (i === 1 ? Number(x) - 1 : Number(x)))) / 86400000);
+  const yesterdayPrinciples = new Set(answers.results.filter((a) => a.day === yest).map((a) => a.principle));
+  let order = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((n) => tpl[n] && !yesterdayPrinciples.has(n));
+  if (!order.length) order = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter((n) => tpl[n]);
+  if (!order.length) return json({ question: null });
+  order.sort((a, b) => ((last[a] || "") < (last[b] || "") ? -1 : (last[a] || "") > (last[b] || "") ? 1 : ((a + dayNum) % 9) - ((b + dayNum) % 9)));
+  const n = forced >= 1 && forced <= 9 && tpl[forced] ? forced : order[0];
+  const seen = {}; for (const a of answers.results) if (a.goal_id && (!seen[a.goal_id] || a.day > seen[a.goal_id])) seen[a.goal_id] = a.day;
+  for (const w of wins.results) if (!seen[w.goal_id] || w.day > seen[w.goal_id]) seen[w.goal_id] = w.day;
+  const soon = addDays(today, 90);
+  const rank = (g) => [g.due <= soon ? 0 : 1, seen[g.id] || "", g.due, g.id];
+  const g = goals.results.slice().sort((x, y) => { const a = rank(x), b = rank(y); for (let i = 0; i < 4; i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1; return 0; })[0];
+  const [yy, mm, dd] = g.due.split("-").map(Number);
+  const due = new Date(Date.UTC(yy, mm - 1, dd)).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+  const text = String(tpl[n]).replaceAll("{goal}", g.name).replaceAll("{due}", due);
+  return json({ question: { goalId: g.id, goal: g.name, domain: g.domain, due: g.due, principle: n, principleTitle: titles[n] || "", text } });
 }
 
 async function createGoal(db, body) {
@@ -437,6 +500,7 @@ export async function onRequest({ request, env, waitUntil }) {
 
     if (parts[0] === "state" && method === "GET") return await getState(db, me);
     if (parts[0] === "programs" && method === "GET") return await getPrograms(db, role);
+    if (parts[0] === "question" && method === "GET") return await getQuestion(db, Number(url.searchParams.get("principle")) || 0);
 
     let body = {};
     if (mutating && method !== "DELETE") {
@@ -456,6 +520,7 @@ export async function onRequest({ request, env, waitUntil }) {
     }
     if (res === "checkins" && method === "PUT") return await putCheckin(db, body);
     if (res === "daily" && method === "PUT") return await putDaily(db, body);
+    if (res === "answers" && method === "POST" && !id) return await postAnswer(db, body);
     if (res === "wins") {
       if (method === "POST" && !id) return await createWin(db, body);
       if (method === "DELETE" && id) return await deleteWin(db, id);
@@ -749,7 +814,7 @@ async function feedbackOwner(demoDb, a, b, method, url) {
 
 /* ---------- demo reset ---------- */
 
-const DEMO_TABLES = ["checkins", "daily", "wins", "weekly_focus", "reviews", "snapshots", "gratitudes", "wibg", "practices", "goals", "domains"];
+const DEMO_TABLES = ["answers", "checkins", "daily", "wins", "weekly_focus", "reviews", "snapshots", "gratitudes", "wibg", "practices", "goals", "domains"];
 
 // The seed is stored in the demo database as a JSON list of SQL statements. Day tokens
 // like <<d:-12>> mean "12 days ago" and <<w:-2>> means "the Monday two weeks back".

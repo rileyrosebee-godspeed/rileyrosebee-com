@@ -63,6 +63,30 @@ export function bestDomainOrder(ids, pairs, top = null) {
 }
 
 // Place goals. Returns { points: {id: {x, y, bridge, chord, links}}, ...}. Units are the same as the geometry (pass R).
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export const monthYear = (iso) => { const [y, m] = iso.split("-").map(Number); return `${MONTHS[m - 1]} ${y}`; };
+export const fullDate = (iso) => { const [y, m, d] = iso.split("-").map(Number); return `${MONTHS[m - 1]} ${d}, ${y}`; };
+// Plain words for how far out a radius is. Built from the same time map the layout uses, so it can never disagree with it.
+export function ringPhrase(rho) {
+  if (rho < BANDS[0][2]) return "so it sits near the center";
+  if (rho < BANDS[1][2]) return "so one ring out";
+  if (rho < 2.75) return "so two rings out";
+  return "so near the outer edge";
+}
+// One line that explains where a goal sits: area, due date, ring, bridge. Direction is the area, distance is how soon.
+export function whyHere(g, labelOf, order, todayIso) {
+  const area = `${labelOf(g.domain)} area.`;
+  const when = todayIso && g.due < todayIso ? `Past due ${monthYear(g.due)}, so it sits at the center.` : `Due ${monthYear(g.due)}, ${ringPhrase(timeRadius(decimalYear(g.due)))}.`;
+  let b = "";
+  if (g.bridge && g.bridge !== g.domain) {
+    const i = order.indexOf(g.domain), j = order.indexOf(g.bridge), d = i < 0 || j < 0 ? 0 : (((j - i) % order.length) + order.length) % order.length;
+    b = d === 1 || d === order.length - 1 ? ` Bridges ${labelOf(g.bridge)}.` : ` Bridges ${labelOf(g.bridge)}, which is not next door, so a dotted line reaches it.`;
+  }
+  return `${area} ${when}${b}`;
+}
+// The rings of the time map, for the layout sheet: radius in units of R and the year it stands for.
+export const RING_YEARS = TIME_STOPS.map(([y, r]) => ({ year: Math.round(y), r }));
+
 // pxPerUnit converts the minimum spacing in CSS pixels to geometry units. Deterministic for the same input.
 export function layoutGoals(goals, geo, domainOrder, { pxPerUnit = 1, minPx = 22, todayYear = null } = {}) {
   const R = geo.R, minD = minPx / pxPerUnit;
