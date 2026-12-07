@@ -270,7 +270,7 @@ export function createFlower(container, opts) {
     const i = slots().findIndex((d) => d && d.id === foc); if (i < 0) return { z: 1, x: 0, y: 0 };
     const w = container.clientWidth || 600, h = container.clientHeight || 600, s0 = scalePx();
     const visW = w / s0, visH = h / s0;
-    const cs = [geo.circles[1 + i], geo.circles[7 + i]];
+    const cs = [geo.circles[0], geo.circles[1 + i], geo.circles[7 + i]];
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const c of cs) { x0 = Math.min(x0, c.x - c.r); x1 = Math.max(x1, c.x + c.r); y0 = Math.min(y0, c.y - c.r); y1 = Math.max(y1, c.y + c.r); }
     for (const p of pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }

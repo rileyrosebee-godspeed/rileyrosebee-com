@@ -83,8 +83,9 @@ export function layoutGoals(goals, geo, domainOrder, { pxPerUnit = 1, minPx = 22
         const lo = diff === 1 ? i : j; a = geo.a0 + 30 + 60 * lo;
         [x, y] = pol(a, rho);
       } else {
-        const [x1, y1] = pol(spoke(i), rho), [x2, y2] = pol(spoke(j), rho);
-        x = (x1 + x2) / 2; y = (y1 + y2) / 2; chord = true; links = [[x1, y1], [x2, y2]];
+        // Not neighbors: the mark lives in its own area and a dotted line reaches the other area's spoke.
+        const [x2, y2] = pol(spoke(j), rho);
+        a = spoke(i); [x, y] = pol(a, rho); chord = true; links = [[x2, y2]];
       }
     } else { a = spoke(i); [x, y] = pol(a, rho); }
     // deterministic perpendicular offset: 0, +, -, ++, -- ...

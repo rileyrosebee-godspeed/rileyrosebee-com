@@ -1,9 +1,9 @@
 // The goals app: Envision, Align, Act, Growth. State comes from the API and is never cached on disk.
 import { api, ApiError } from "./api.js";
 import { h, addDays, longDate, shortDate, dayOfWeek, saved, SAVE_ERROR } from "./util.js?v=2";
-import { svg, COLORS } from "./flower.js?v=12";
-import { renderGrowth } from "./growth.js?v=4";
-import { createDash } from "./dash.js?v=9";
+import { svg, COLORS } from "./flower.js?v=13";
+import { renderGrowth } from "./growth.js?v=5";
+import { createDash } from "./dash.js?v=12";
 import { createGuide } from "./guide.js?v=3";
 import { createPrograms } from "./programs.js?v=2";
 
@@ -114,10 +114,10 @@ function route() {
   if (kind !== "goal" && els.drawer.isOpen()) els.drawer.close();
   if (kind !== "guide" && els.guide.isOpen()) els.guide.close();
   if (kind !== "programs" && els.programs.isOpen()) els.programs.close();
-  if (kind !== "review" && kind !== "growth" && dash.isOverlayOpen()) dash.closeOverlay();
+  if (kind !== "review" && kind !== "growth" && kind !== "progress" && dash.isOverlayOpen()) dash.closeOverlay();
   if (kind === "goal" && arg && arg !== "new" && !goalById(arg)) { closeRoute(); return; }
   if (kind === "goal" && arg) { if (!els.drawer.isOpen()) els.drawer.open(arg === "new" ? null : arg); }
-  else if (kind === "review" || kind === "growth") { updateEnvision(); dash.openOverlay(kind, arg); }
+  else if (kind === "review" || kind === "growth" || kind === "progress") { updateEnvision(); dash.openOverlay(kind, arg); }
   else if (kind === "guide") { if (!els.guide.isOpen()) els.guide.open(); }
   else if (kind === "programs") { if (!els.programs.isOpen()) els.programs.open(); }
 }
@@ -511,7 +511,7 @@ let changeOpen = false;
 function renderAlign() {
   const sec = els.align;
   if (sec.contains(document.activeElement) && document.activeElement.matches("textarea, input[type=text]")) return;
-  sec.replaceChildren(header("align", "Align", "Three live goals. The rest can wait."));
+  sec.replaceChildren(header("align", "Review", "Three live goals. The rest can wait."));
   const live = focusGoals();
   const cards = h("div", { class: "focus-cards" });
   if (!live.length) cards.append(h("p", { class: "muted" }, "No live goals this week. Pick up to three."));
@@ -614,7 +614,7 @@ const gratOpen = {}; // user override of the automatic open or closed state
 function renderAct() {
   const sec = els.act;
   if (!P) {
-    sec.replaceChildren(header("act", "Act", "Today is the whole game."));
+    sec.replaceChildren(header("act", "Journal", "Today is the whole game."));
     P = { quick: h("div"), dayrow: h("div"), grat: h("div", { class: "grat-pair" }), wibg: h("div"), practices: h("div"), lines: h("div"), streak: h("div"), wins: h("div") };
     sec.append(P.quick, P.dayrow, P.grat, P.wibg, P.practices, P.lines, P.streak, P.wins);
     fillQuick();

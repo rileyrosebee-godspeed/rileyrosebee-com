@@ -12,10 +12,11 @@ for (const theme of ["light", "dark"]) for (const [w, h] of [[1440, 900], [390, 
   const ctx = await b.newContext({ viewport: { width: w, height: h } }); const p = await ctx.newPage();
   await p.addInitScript((t) => { localStorage.setItem("goals_theme", t); localStorage.setItem("goals_legend_seen", "1"); sessionStorage.setItem("welcome_seen", "1"); }, theme);
   await p.goto(base + "/goals/"); await p.fill("#pw", process.env.DEMO_PASSWORD); await p.click("button[type=submit]"); await p.waitForSelector(".dash"); await p.waitForTimeout(3600);
-  for (const state of ["dash", "score", "programs"]) {
-    if (state === "score" && w < 800) { await p.click("#tab-score"); await p.waitForTimeout(300); }
-    if (state === "score" && w >= 800) continue;
-    if (state === "programs") { if (w < 800) await p.click(".dmenu"); await p.click("#programs-open"); await p.waitForSelector(".prog:not([hidden]) .orb"); await p.click('.orb[data-n="2"]'); await p.waitForTimeout(400); }
+  for (const state of ["dash", "menu", "checkin", "progress", "programs"]) {
+    if (state === "menu") { await p.click(".dmenu"); await p.waitForTimeout(300); }
+    if (state === "checkin") { await p.keyboard.press("Escape"); await p.click(".dmenu"); await p.click("#today-open"); await p.waitForTimeout(500); }
+    if (state === "progress") { await p.click("#today-close"); await p.click(".dmenu"); await p.click("#open-progress"); await p.waitForTimeout(600); }
+    if (state === "programs") { await p.click("#ov-close"); await p.click(".dmenu"); await p.click("#programs-open"); await p.waitForSelector(".prog:not([hidden]) .orb"); await p.click('.orb[data-n="2"]'); await p.waitForTimeout(400); }
     for (const wait of [0, 4000]) {   // two animation states
       if (wait) await p.waitForTimeout(wait);
       const items = await p.evaluate((state) => {
@@ -32,6 +33,7 @@ for (const theme of ["light", "dark"]) for (const [w, h] of [[1440, 900], [390, 
           if (op < 0.5) continue;   // dimmed or fading marks are decorative states
           const rg = document.createRange(); rg.selectNodeContents(n); const r = rg.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
           const isSvg = e instanceof SVGElement; const col = isSvg ? cs.fill : cs.color;
+          if (e instanceof SVGElement) { const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); const sv = e.ownerSVGElement; if (top && sv && !sv.contains(top)) continue; }
           if (!(e instanceof SVGElement)) { const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (top && !e.contains(top) && !top.contains(e)) continue; }
           out.push({ t: n.textContent.trim().slice(0, 28), cls: e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className, x: r.left, y: r.top, w: r.width, h: r.height, col, fs: parseFloat(cs.fontSize), fw: Number(cs.fontWeight) });
         }

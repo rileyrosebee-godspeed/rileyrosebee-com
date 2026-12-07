@@ -1,8 +1,8 @@
 // The dashboard shell: top bar, Today panel, the flower, Next Move, Scoreboard, the 13 week quilt, overlays and the mobile sheet.
 // It reads state through ctx.getS() and writes only through the ctx functions, so every save goes down the same paths as before.
 import { h, addDays, daysBetween, shortDate, longDate, dayOfWeek, reducedMotion } from "./util.js?v=2";
-import { createFlower, svg, colorOf } from "./flower.js?v=12";
-import { paceStat } from "./growth.js?v=4";
+import { createFlower, svg, colorOf } from "./flower.js?v=13";
+import { paceStat } from "./growth.js?v=5";
 
 const dcolor = (S, id) => colorOf(S.domains.find((d) => d.id === id));
 const GR = "grate" + "ful", GR_CAP = "Grate" + "ful";
@@ -66,7 +66,7 @@ export function createDash(ctx) {
   const CHECKIN_MIN = 3;
   function steps() {
     const list = practiceList().filter((p) => !AUTO[p.id]), n = list.filter((p) => checked(p.id, S().today)).length;
-    return [!!focusGoalId(), list.length > 0 && n >= Math.min(CHECKIN_MIN, list.length), noteCount(S().today) > 0];
+    return [!!(focusGoalId() || nextMove()), list.length > 0 && n >= Math.min(CHECKIN_MIN, list.length), noteCount(S().today) > 0];
   }
   const goalsInView = () => S().goals.filter((g) => !view.focusDomain || g.domain === view.focusDomain || g.bridge === view.focusDomain);
 
@@ -83,31 +83,44 @@ export function createDash(ctx) {
 
   function buildShell() {
     const top = h("header", { class: "dtop" },
-      h("span", { class: "dbrand" }, "Goals"),
-      el.chip = h("span", { class: "dchip", role: "status" }),
-      ctx.demoBar || null,
+      h("span", { class: "dbrand" }, "Goals", ctx.demoBar ? h("span", { class: "dsample" }, "Sample") : null),
+      el.chip = h("span", { class: "dchip sr", role: "status" }),
       el.menuBtn = h("button", { type: "button", class: "dlink dmenu", "aria-expanded": "false", "aria-controls": "dnav" }, "Menu"),
-      el.nav = h("nav", { class: "dnav", id: "dnav", "aria-label": "Sections" },
-        h("button", { type: "button", class: "dlink", id: "guide-open" }, "Guide"),
-        h("button", { type: "button", class: "dlink", id: "programs-open" }, "Programs"),
-        h("button", { type: "button", class: "dlink", id: "open-growth" }, "Growth"),
+      el.nav = h("nav", { class: "dnav", id: "dnav", "aria-label": "Menu" },
+        h("button", { type: "button", class: "dlink", id: "today-open" }, "Today's plan"),
+        h("button", { type: "button", class: "dlink", id: "open-goals" }, "Goals"),
+        h("button", { type: "button", class: "dlink", id: "open-progress" }, "Progress"),
         h("button", { type: "button", class: "dlink", id: "open-review" }, "Review"),
+        h("button", { type: "button", class: "dlink", id: "programs-open" }, "Programs"),
+        h("button", { type: "button", class: "dlink", id: "guide-open" }, "Guide"),
+        h("button", { type: "button", class: "dlink", id: "open-history" }, "History"),
+        h("button", { type: "button", class: "dlink", id: "open-growth" }, "Growth"),
+        h("button", { type: "button", class: "dlink", id: "opts-open", "aria-pressed": "false" }, "Flower options"),
         el.themeBtn = h("button", { type: "button", class: "dlink dtheme", id: "theme-toggle", "aria-label": "Switch theme" }, "Theme"),
+        ctx.demoBar || null,
         h("button", { type: "button", class: "dlink", id: "lock" }, "Lock")));
     el.top = top;
-    el.menuBtn.addEventListener("click", () => { const o = !el.top.classList.contains("menu"); el.top.classList.toggle("menu", o); el.menuBtn.setAttribute("aria-expanded", String(o)); });
-    el.nav.addEventListener("click", (e) => { if (e.target.closest("button")) { el.top.classList.remove("menu"); el.menuBtn.setAttribute("aria-expanded", "false"); } });
-    el.nav.querySelector("#open-growth").addEventListener("click", () => ctx.openRoute("growth"));
-    el.nav.querySelector("#open-review").addEventListener("click", () => ctx.openRoute("review"));
+    const setMenu = (o) => { el.top.classList.toggle("menu", o); el.menuBtn.setAttribute("aria-expanded", String(o)); };
+    el.setMenu = setMenu;
+    el.menuBtn.addEventListener("click", () => { const o = !el.top.classList.contains("menu"); setMenu(o); if (o) el.nav.querySelector("button")?.focus(); });
+    el.nav.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && b.id !== "demo-reset") setMenu(false); });
+    document.addEventListener("click", (e) => { if (el.top.classList.contains("menu") && !e.target.closest(".dtop")) setMenu(false); });
+    const nav = (id, fn) => el.nav.querySelector("#" + id).addEventListener("click", fn);
+    nav("open-growth", () => ctx.openRoute("growth"));
+    nav("open-review", () => ctx.openRoute("review"));
+    nav("open-goals", () => ctx.openRoute("review/goals"));
+    nav("open-history", () => ctx.openRoute("review/journal"));
+    nav("open-progress", () => ctx.openRoute("progress"));
+    nav("today-open", () => openToday());
+    nav("opts-open", () => { const on = !el.stage.classList.contains("opts"); el.stage.classList.toggle("opts", on); el.nav.querySelector("#opts-open").setAttribute("aria-pressed", String(on)); });
 
-    // Left: Today
     el.today = buildToday();
     // Center: the flower, the rail, the controls
     const figure = h("div", { class: "fig" });
     flower = createFlower(figure, { prefix: "f-", domains: S().domains, interactive: true, dashboard: true, centerLabel: S().name ? S().name.split(" ")[0] : "",
       onOpen: (id) => ctx.openRoute(`goal/${id}`), onPetal: (id) => setFocus(view.focusDomain === id ? null : id), onHub: openToday });
     el.fig = figure;
-    el.filterChip = h("button", { type: "button", class: "dfilter", hidden: true, "aria-label": "Clear focus" });
+    el.filterChip = h("button", { type: "button", class: "dfilter", hidden: true, "aria-label": "Back to all areas" });
     el.filterChip.addEventListener("click", () => setFocus(null));
     el.rail = h("input", { type: "range", min: 2026, max: 2050, step: 1, value: view.yearLimit, id: "rail", "aria-label": "Show goals through year" });
     el.railOut = h("output", { for: "rail", class: "railout" }, String(view.yearLimit));
@@ -118,7 +131,7 @@ export function createDash(ctx) {
     el.structBtn.addEventListener("click", () => { const on = el.structBtn.getAttribute("aria-pressed") !== "true"; el.structBtn.setAttribute("aria-pressed", String(on)); flower.setStructure(on); });
     el.about = h("div", { class: "dlegend dabout", hidden: true, role: "note" },
       h("p", {}, "The flower is drawn from 19 equal circles, each centered on the edge of its neighbors. The center is today. The inner six are life domains. The outer twelve are the long horizon. Time runs outward, from now at the center to 2050 at the edge."),
-      h("p", {}, "Bloom is the mean fill of the circles that have something in them. This layout and its ring mapping are this tool's own design."),
+      h("p", {}, "Finished is the average fill of the circles that have something in them. This layout is this tool's own design."),
       h("button", { type: "button", class: "dlink small", id: "about-ok" }, "Got it"));
     el.about.querySelector("#about-ok").addEventListener("click", () => toggleAbout(false));
     el.emptyNote = h("p", { class: "demptynote", hidden: true, role: "status" });
@@ -130,32 +143,31 @@ export function createDash(ctx) {
     el.legend.querySelector("#legend-ok").addEventListener("click", () => { toggleLegend(false); lsSet("goals_legend_seen", "1"); });
     el.sr = h("section", { class: "sr", "aria-label": "Goals by area" });
     el.wibgLine = h("p", { class: "dwibg", hidden: true });
-    const controls = h("div", { class: "dctl" }, el.showAll, el.structBtn, el.rail, el.railOut, el.filterChip, el.legendBtn);
+    const controls = h("div", { class: "dctl" }, el.showAll, el.structBtn, el.rail, el.railOut, el.legendBtn);
     el.verdict = h("p", { class: "dverdict", role: "status" });
-    el.stage = h("section", { class: "stage", "aria-label": "Flower of goals" }, el.verdict, figure, el.emptyNote, controls, el.legend, el.about, el.sr);
+    el.caption = h("p", { class: "dcaption", hidden: true }, h("span", {}, "Each petal is an area of your life. Closer to the center is sooner."), h("button", { type: "button", class: "dlink small", id: "caption-ok", "aria-label": "Dismiss this hint" }, "Got it"));
+    el.caption.querySelector("button").addEventListener("click", () => { lsSet("goals_caption_seen", "1"); el.caption.hidden = true; });
+    el.cta = h("div", { class: "lcta" });
+    el.moving = h("div", { class: "lmove" });
+    el.stage = h("section", { class: "stage", "aria-label": "Flower of goals" }, el.verdict, h("div", { class: "figwrap" }, figure), el.filterChip, el.emptyNote, h("div", { class: "lact" }, el.caption, el.cta, el.moving), controls, el.legend, el.about, el.sr);
 
-    // Right: Next move, Scoreboard, quilt
+    // Next step, Progress and the 13 week quilt live in the Progress panel behind Menu.
     el.next = h("section", { class: "card dcard", "aria-labelledby": "nx-t" });
     el.score = h("section", { class: "card dcard", "aria-labelledby": "sc-t" });
     el.quilt = h("section", { class: "card dcard dquilt", "aria-labelledby": "ql-t" });
-    el.right = h("aside", { class: "dright" }, el.next, el.score, el.quilt);
-    el.left = h("aside", { class: "dleft" }, el.today);
-
-    // Mobile sheet
-    el.sheetTabs = h("div", { class: "stabs", role: "tablist", "aria-label": "Dashboard sections" },
-      ...[["today", "Today"], ["next", "Next"], ["score", "Score"]].map(([k, l]) => h("button", { type: "button", class: "stab", role: "tab", id: `tab-${k}`, "data-k": k, "aria-selected": String(k === tab) }, l)));
-    el.sheetBody = h("div", { class: "sbody", role: "tabpanel" });
-    el.grab = h("button", { type: "button", class: "sgrab", "aria-label": "Expand or collapse the panel", "aria-expanded": "false" });
-    el.sheet = h("div", { class: "sheet" }, el.grab, el.sheetTabs, el.sheetBody);
-    el.sheetTabs.addEventListener("click", (e) => { const b = e.target.closest(".stab"); if (b) { setTab(b.dataset.k); setSheet(true); } });
-    el.grab.addEventListener("click", () => setSheet(!sheetFull));
-    el.main = h("div", { class: "dmain" }, el.left, el.stage, el.right);
+    el.progWrap = h("div", { class: "progwrap" }, el.next, el.score, el.quilt);
+    // Today's plan is a panel that opens from Check in, never permanent furniture.
+    el.tclose = h("button", { type: "button", class: "btn small", id: "today-close" }, "Close");
+    el.tclose.addEventListener("click", () => closeToday());
+    el.tback = h("div", { class: "tback", hidden: true }); el.tback.addEventListener("click", () => closeToday());
+    el.tdrawer = h("aside", { class: "tdrawer", hidden: true, role: "dialog", "aria-label": "Check in", tabindex: "-1" }, h("div", { class: "thd" }, h("span", { class: "grabber", "aria-hidden": "true" }), el.tclose), el.today);
+    el.main = h("div", { class: "dmain" }, el.stage);
 
     // Overlays
     el.ov = buildOverlay();
     el.aura = h("div", { class: "aura", "aria-hidden": "true" }, ...Array.from({ length: 6 }, () => h("i")));
-    el.strip = h("section", { class: "nstrip", "aria-label": "Next move" });
-    const root = h("div", { class: "dash" }, el.aura, top, el.main, el.strip, el.sheet);
+    el.strip = h("section", { class: "nstrip", "aria-label": "Next step" });
+    const root = h("div", { class: "dash" }, el.aura, top, el.main, el.tback, el.tdrawer);
     return root;
   }
 
@@ -163,7 +175,7 @@ export function createDash(ctx) {
   function buildToday() {
     const box = h("section", { class: "today", "aria-label": "Today" });
     el.ringWrap = h("div", { class: "tring", role: "img" });
-    el.todayHead = h("div", { class: "thead" }, h("div", {}, h("h2", { class: "tt" }, "Today"), h("p", { class: "tsub" })), el.ringWrap);
+    el.todayHead = h("div", { class: "thead" }, h("div", {}, h("h2", { class: "tt" }, "Check in"), h("p", { class: "tsub" })), el.ringWrap);
     el.s1 = h("div", { class: "step", id: "step-1", tabindex: "-1" });
     el.s2 = h("div", { class: "step", id: "step-2", tabindex: "-1" });
     el.s3 = h("div", { class: "step", id: "step-3", tabindex: "-1" });
@@ -208,7 +220,7 @@ export function createDash(ctx) {
     const rest = pool.filter((g) => !g.focus).sort((a, b) => (a.tier - b.tier) || (a.due < b.due ? -1 : 1));
     const nm = nextMove();
     const list = [...new Map([nm, ...weekly, ...rest].filter(Boolean).map((g) => [g.id, g])).values()].slice(0, 3);
-    const chosen = focusGoalId();
+    const chosen = focusGoalId() || (nm && nm.id);
     el.s1.replaceChildren(h("h3", { class: "sh" }, h("span", { class: "sn" }, "1"), "Focus", st[0] ? h("span", { class: "sdone" }, "Done") : null),
       list.length ? h("div", { class: "fchips", role: "radiogroup", "aria-label": "Today's one goal" }, list.map((g) => {
         const on = chosen === g.id;
@@ -234,7 +246,7 @@ export function createDash(ctx) {
 
     // 3 Win or gratitude (the input is kept across redraws so typing is never lost)
     if (!el.s3.querySelector("input")) buildStep3();
-    el.s3.querySelector(".sh").replaceChildren(h("span", { class: "sn" }, "3"), "Win or gratitude", st[2] ? h("span", { class: "sdone" }, `${noteCount(s.today)} today`) : null);
+    el.s3.querySelector(".sh").replaceChildren(h("span", { class: "sn" }, "3"), "Win or thanks (optional)", st[2] ? h("span", { class: "sdone" }, `${noteCount(s.today)} today`) : null);
   }
   function buildStep3() {
     if (!noteMode) noteMode = denverHour() < 14 ? "grat" : "win";
@@ -278,7 +290,7 @@ export function createDash(ctx) {
   /* ---------- Right panel ---------- */
   function fillNext() {
     const s = S(), g = nextMove();
-    if (!g) { el.next.replaceChildren(h("h3", { class: "ct", id: "nx-t" }, "Next move"), h("p", { class: "empty" }, "No live goals yet. Add one under Review, Goals.")); el.strip.replaceChildren(h("span", { class: "empty" }, "No live goals yet.")); return; }
+    if (!g) { el.next.replaceChildren(h("h3", { class: "ct", id: "nx-t" }, "Next step"), h("p", { class: "empty" }, "No live goals yet. Add one under Review, Goals.")); el.strip.replaceChildren(h("span", { class: "empty" }, "No live goals yet.")); return; }
     const d = ctx.domain(g.domain);
     const why = (g.notes || "").split("\n")[0].trim() || (d ? d.declaration : "");
     const days = daysBetween(s.today, g.due);
@@ -286,7 +298,7 @@ export function createDash(ctx) {
     const log = h("button", { type: "button", class: "btn solid dprimary", id: "log-it" }, "Log it");
     const msg = h("span", { class: "dr-msg", role: "status" });
     log.addEventListener("click", async () => { log.disabled = true; const ok = await ctx.logMove(g); msg.textContent = ok ? "Logged." : "Couldn't save. Try again."; log.disabled = false; });
-    el.next.replaceChildren(h("h3", { class: "ct", id: "nx-t" }, "Next move"),
+    el.next.replaceChildren(h("h3", { class: "ct", id: "nx-t" }, "Next step"),
       h("button", { type: "button", class: "nname", onclick: () => ctx.openRoute(`goal/${g.id}`) }, g.name),
       h("p", { class: "nwhy" }, why),
       h("p", { class: "nmeta" }, `${d ? d.label : ""}. ${due}. ${g.progress}% done.`),
@@ -296,31 +308,31 @@ export function createDash(ctx) {
     sLog.addEventListener("click", async () => { sLog.disabled = true; const ok = await ctx.logMove(g); sMsg.textContent = ok ? "Logged." : "Couldn't save."; sLog.disabled = false; setTimeout(() => { if (sMsg.textContent === "Logged.") sMsg.textContent = ""; }, 1800); });
     const sMsg = h("span", { class: "dr-msg sr", role: "status" });
     const sName = h("button", { type: "button", class: "nname sname", onclick: () => ctx.openRoute(`goal/${g.id}`) }, g.name);
-    el.strip.replaceChildren(h("div", { class: "snext" }, h("span", { class: "ct" }, "Next move"), sName, h("span", { class: "nmeta" }, `${d ? d.label : ""}. ${due}.`)), sLog, sMsg);
+    el.strip.replaceChildren(h("div", { class: "snext" }, h("span", { class: "ct" }, "Next step"), sName, h("span", { class: "nmeta" }, `${d ? d.label : ""}. ${due}.`)), sLog, sMsg);
   }
   function fillScore() {
     const m = momentum(), pace = paceStat(S(), view.focusDomain), str = streak(), reps = repsThisWeek();
     const mTxt = m.kind === "new" ? "new" : m.kind === "none" ? "none yet" : `${m.pct > 0 ? "+" : ""}${m.pct}%`;
-    const pTxt = pace ? `${pace.pct >= 0 ? "ahead" : "behind"} ${Math.abs(pace.pct)}%` : "not enough days";
+    const pTxt = pace ? `${pace.pct >= 0 ? "ahead" : "behind"} ${Math.abs(pace.pct)}%` : "not yet";
     const cell = (label, val, sub, cls = "") => h("div", { class: "mcell" + (cls ? " " + cls : "") }, h("dt", {}, label), h("dd", {}, val, sub ? h("span", { class: "msub" }, sub) : null));
     const dp = flower ? flower.domainProgress() : {};
     const bl = flower ? flower.overall() : null;
-    el.score.replaceChildren(h("h3", { class: "ct", id: "sc-t" }, "Scoreboard"),
+    el.score.replaceChildren(h("h3", { class: "ct", id: "sc-t" }, "Progress"),
       h("dl", { class: "mgrid" },
-        cell("Reps this week", String(reps), reps ? "" : "Tap a practice to start."),
-        cell("Streak", `${str}`, str === 1 ? "day, never miss twice" : "days, never miss twice"),
-        cell("Pace", pTxt, pace ? `${pace.actual} done, ${pace.expected} on pace` : "", pace && pace.pct >= 0 ? "ahead" : ""),
-        cell("Momentum", mTxt, m.kind === "none" ? "Check in to start it." : "7 days against the 7 before")),
+        cell("Times done", String(reps), reps ? "practices checked off this week" : "Tap a practice to start."),
+        cell("Days in a row", `${str}`, "one missed day is fine, two in a row ends it"),
+        cell("On pace", pTxt, pace ? `${pace.actual} done, ${pace.expected} expected so far` : "needs three weeks of check-ins", pace && pace.pct >= 0 ? "ahead" : ""),
+        cell("This week", mTxt, m.kind === "none" ? "Check in to start it." : "the last 7 days against the 7 before")),
       h("ul", { class: "dbars", "aria-label": "Progress by area" }, S().domains.map((d) => {
         const p = dp[d.id], none = p == null || p === undefined, on = !view.focusDomain || view.focusDomain === d.id;
         const li = h("li", { class: on ? "" : "dim" }, h("span", { class: "bl" }, d.label), h("span", { class: "bt", "aria-hidden": "true" }, h("i", { class: "bf" })), h("span", { class: "bn" }, none ? "not started" : `${p}%`));
         li.querySelector(".bf").style.width = `${none ? 0 : p}%`; li.querySelector(".bf").style.background = dcolor(S(), d.id);
         return li;
       })),
-      h("p", { class: "bloomline" }, bl == null ? "Bloom: not started" : `Bloom ${Math.round(bl)}%`, " ", h("button", { type: "button", class: "dlink small dq", id: "about-btn", "aria-expanded": "false", "aria-label": "About the geometry" }, "About")));
+      h("p", { class: "bloomline" }, bl == null ? "Finished: not started" : `Finished ${Math.round(bl)}%`, " ", h("button", { type: "button", class: "dlink small dq", id: "about-btn", "aria-expanded": "false", "aria-label": "How the flower works" }, "About")));
     const ab = el.score.querySelector("#about-btn"); if (ab) ab.addEventListener("click", () => toggleAbout());
   }
-  let quiltSel = null, quiltOpen = false;
+  let quiltSel = null, quiltOpen = true;
   function fillQuilt() {
     const s = S(), weeks = 13;
     const start = addDays(s.weekStart, -7 * (weeks - 1));
@@ -378,7 +390,7 @@ export function createDash(ctx) {
   function openOverlay(kind, sub) {
     const o = el.ov;
     if (!o.last) o.last = document.activeElement;
-    const map = { review: ["Review", { review: ["Review", ctx.els.align], goals: ["Goals", ctx.els.envision], journal: ["Journal", ctx.els.act] }], growth: ["Growth", { growth: ["Growth", ctx.els.growth] }] };
+    const map = { review: ["Review", { review: ["Review", ctx.els.align], goals: ["Goals", ctx.els.envision], journal: ["Journal", ctx.els.act] }], growth: ["Growth", { growth: ["Growth", ctx.els.growth] }], progress: ["Progress", { progress: ["Progress", el.progWrap] }] };
     const [name, panes] = map[kind]; const key = panes[sub] ? sub : Object.keys(panes)[0];
     o.title.textContent = name;
     o.tabs.replaceChildren(...(Object.keys(panes).length > 1 ? Object.entries(panes).map(([k, [l]]) => {
@@ -390,6 +402,7 @@ export function createDash(ctx) {
     o.body.replaceChildren(panes[key][1]);
     o.back.hidden = false; o.box.hidden = false; document.body.classList.add("drawer-open");
     if (kind === "growth") ctx.renderGrowth();
+    if (kind === "progress") { fillNext(); fillScore(); fillQuilt(); }
     o.box.focus();
   }
   function closeOverlay() {
@@ -406,7 +419,7 @@ export function createDash(ctx) {
     const mine = d ? S().goals.filter((g) => g.domain === d.id).length : 1;
     el.emptyNote.hidden = !(d && !mine);
     if (d && !mine) el.emptyNote.textContent = `${d.label}: Nothing here yet. Add the first goal.`;
-    if (d) { const pc = flower.domainProgress()[d.id]; el.filterChip.textContent = `${d.label}${pc == null ? "" : " " + pc + "%"}  ×`; el.filterChip.setAttribute("aria-label", `Clear focus on ${d.label}`); }
+    if (d) { const pc = flower.domainProgress()[d.id]; el.filterChip.textContent = `‹ All areas  ·  ${d.label}`; el.filterChip.setAttribute("aria-label", `Back to all areas, now showing ${d.label}`); }
     draw();
   }
   function toggleAbout(on) {
@@ -417,26 +430,17 @@ export function createDash(ctx) {
     const open = on === undefined ? el.legend.hidden : on;
     el.legend.hidden = !open; el.legendBtn.setAttribute("aria-expanded", String(open));
   }
-  function setTab(k) {
-    tab = k;
-    el.sheetTabs.querySelectorAll(".stab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.k === k)));
-    place();
-  }
-  function setSheet(full) { sheetFull = full; el.sheet.classList.toggle("full", full); el.grab.setAttribute("aria-expanded", String(full)); }
-  const mq = window.matchMedia("(min-width: 1024px)");
-  function place() {
-    if (mq.matches) {
-      el.left.append(el.today); el.right.append(el.next, el.score, el.quilt);
-    } else {
-      el.sheetBody.setAttribute("aria-labelledby", `tab-${tab}`);
-      if (tab === "today") el.sheetBody.replaceChildren(el.today);
-      else if (tab === "next") el.sheetBody.replaceChildren(el.next);
-      else el.sheetBody.replaceChildren(el.score, el.quilt);
-    }
-  }
   function openToday() {
-    if (!mq.matches) { setTab("today"); setSheet(true); }
-    (el.s1.querySelector(".fchip") || el.s3.querySelector("input") || el.today).focus?.();
+    el.setMenu?.(false);
+    lastFocusToday = document.activeElement;
+    el.tdrawer.hidden = false; el.tback.hidden = false; document.body.classList.add("today-open");
+    (el.s1.querySelector(".fchip.on") || el.s1.querySelector(".fchip") || el.s3.querySelector("input") || el.tdrawer).focus?.({ preventScroll: true });
+  }
+  let lastFocusToday = null;
+  function closeToday() {
+    if (el.tdrawer.hidden) return;
+    el.tdrawer.hidden = true; el.tback.hidden = true; document.body.classList.remove("today-open");
+    lastFocusToday?.focus?.({ preventScroll: true }); lastFocusToday = null;
   }
 
   /* ---------- Draw ---------- */
@@ -447,25 +451,51 @@ export function createDash(ctx) {
   }
   function fillChip() {
     const s = S(), m = momentum(), days = daysThisWeek();
-    const word = m.kind === "up" ? "momentum up" : m.kind === "down" ? "momentum down" : m.kind === "flat" ? "momentum steady" : m.kind === "new" ? "momentum new" : "no momentum yet";
+    const word = m.kind === "up" ? "up this week" : m.kind === "down" ? "down this week" : m.kind === "flat" ? "steady this week" : m.kind === "new" ? "new this week" : "nothing yet this week";
     el.chip.textContent = `Week ${isoWeek(s.today)}`; el.chip.setAttribute("aria-label", `Week ${isoWeek(s.today)}: ${days} of 7 days, ${word}`);
   }
-  // The three second answer: am I ahead this week, and what is the next move.
+  // The landing answers three questions: where am I, what do I do now, am I moving.
+  function areasOnTrack() {
+    const s = S(); let on = 0, known = 0;
+    for (const d of s.domains) { if (!s.goals.some((g) => g.domain === d.id) && !s.practices.some((p) => p.domain === d.id)) continue; const pc = paceStat(s, d.id); if (!pc) continue; known++; if (pc.pct >= 0) on++; }
+    return { on, known };
+  }
+  function weekBars() {
+    const s = S(), out = [];
+    for (let w = 12; w >= 0; w--) { const start = addDays(s.weekStart, -7 * w); let sum = 0, n = 0; for (let k = 0; k < 7; k++) { const d = addDays(start, k); if (d > s.today) break; sum += completeness(d); n++; } out.push(n ? sum / n : 0); }
+    return out;
+  }
   function fillVerdict() {
-    const s = S(), pace = paceStat(s, view.focusDomain), g = nextMove(), days = daysThisWeek();
-    const kind = !pace ? "none" : pace.pct >= 0 ? "ahead" : "behind";
-    const head = !pace ? "Check in to start your week" : pace.pct >= 0 ? `Ahead of pace ${pace.pct === 0 ? "" : "+" + pace.pct + "%"}`.trim() : `Behind pace ${Math.abs(pace.pct)}%`;
+    const s = S(), any = s.checkins.some((c) => c.done) || s.wins.length > 0 || s.gratitudes.length > 0;
+    const { on, known } = areasOnTrack();
+    const kind = !any || !known ? "none" : on === known ? "ahead" : on === 0 ? "behind" : "mixed";
+    const text = !any ? "Nothing logged yet." : !known ? "You are just getting started." : view.focusDomain ? (on ? "You are on track here." : "You are a little behind here.") : `You are on track in ${on} of ${known} areas.`;
     el.verdict.className = `dverdict ${kind}`;
-    el.verdict.replaceChildren(h("span", { class: "vh" }, h("i", { class: "vdot", "aria-hidden": "true" }), head, h("span", { class: "vw" }, ` ${days} of 7 days`)),
-      h("span", { class: "vn" }, g ? ["Next move: ", h("b", {}, g.name)] : "Add a goal to start."));
+    el.verdict.replaceChildren(h("span", { class: "vh" }, h("i", { class: "vdot", "aria-hidden": "true" }), text));
+    // What do I do now
+    const st = steps(), checkedIn = st[0] && st[1], g = nextMove();
+    if (!checkedIn || !g) {
+      const b = h("button", { type: "button", class: "dprimary lbtn", id: "checkin-btn" }, "Check in");
+      b.addEventListener("click", () => openToday());
+      el.cta.replaceChildren(b);
+    } else {
+      const msg = h("span", { class: "dr-msg sr", role: "status" });
+      const log = h("button", { type: "button", class: "dprimary lbtn", id: "log-it", "aria-label": `Log it, a step on ${g.name}` }, "Log it");
+      log.addEventListener("click", async () => { log.disabled = true; const ok = await ctx.logMove(g); msg.textContent = ok ? "Logged." : "Couldn't save."; log.disabled = false; });
+      el.cta.replaceChildren(h("p", { class: "lnext" }, h("span", { class: "lk" }, "Next step"), h("b", {}, g.name)), log, msg);
+    }
+    // Am I moving
+    if (!any) { el.moving.replaceChildren(); el.moving.hidden = true; return; }
+    el.moving.hidden = false;
+    const n = streak(), bars = weekBars();
+    const sv = svg("svg", { viewBox: "0 0 52 16", width: 52, height: 16, class: "lspark", role: "img", "aria-label": "Check-ins over the last 13 weeks" });
+    bars.forEach((v, i) => { const ht = Math.max(1.5, 14 * v); sv.append(svg("rect", { x: i * 4, y: 15 - ht, width: 3, height: ht, rx: 1, class: "lsb" })); });
+    el.moving.replaceChildren(h("span", { class: "lnum" }, n > 0 ? `${n} ${n === 1 ? "day" : "days"} in a row` : "Ready for a fresh start"), sv);
   }
   function fillHub() {
-    const m = momentum(), st = steps(), done = st.filter(Boolean).length;
-    const num = m.kind === "new" ? "new" : m.kind === "none" ? "0" : `${m.pct > 0 ? "+" : ""}${m.pct}%`;
-    const arrow = m.kind === "up" ? NS_ARROW.up : m.kind === "down" ? NS_ARROW.down : NS_ARROW.flat;
+    const st = steps(), done = st.filter(Boolean).length;
     flower.setCenter(done / 3);
-    const shown = `${m.kind === "up" || m.kind === "down" ? arrow + " " : ""}${num}`;
-    flower.setHub({ number: shown, ring: done / 3, label: `${shown} momentum. Today's check-in ${done} of 3. Open check-in.` });
+    flower.setHub({ number: "", ring: done / 3, label: `Today's check-in, ${done} of 3 steps done. Open check-in.` });
   }
   function draw() {
     const s = S();
@@ -484,15 +514,17 @@ export function createDash(ctx) {
   function onKey(e) {
     const a = document.activeElement, typing = a && a.matches("input, textarea, select, [contenteditable]");
     if (e.key === "Escape") {
+      if (el.top.classList.contains("menu")) { el.setMenu(false); el.menuBtn.focus(); return; }
+      if (!el.tdrawer.hidden && !ctx.anyOpen()) { closeToday(); return; }
       if (!el.legend.hidden) { toggleLegend(false); return; }
       if (view.focusDomain && !ctx.anyOpen()) { setFocus(null); return; }
       if (typing && !ctx.anyOpen()) a.blur();
       return;
     }
     if (typing || e.metaKey || e.ctrlKey || e.altKey || ctx.anyOpen()) return;
-    if (e.key === "1") { e.preventDefault(); if (!mq.matches) { setTab("today"); setSheet(true); } (el.s1.querySelector(".fchip.on") || el.s1.querySelector(".fchip"))?.focus(); }
-    if (e.key === "2") { e.preventDefault(); if (!mq.matches) { setTab("today"); setSheet(true); } el.s2.querySelector(".ptog:not(.auto)")?.focus(); }
-    if (e.key === "3") { e.preventDefault(); if (!mq.matches) { setTab("today"); setSheet(true); } el.s3.querySelector("#dash-note")?.focus(); }
+    if (e.key === "1") { e.preventDefault(); openToday(); (el.s1.querySelector(".fchip.on") || el.s1.querySelector(".fchip"))?.focus(); }
+    if (e.key === "2") { e.preventDefault(); openToday(); el.s2.querySelector(".ptog:not(.auto)")?.focus(); }
+    if (e.key === "3") { e.preventDefault(); openToday(); el.s3.querySelector("#dash-note")?.focus(); }
   }
 
   /* ---------- Theme ---------- */
@@ -513,13 +545,11 @@ export function createDash(ctx) {
     mounted() {
       applyTheme(document.documentElement.dataset.theme || "dark");
       el.themeBtn.addEventListener("click", () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
-      mq.addEventListener("change", place);
-      place(); setSheet(false);
       document.addEventListener("keydown", onKey);
       updateAll();
       let seen = false; try { seen = sessionStorage.getItem("goals_intro") === "1"; sessionStorage.setItem("goals_intro", "1"); } catch { /* play */ }
       if (!seen && !reducedMotion()) requestAnimationFrame(() => flower.intro());
-      if (!lsGet("goals_legend_seen")) toggleLegend(true);
+      el.caption.hidden = !!lsGet("goals_caption_seen");
     },
     update: updateAll,
     get flower() { return flower; },

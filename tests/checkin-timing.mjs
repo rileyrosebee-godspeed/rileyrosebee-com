@@ -14,12 +14,12 @@ for (const [w, h, label] of [[1440, 900, "desktop"], [390, 844, "mobile"]]) {
   await p.reload(); await p.waitForSelector(".dash");   // cold load, logged in
   const t0 = Date.now(); let actions = 0;
   const tap = async (sel) => { await p.locator(sel).first().click(); actions++; };
-  if (label === "mobile") { await p.waitForSelector(".sheet"); }
   const rings = async () => (await p.locator(".rtext").first().textContent()).trim();
   const before = await rings();
-  await tap(".fchip:not(.on)");
+  await tap("#checkin-btn");   // the first tap: Check in opens the plan. The focus goal is already the next step.
   const toggles = p.locator(".ptog:not(.on):not(.auto)");
   for (let i = 0; i < 3; i++) { await p.locator(".ptog:not(.on):not(.auto)").first().click(); actions++; }
+  console.log(`  ${label}: taps after the first to be checked in: ${actions - 1} (checked in = practices at the line; the win or thanks line below is optional)`);
   await p.fill("#dash-note", "Coffee on the porch"); await p.press("#dash-note", "Enter"); actions++;
   await p.waitForFunction(() => document.querySelector(".rtext")?.textContent.trim() === "3 of 3", null, { timeout: 5000 }).catch(() => {});
   const ms = Date.now() - t0, after = await rings();

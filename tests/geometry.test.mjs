@@ -55,7 +55,7 @@ for (const p of P) if (!p.bridge) {
 let minSeen = Infinity;
 for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) minSeen = Math.min(minSeen, Math.hypot(P[i].x - P[j].x, P[i].y - P[j].y) * pxPerUnit);
 assert.ok(minSeen >= 22 - 0.5, `min spacing ${minSeen}`);
-assert.ok(lay.b3.chord && lay.b3.links.length === 2, "non-adjacent bridge uses a chord");
+assert.ok(lay.b3.chord && lay.b3.links.length === 1, "non-adjacent bridge keeps its mark in its own area and draws a chord to the other");
 assert.ok(!lay.b1.chord, "adjacent bridge sits in the lens");
 // best order: the owner's bridge tallies end up fully adjacent
 const pairs = [["connection","craft"],["connection","craft"],["connection","craft"],["connection","home"],["connection","home"],["connection","home"],["connection","home"],["connection","home"],["craft","wealth"],["craft","wealth"],["craft","wealth"],["craft","wealth"],["home","body"]];
