@@ -178,3 +178,7 @@ body.drawer-open .dock { opacity: 0; pointer-events: none; }
 .mact { border: 0; border-bottom: var(--hair) solid var(--gold); border-radius: 0; padding: 0; min-height: 44px; display: inline-flex; align-items: center; letter-spacing: 0.18em; }
 .mact:hover { background: none; color: var(--gold); }
 .mcard { border-color: var(--hairc); background: var(--glass); }
+
+:root[data-theme="dark"] .bloom .b-pl { mix-blend-mode: screen; }
+:root[data-theme="dark"] .bloom .b-hubhalo { opacity: 0.22; }
+:root[data-theme="dark"] .bloom .b-halo circle { mix-blend-mode: screen; }
