@@ -209,7 +209,7 @@ export function createBloom(container, opts = {}) {
   const dotLabel = (g) => `${g.name}, ${label(g.domain)}, due ${fullDate(g.due)}, ${g.status === "done" ? "done" : "open"}`;
   function warmth(g) { const p = pos[g.id]; if (!p) return 0; return Math.max(0, Math.min(1, 1 - Math.hypot(p.x, p.y) / (3 * R))); }
   function drawGoals() {
-    if (introActive) { needBuild = true; return; }
+    if (introActive) { needDraw = true; return; }
     gGoals.replaceChildren(); gArcs.replaceChildren(); defs.querySelectorAll(".b-sgd").forEach((e) => e.remove());
     const live = goals.filter((g) => g.status !== "parked");
     pos = placeGoals(live, geo, order()); const near = separate(pos, R);
@@ -394,7 +394,7 @@ export function createBloom(container, opts = {}) {
      them one start time. Two easing curves, one duration scale (0.6, 1.0, 1.6, 2.6, 4.2 s). Opacity and transform only, except the
      three merged lattice paths, which draw with stroke-dashoffset. See private/art/flower/clarity/OPENING-SCORE.md. */
   const ARRIVE = "cubic-bezier(0.22, 1, 0.36, 1)", SOFT = "cubic-bezier(0.45, 0, 0.55, 1)";
-  let introRun = null, introActive = false, needBuild = false;
+  let introRun = null, introActive = false, needBuild = false, needDraw = false, lastSig = "";
   const hubPre = hubImage ? new Promise((res) => { try { const im = new Image(); im.src = hubImage; (im.decode ? im.decode() : Promise.resolve()).then(res, res); } catch { res(); } }) : Promise.resolve();
   function intro(o = {}) {
     if (introRun) return introRun;
@@ -451,7 +451,7 @@ export function createBloom(container, opts = {}) {
     let T0 = null, skipped = false;
     const startAll = (t) => { T0 = t; all.forEach((a) => { try { a.startTime = t; } catch { /* ok */ } }); };
     introRun = new Promise((res) => {
-      const done = () => { container.removeEventListener("pointerdown", skip); introActive = false; finishIntro(will, all); if (needBuild) { needBuild = false; build(); } res(); };
+      const done = () => { container.removeEventListener("pointerdown", skip); introActive = false; finishIntro(will, all); if (needBuild) { needBuild = false; needDraw = false; build(); } else if (needDraw) { needDraw = false; drawGoals(); } res(); };
       const skip = () => {   // fade to the finished state in 350 ms: every animation is sped up so it ends then, nothing snaps
         if (skipped) return; skipped = true;
         if (T0 === null) startAll(document.timeline.currentTime);
@@ -498,7 +498,7 @@ export function createBloom(container, opts = {}) {
       const sl = slots(), live = goals.filter((x) => x.status !== "parked");
       prog = {}; sl.forEach((d) => { if (!d) return; const m = live.filter((x) => x.domain === d.id); prog[d.id] = m.length ? Math.round(avg(m)) : null; });
       const vals = Object.values(prog).filter((x) => x != null); overallV = vals.length ? vals.reduce((s, x) => s + x, 0) / vals.length : null;
-      if (!started) { started = true; build(); if (playIntro) { root.classList.add("opening"); } else root.classList.add("ready"); if (!playIntro) scheduleTravel(); } else { drawGoals(); if (prevFocus !== view.focusDomain || v.inset) applyCamera(); }
+      if (!started) { started = true; build(); lastSig = JSON.stringify([goals, domains.map((d) => d && [d.id, d.label, d.declaration])]); if (playIntro) { root.classList.add("opening"); } else root.classList.add("ready"); if (!playIntro) scheduleTravel(); } else { const sig = JSON.stringify([goals, domains.map((d) => d && [d.id, d.label, d.declaration])]); if (sig !== lastSig) { lastSig = sig; drawGoals(); } if (prevFocus !== view.focusDomain || v.inset) applyCamera(); }
     },
     setCenter(l) { centerLevel = l; },
     setHub(o) { hubLabel = o.label || hubLabel; gHub.querySelector(".b-hubbtn")?.setAttribute("aria-label", hubLabel); },

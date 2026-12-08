@@ -7,12 +7,13 @@ export const pw = rq("playwright");
 export const EXES = { chromium: process.env.HOME + "/Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell" };
 
 const PROBE = (jumps) => `(() => {
-  const T = { frames: [], long: [], shifts: [], marks: {}, jumps: [] };
+  const T = { frames: [], long: [], shifts: [], marks: {}, jumps: [], count: { bloom: 0, draw: 0, seeds: 0 } };
   window.__T = T; const t0 = performance.now();
   try { new PerformanceObserver((l) => l.getEntries().forEach((e) => T.long.push([Math.round(e.startTime), Math.round(e.duration)]))).observe({ type: "longtask", buffered: true }); } catch {}
   try { new PerformanceObserver((l) => l.getEntries().forEach((e) => { if (!e.hadRecentInput) T.shifts.push({ t: Math.round(e.startTime), v: +e.value.toFixed(4), n: (e.sources || []).map((s) => (s.node && (s.node.className && s.node.className.baseVal !== undefined ? s.node.className.baseVal : s.node.className || s.node.nodeName)) + "").slice(0, 3) }); })).observe({ type: "layout-shift", buffered: true }); } catch {}
   const mark = (k) => { if (!(k in T.marks)) T.marks[k] = Math.round(performance.now()); };
-  new MutationObserver(() => { if (document.querySelector(".bloom")) mark("bloom"); if (document.querySelector(".b-seed .b-c")) mark("lattice"); if (document.querySelector(".b-g")) mark("seeds"); if (document.querySelector(".dash:not(.holding)")) mark("chromeIn"); if (document.querySelector(".bloom.ready")) mark("ready"); }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  const seen = new WeakSet(), cnt = (e, k) => { if (!seen.has(e)) { seen.add(e); T.count[k]++; } };
+  new MutationObserver((ms) => { ms.forEach((m) => m.addedNodes.forEach((n) => { if (n.nodeType !== 1) return; const all = [n, ...(n.querySelectorAll ? n.querySelectorAll(".bloom, .b-draw, .b-g") : [])]; all.forEach((e) => { const c = e.classList; if (!c) return; if (c.contains("bloom")) cnt(e, "bloom"); if (c.contains("b-draw")) cnt(e, "draw"); if (c.contains("b-g")) cnt(e, "seeds"); }); })); if (document.querySelector(".bloom")) mark("bloom"); if (document.querySelector(".b-seed .b-c")) mark("lattice"); if (document.querySelector(".b-g")) mark("seeds"); if (document.querySelector(".dash:not(.holding)")) mark("chromeIn"); if (document.querySelector(".bloom.ready")) mark("ready"); }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
   document.fonts && document.fonts.ready.then(() => mark("fonts"));
   let last = performance.now(); const prev = new Map();
   const sel = ${JSON.stringify(jumps ? [".b-g", ".b-lab", ".b-hubdisc", ".b-sunbloom", ".sun", ".dtop", ".iamstack li", ".b-petals", ".b-hub"] : [])};
