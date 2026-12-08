@@ -76,7 +76,7 @@ export function createBloom(container, opts = {}) {
     else {
       // the I am statements sit just outside the ring, so the flower leaves room for them on the sides, above and below
       const stW = Math.max(longest * fs0 * 1.1, ...iamLines.flat().map((t) => t.length * IAM_FS * 0.5));
-      labH = 52 + (labLines - 1) * IAM_LH;
+      labH = 68 + (labLines - 1) * IAM_LH;   // name, then the statement, with air below the last line
       R = Math.max(30, Math.min(H / 2 / 3.14, (W / 2 - stW - 34) / 2.6, (H - 2 * labH) / 6));
     }
     cx = W / 2; cy = H / 2;
