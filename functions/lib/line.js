@@ -67,7 +67,8 @@ export function brokenRules(raw, said = "") {
   if (/\p{Extended_Pictographic}/u.test(t)) out.push("emoji");
   if (HYPE.test(c) || (t.match(/!/g) || []).length > 1) out.push("hype");
   if (COUNTS.test(c)) out.push("counts_or_scores");
-  const nums = c.match(/\d+/g) || []; if (nums.some((n) => !String(said).includes(n))) out.push("numbers");
+  const nums = c.replace(/11:11|\b988\b/g, " ").match(/\d+/g) || [];   // the daily time and the crisis line are the only numbers the Line may bring itself
+  if (nums.some((n) => !String(said).includes(n))) out.push("numbers");
   if (speaksFor(c)) out.push("claims_to_be_or_speak_for_a_person");
   if (new RegExp(COMPANY, "i").test(t)) out.push("names_the_company");
   if (!c) out.push("empty");

@@ -65,6 +65,14 @@ await t("rule regeneration: a broken reply is written again once; a second broke
   }
 });
 
+await t("the daily time and 988 are allowed numbers; other numbers are not", async () => {
+  const { brokenRules } = await import("../../functions/lib/line.js");
+  assert.deepEqual(brokenRules("The daily text goes out at 11:11 Mountain Time and cannot change by text."), []);
+  assert.deepEqual(brokenRules("Call or text 988 any time."), []);
+  assert.ok(brokenRules("You did 3 things today.").includes("numbers"));
+  assert.deepEqual(brokenRules("You said 3 things.", "3 things done"), []);
+});
+
 await t("the daily cap: the 61st web message of a day gets the in-voice line and no model call; the next day starts fresh", async () => {
   const db = fresh(); let calls = 0; const f = async () => { calls++; return model(OK)(); };
   for (let i = 0; i < WEB_DAILY_CAP; i++) await web(db, "note " + i, { fetch: f });
