@@ -58,3 +58,11 @@ export function describeSources(ids, titles) {
   }
   return out;
 }
+
+// Model settings shared by the Goals Guide and the Line. These models write short thinking blocks that count against max_tokens and can cut a reply off,
+// so thinking is turned off ("between_tools" is how this model family says so) and the limit is 800.
+export const REPLY_TOKENS = 800;
+export function modelParams(env) {
+  const model = env.COACH_MODEL || "claude-sonnet-5-5";
+  return { model, max_tokens: REPLY_TOKENS, ...(/^claude-(sonnet|opus|haiku|fable)-5/.test(model) ? { thinking: { type: "between_tools" } } : {}) };
+}

@@ -1,7 +1,7 @@
 // The Line: everything that touches the database. Shared by the Pages webhook and the cron Worker.
 // Owner database only. The only things the Line can do to goals are add one and finish one, each after a YES, each undoable.
 
-import { retrieve } from "./coach.js";
+import { retrieve, modelParams } from "./coach.js";
 import { d1Store, validateFacts, heuristicExtract, learn, portraitCard, toneGuidance, maxLenFor, nextQuestion, tagAnswer, answerWords, reflectAnswer } from "./line-portrait.js";
 import {
   LINE_NAME, DAILY_TEXT, INTRO_TEXT, OVER_CAP, UNAVAILABLE, CRISIS_REPLY, CONSENT_TEXT, HELP_TEXT, MAX_REPLY,
@@ -209,7 +209,7 @@ async function askModel(env, db, x, message, now) {
   try {
     const res = await (x.fetch || fetch)(`${x.apiBase || "https://api.anthropic.com"}/v1/messages`, {
       method: "POST", headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: env.COACH_MODEL || "claude-sonnet-5-5", max_tokens: 800, ...(/^claude-(sonnet|opus|haiku|fable)-5/.test(env.COACH_MODEL || "claude-sonnet-5-5") ? { thinking: { type: "between_tools" } } : {}), system, messages: [{ role: "user", content: message }] }),
+      body: JSON.stringify({ ...modelParams(env), system, messages: [{ role: "user", content: message }] }),
     });
     if (!res.ok) return { ok: false };
     const j = await res.json();

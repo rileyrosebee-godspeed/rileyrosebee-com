@@ -317,4 +317,14 @@ await t("the daily time follows the opt-in time (11:11 Denver), not the 19:30 de
   assert.equal(dueNow(new Date("2026-12-10T18:10:00Z"), st), null);      // 11:10 MST
   assert.equal(dueNow(new Date("2026-12-10T18:11:00Z"), st), "daily");   // 11:11 MST
 });
+await t("the Guide and the Line share one model setting: 800 tokens, thinking off, so a reply is never cut off", async () => {
+  const { modelParams, REPLY_TOKENS } = await import("../../functions/lib/coach.js");
+  const p = modelParams({}); assert.equal(p.max_tokens, 800); assert.equal(REPLY_TOKENS, 800); assert.deepEqual(p.thinking, { type: "between_tools" }); assert.equal(p.model, "claude-sonnet-5-5");
+  assert.equal("thinking" in modelParams({ COACH_MODEL: "some-other-model" }), false);
+  const fs = await import("node:fs");
+  for (const f of ["functions/api/[[path]].js", "functions/lib/line-handler.js"]) {
+    const src = fs.readFileSync(new URL("../../" + f, import.meta.url), "utf8");
+    assert.ok(/\.\.\.modelParams\(env\)/.test(src), f + " uses modelParams"); assert.ok(!/max_tokens:\s*\d+/.test(src), f + " sets no token limit of its own");
+  }
+});
 console.log(`line tests done: ${n} passed${process.exitCode ? ", some FAILED" : ""}`);
