@@ -183,7 +183,8 @@ export function createBloom(container, opts = {}) {
     wedges.forEach((w) => w.setAttribute("fill", hueAt(+w.dataset.deg)));
     slots().forEach((d, i) => { if (!d) return; const c = areaColor(d.id); root.querySelectorAll(`#${prefix}pl${i} stop`).forEach((e, k) => { e.style.setProperty("stop-color", c); e.style.setProperty("stop-opacity", k ? "0.18" : "0.95"); }); });
   }
-  new MutationObserver(() => { applyTheme(); drawGoals(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  let lastTheme = document.documentElement.dataset.theme;
+  new MutationObserver(() => { const t = document.documentElement.dataset.theme; if (t === lastTheme) return; lastTheme = t; applyTheme(); drawGoals(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
   /* ---------- the signet ---------- */
   function drawHub() {
