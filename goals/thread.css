@@ -1,0 +1,44 @@
+/* Talk to the Line. Calm glass over the faint flower. Tokens and motion curves come from clarity.css; the rainbow is only a thin accent. */
+.lthread { position: fixed; left: 0; right: 0; top: var(--vvt, 0px); height: var(--vvh, 100dvh); z-index: 40; display: flex; flex-direction: column; background: var(--scrim); -webkit-backdrop-filter: blur(22px) saturate(1.15); backdrop-filter: blur(22px) saturate(1.15); color: var(--ink); padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); overscroll-behavior: contain; }
+.lt-head { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 var(--s2); min-height: 56px; }
+.lt-quiet { margin: 0; text-align: center; font: 400 var(--t-s) var(--sans); letter-spacing: 0.04em; color: var(--ink-2); }
+.lt-close, .lt-menu { min-height: 44px; min-width: 44px; padding: 0 var(--s2); background: none; border: 0; color: var(--ink); font: 500 var(--t-s) var(--sans); letter-spacing: var(--track); text-transform: uppercase; cursor: pointer; justify-self: start; }
+.lt-menu { justify-self: end; font-size: 22px; letter-spacing: 0.1em; line-height: 1; }
+.lt-menu.ghost { visibility: hidden; }
+.lt-body { flex: 1 1 0; min-height: 0; position: relative; display: flex; justify-content: center; }
+.lt-scroll { flex: 1 1 0; max-width: 640px; overflow-y: auto; overscroll-behavior: contain; padding: var(--s3) var(--s3) var(--s2); -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+.lt-list { display: flex; flex-direction: column; gap: 10px; min-height: 100%; justify-content: flex-end; }
+.lt-day { align-self: center; margin: var(--s3) 0 var(--s1); font: 500 12px var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-2); }
+.lt-empty { align-self: center; margin: auto; text-align: center; font: 400 var(--t-l) var(--serif); color: var(--ink-2); max-width: 20em; }
+.lt-b { max-width: min(82%, 30em); padding: 11px 16px; border-radius: 20px; font: 400 17px/1.5 var(--sans); overflow-wrap: anywhere; white-space: pre-wrap; will-change: transform, opacity; }
+.lt-b.line { align-self: flex-start; background: var(--glass); border: var(--hair) solid var(--edge); border-bottom-left-radius: 6px; }
+.lt-b.me { align-self: flex-end; border-bottom-right-radius: 6px; color: var(--ink); background: color-mix(in srgb, var(--a-craft, #1F9E78) 14%, var(--glass)); border: var(--hair) solid color-mix(in srgb, var(--a-craft, #1F9E78) 42%, var(--edge)); }
+.lt-b.me.failed { opacity: 0.55; }
+.lt-dots { display: inline-flex; gap: 6px; align-items: center; padding: 15px 18px; }
+.lt-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-2); opacity: 0.25; display: block; }
+.lt-note { flex: none; margin: 0; text-align: center; font: 400 var(--t-s) var(--sans); color: var(--ink-2); min-height: 0; padding: 0 var(--s3); }
+.lt-note:not(:empty) { padding-bottom: var(--s2); }
+.lt-bar { flex: none; width: min(640px, 100%); margin: 0 auto; display: flex; align-items: flex-end; gap: var(--s2); padding: var(--s2) var(--s3) calc(var(--s2) + 2px); box-sizing: border-box; }
+.lt-in { flex: 1 1 auto; min-height: 48px; max-height: 132px; resize: none; padding: 12px 16px; border-radius: 24px; border: var(--hair) solid var(--edge); background: var(--glass); color: var(--ink); font: 400 17px/1.45 var(--sans); box-sizing: border-box; }
+.lt-in::placeholder { color: var(--ink-2); }
+.lt-in:focus-visible { outline: var(--hair) solid var(--focus); outline-offset: 2px; }
+.lt-send { flex: none; width: 48px; height: 48px; border-radius: 50%; border: 0; cursor: pointer; color: var(--ink); font: 400 20px var(--sans); background: linear-gradient(var(--glass), var(--glass)) padding-box, linear-gradient(135deg, var(--a-wealth), var(--a-craft), var(--a-connection), var(--a-contribution), var(--a-home), var(--a-body)) border-box; border: 1.5px solid transparent; }
+.lt-send:disabled, .lt-in:disabled { opacity: 0.4; cursor: default; }
+.lt-sheet { position: absolute; right: var(--s3); top: 0; width: min(380px, calc(100% - 2 * var(--s3))); max-height: 100%; overflow-y: auto; padding: var(--s3); border-radius: var(--r2); background: var(--glass); border: var(--hair) solid var(--edge); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); z-index: 2; box-sizing: border-box; }
+.lt-sheet[hidden] { display: none; }
+.lt-item { display: block; width: 100%; min-height: 48px; text-align: left; background: none; border: 0; color: var(--ink); font: 400 17px var(--sans); cursor: pointer; padding: 0; }
+.lt-item.small { width: auto; font-size: var(--t-s); letter-spacing: var(--track); text-transform: uppercase; }
+.lt-knows-head { display: flex; justify-content: space-between; align-items: center; }
+.lt-knows h3, .lt-facet { margin: var(--s3) 0 var(--s1); font: 500 12px var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-2); }
+.lt-knows-head h2 { margin: 0; font: 400 var(--t-l) var(--serif); }
+.lt-fact { display: flex; justify-content: space-between; gap: var(--s2); align-items: baseline; padding: 6px 0; font-size: 16px; line-height: 1.45; }
+.lt-fa { display: inline-flex; gap: var(--s2); flex: none; }
+.lt-link { min-height: 44px; padding: 0 4px; background: none; border: 0; border-bottom: var(--hair) solid var(--gold); color: var(--ink); font: 500 var(--t-s) var(--sans); cursor: pointer; }
+.lt-fin { flex: 1; min-height: 44px; font: 400 16px var(--sans); color: var(--ink); background: var(--veil); border: var(--hair) solid var(--edge); border-radius: var(--r1); padding: 0 10px; }
+.lt-small { font: 400 var(--t-s) var(--sans); color: var(--ink-2); line-height: 1.5; }
+.forget { margin-top: var(--s3); }
+body.thread-open { overflow: hidden; }
+@media (max-width: 640px) { .lt-sheet { left: var(--s2); right: var(--s2); width: auto; } .lt-scroll { padding: var(--s2) var(--s2); } .lt-bar { padding: var(--s1) var(--s2) var(--s2); } }
+@media (prefers-reduced-motion: reduce) { .lthread * { animation: none !important; transition: none !important; } }
+.mopen { display: inline-flex; }
+.lt-usage { margin: var(--s2) 0 0; }

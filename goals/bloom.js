@@ -395,8 +395,12 @@ export function createBloom(container, opts = {}) {
   const ARRIVE = "cubic-bezier(0.22, 1, 0.36, 1)", SOFT = "cubic-bezier(0.45, 0, 0.55, 1)";
   let introRun = null, introActive = false, needBuild = false, needDraw = false, lastSig = "";
   const hubPre = hubImage ? new Promise((res) => { try { const im = new Image(); im.src = hubImage; (im.decode ? im.decode() : Promise.resolve()).then(res, res); } catch { res(); } }) : Promise.resolve();
+  let lastChrome = [], goldG = null;
   function intro(o = {}) {
     if (introRun) return introRun;
+    lastChrome = o.chrome || lastChrome;
+    const BL = (window.__bloom = { start: null, done: null, marks: {} });
+    if (/[?&]nobloom=1/.test(location.search)) { finishIntro(); BL.done = performance.now(); BL.skipped = true; introRun = Promise.resolve(); return introRun; }
     const chrome = (o.chrome || []).filter(Boolean);
     if (container.clientWidth !== W || container.clientHeight !== H) { hideCard(); build(); }
     if (!W) { finishIntro(); return Promise.resolve(); }
@@ -414,45 +418,50 @@ export function createBloom(container, opts = {}) {
       a.pause(); a.currentTime = 0; all.push(a); anims.add(a); if (el instanceof HTMLElement) { el.style.willChange = "opacity, transform"; will.push(el); }   // layer hints only for real boxes; SVG children gain nothing from them return a;
     };
     const dark = document.documentElement.dataset.theme === "dark";
-    // 0.0 the dusk veil lifts over the whole ceremony
-    at(document.body, [{ opacity: dark ? 0.26 : 0.32 }, { opacity: 0 }], 0, 4.2, SOFT, { pseudoElement: "::before" });
+    // One conductor, about 4.2 s, transform and opacity only. Beats: 0.0 a point of light, 0.4 the first circle, 1.2 six circles drift out from the centre,
+    // 2.2 the rest of the lattice unfolds ring by ring while colour washes outward, 3.4 the outer ring closes, the words rise, the person arrives at the point.
+    at(document.body, [{ opacity: dark ? 0.26 : 0.32 }, { opacity: 0 }], 0, 4.2, SOFT, { pseudoElement: "::before" });   // the dusk veil lifts over the whole ceremony
     document.documentElement.classList.remove("opening-pending");   // the paused veil animation takes over in the same task, so the sky does not change
-    // 0.0 one point of light at the centre
+    // 1. stillness, then a pinprick of warm light at the exact centre that breathes once
     const gF = svg("g", { class: "b-flare", "aria-hidden": "true" }); world.append(gF); flareG = gF;
     const core = svg("circle", { r: 2.6, class: "b-ptc" }); gF.append(core);
-    at(core, [{ opacity: 0, transform: "scale(.4)" }, { opacity: 1, transform: "scale(1)", offset: 0.38 }, { opacity: 1, transform: "scale(1)", offset: 0.7 }, { opacity: 0, transform: "scale(1)" }], 0, 2.6, SOFT);
-    // the lattice: three merged paths draw with a long ease-out, each starting when the last is about 55 percent drawn
-    const circ = (c) => `M${f2(c.x + R)} ${f2(c.y)}A${f2(R)} ${f2(R)} 0 1 1 ${f2(c.x - R)} ${f2(c.y)}A${f2(R)} ${f2(R)} 0 1 1 ${f2(c.x + R)} ${f2(c.y)}`;
-    const drawn = [], draw = (cls, d, len, t, dur, extraAttrs, realSel, outer) => {
-      const g = svg("g", { class: cls + " b-draw", "aria-hidden": "true" }), pth = svg("path", { d, class: "b-c" + (outer ? " b-outer" : ""), ...extraAttrs });
-      const L = len * 1.02; pth.style.strokeDasharray = `${f2(L)}px`; g.append(pth); gLines.append(g); drawn.push(g);
-      at(pth, [{ strokeDashoffset: `${f2(L)}px` }, { strokeDashoffset: "0px" }], t, dur, ARRIVE);
-      // the real circles take over at the instant the drawing is complete, and the drawing is hidden at the same instant
-      gLines.querySelectorAll(realSel).forEach((r) => at(r, [{ opacity: 0 }, { opacity: 0 }], t + dur, 0.001, "linear", { fill: "backwards" }));
-      at(g, [{ visibility: "visible" }, { visibility: "hidden" }], t + dur, 0.001, "linear");
+    at(core, [{ opacity: 0, transform: "scale(.3)", offset: 0 }, { opacity: 1, transform: "scale(1)", offset: 0.03 }, { opacity: 1, transform: "scale(1.6)", offset: 0.08 }, { opacity: 1, transform: "scale(1)", offset: 0.16 }, { opacity: 0.9, transform: "scale(1)", offset: 0.8 }, { opacity: 0, transform: "scale(1)", offset: 0.95 }, { opacity: 0, transform: "scale(1)", offset: 1 }], 0, 4.0, SOFT);
+    // the lattice: every circle travels from the centre (scale from zero about its own centre, plus the matching shift) in gold-white; its prism colour washes in by distance
+    const gold = svg("g", { class: "b-gold", "aria-hidden": "true" }); gLines.append(gold); goldG = gold;
+    const place2 = (el, c, t, dur, ease = ARRIVE) => at(el, [{ transform: `translate(${f2(-c.x)}px, ${f2(-c.y)}px) scale(0)`, offset: 0 }, { transform: "translate(0px, 0px) scale(1)", offset: 1 }], t, dur, ease);
+    const circ = (c, id, real, t, dur, ease = ARRIVE) => {
+      if (!real) return;
+      const gc = svg("circle", { cx: f2(c.x), cy: f2(c.y), r: f2(R), class: "b-gc", ...(real.getAttribute("mask") ? { mask: real.getAttribute("mask") } : {}) }); gold.append(gc);
+      place2(gc, c, t, dur, ease); place2(real, c, t, dur, ease);
+      const w = 1.9 + Math.min(1, c.dist / (3 * R)) * 1.3;   // colour reaches the edge last
+      at(real, [{ opacity: 0, offset: 0 }], w, 0.9, SOFT);
+      at(gc, [{ opacity: 0.85 }, { opacity: 0 }], w, 0.9, SOFT);
     };
-    const seedC = geo.circles.filter((c) => c.ring === "center" || c.ring === "r1"), restC = geo.circles.filter((c) => !(c.ring === "center" || c.ring === "r1")).sort((x, y) => (((x.angle % 360) + 360) % 360) - (((y.angle % 360) + 360) % 360));
-    const circLen = 2 * Math.PI * R;
-    draw("b-seed", seedC.map(circ).join(""), seedC.length * circLen, 0.3, 1.6, {}, ".b-seed:not(.b-draw) .b-c");
-    draw("b-rest", restC.map(circ).join(""), restC.length * circLen, 1.2, 1.6, {}, ".b-rest:not(.b-draw) .b-c");
-    const outerEl = gLines.querySelector(".b-ring:not(.b-draw) .b-outer");
-    if (outerEl) draw("b-ring", `M${f2(3 * R)} 0A${f2(3 * R)} ${f2(3 * R)} 0 1 1 ${f2(-3 * R)} 0A${f2(3 * R)} ${f2(3 * R)} 0 1 1 ${f2(3 * R)} 0`, 3 * circLen, 2.1, 1.6, { mask: outerEl.getAttribute("mask") }, ".b-ring:not(.b-draw) .b-outer", true);
-    // 1.0 the sun rises
+    const by = (id) => gLines.querySelector(`[data-c="${id}"]`), ang = (c) => (((c.angle - geo.a0) % 360) + 360) % 360;
+    const cs = geo.circles;
+    // 2. the first circle grows from zero (0.4 to 1.2)
+    circ(cs[0], "c", by("c"), 0.4, 0.8, SOFT);   // an even, unhurried opening so the growth from the point can be seen
+    // 3. six circles drift to their places, staggered clockwise from the top (1.2 to 2.2)
+    cs.filter((c) => c.ring === "r1").sort((x, y) => ang(x) - ang(y)).forEach((c, i) => circ(c, c.id, by(c.id), 1.2 + i * 0.07, 0.65));
+    // 4. the remaining rings unfold outward, nearest first, each ring sweeping clockwise (2.2 to 3.4)
+    [["r2d", 2.2], ["r2a", 2.55]].forEach(([ring, t0]) => cs.filter((c) => c.ring === ring).sort((x, y) => ang(x) - ang(y)).forEach((c, i) => circ(c, c.id, by(c.id), t0 + i * 0.03, 0.62)));
+    // 5. the outer ring completes (2.9 to 3.9)
+    { const o = gLines.querySelector(".b-outer"); if (o) { const c = { x: 0, y: 0, dist: 3 * R }; circ(c, "ring", o, 2.9, 1.0); } }
+    // the sun rises, the petals warm (2.6 to 4.0)
     at(sun, [{ opacity: 0, transform: `translateY(${f2(R * 3)}px)` }], 1.0, 2.6, ARRIVE);
-    // 2.4 the petals warm, 2.8 the face arrives
-    at(gPetal, [{ opacity: 0 }], 2.4, 1.6, ARRIVE);
-    at(gHub, [{ opacity: 0, transform: "scale(.94)" }], 2.8, 1.0, ARRIVE, { });
-    // 2.8 the goals arrive as one wave of light from the centre outward, in due-date order
+    at(gPetal, [{ opacity: 0 }], 2.6, 1.4, ARRIVE);
+    // 3.4 the area words and I AM lines rise one by one in a slow clockwise sweep
+    [...gLab.children].forEach((g, i) => at(g, { opacity: 0, transform: "translateY(6px)" }, 3.4 + i * 0.05, 0.55, ARRIVE));
+    // 3.7 the goal seeds appear last, the softest touch
     const gs = [...gGoals.children].sort((x, y) => Number(x.style.getPropertyValue("--k")) - Number(y.style.getPropertyValue("--k")));
-    gs.forEach((el, i) => at(el, { opacity: 0, transform: (el.dataset.t || "translate(0px, 0px)") + " scale(.94)" }, 2.8 + (gs.length > 1 ? i / (gs.length - 1) : 0) * 0.6, 1.0, ARRIVE));
-    // 3.6 the names and statements rise 6 px
-    [...gLab.children].forEach((g, i) => at(g, { opacity: 0, transform: "translateY(6px)" }, 3.6 + i * 0.08, 1.0, ARRIVE));
-    // 4.0 the top bar and the I AM list join the same clock
-    chrome.forEach((e) => at(e, { opacity: 0, transform: "translateY(6px)" }, 4.0, 1.0, ARRIVE));
+    gs.forEach((el, i) => at(el, { opacity: 0, transform: (el.dataset.t || "translate(0px, 0px)") + " scale(.94)" }, 3.7 + (gs.length > 1 ? i / (gs.length - 1) : 0) * 0.15, 0.35, ARRIVE));
+    // 3.4 the point becomes the person: the headshot resolves at the centre where the light began
+    at(gHub, [{ opacity: 0, transform: "scale(.3)" }], 3.4, 0.8, ARRIVE);
+    chrome.forEach((e) => at(e, { opacity: 0, transform: "translateY(6px)" }, 3.6, 0.6, ARRIVE));
     let T0 = null, skipped = false;
-    const startAll = (t) => { T0 = t; all.forEach((a) => { try { a.startTime = t; } catch { /* ok */ } }); };
+    const startAll = (t) => { T0 = t; all.forEach((a) => { try { a.startTime = t; } catch { /* ok */ } }); BL.start = performance.now(); [["point", 0], ["circle", 0.4], ["seed", 1.2], ["bloom", 2.2], ["arrival", 3.4]].forEach(([k, sec]) => setTimeout(() => { BL.marks[k] = performance.now(); }, sec * 1000)); };
     introRun = new Promise((res) => {
-      const done = () => { container.removeEventListener("pointerdown", skip); introActive = false; finishIntro(will, all); if (needBuild) { needBuild = false; needDraw = false; build(); } else if (needDraw) { needDraw = false; drawGoals(); } res(); };
+      const done = () => { BL.done = performance.now(); container.removeEventListener("pointerdown", skip); introActive = false; finishIntro(will, all); if (needBuild) { needBuild = false; needDraw = false; build(); } else if (needDraw) { needDraw = false; drawGoals(); } res(); };
       const skip = () => {   // fade to the finished state in 350 ms: every animation is sped up so it ends then, nothing snaps
         if (skipped) return; skipped = true;
         if (T0 === null) startAll(document.timeline.currentTime);
@@ -476,6 +485,7 @@ export function createBloom(container, opts = {}) {
     gLines.querySelectorAll(".b-draw").forEach((e) => e.remove());
     all.forEach((a) => { try { a.cancel(); } catch { /* ok */ } anims.delete(a); }); will.forEach((e) => { e.style.willChange = ""; });
     if (flareG) { flareG.remove(); flareG = null; }
+    if (goldG) { goldG.remove(); goldG = null; }
     scheduleTravel();
   }
 
@@ -506,6 +516,7 @@ export function createBloom(container, opts = {}) {
     setHub(o) { hubLabel = o.label || hubLabel; gHub.querySelector(".b-hubbtn")?.setAttribute("aria-label", hubLabel); },
     setRing() {}, setStructure() {}, setView() {},
     intro, gather, ungather,
+    replay() { if (introActive) return Promise.resolve(); introRun = null; return intro({ chrome: lastChrome }); },
     isGathered: () => gathered,
     bloom(id) {
       haptic(); if (reduce()) { luminosity(); return; }

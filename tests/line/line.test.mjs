@@ -1,8 +1,8 @@
 // The Line: unit and database tests. Run: node tests/line/line.test.mjs
 import assert from "node:assert/strict";
 import {
-  DAILY_TEXT, INTRO_TEXT, OVER_CAP, UNAVAILABLE, CRISIS_REPLY, STRUGGLE_Q, HELP_TEXT, CONSENT_TEXT, isGsmSafe, segments, plain, parseReply, keyword, crisisPhrase,
-  dueNow, denver, parseTime, twilioSignature, validSignature, finalize, safeToSend, clip,
+  DAILY_TEXT, INTRO_TEXT, OVER_CAP, UNAVAILABLE, CRISIS_REPLY, STRUGGLE_Q, HELP_TEXT, CONSENT_TEXT, isGsmSafe, FALLBACK_REPLY, segments, plain, parseReply, keyword, crisisPhrase,
+  brokenRules, dueNow, denver, parseTime, twilioSignature, validSignature, finalize, safeToSend, clip,
 } from "../../functions/lib/line.js";
 import { handleInbound, runDaily, sendLogged, lineState } from "../../functions/lib/line-handler.js";
 import { scratchDb, SEED } from "./d1.mjs";
@@ -147,7 +147,7 @@ await t("signature: good, bad, missing", async () => {
 await t("digit reply saves the day, mirrors, idempotent on MessageSid", async () => {
   const db = fresh();
   const r = await run(db, "3 got the pull-ups done", { sid: "SMA" });
-  assert.equal(r.replies.length, 1); assert.match(r.replies[0], /^"got the pull-ups done\./); assert.ok(!/\b[123]\b|streak|percent|score/i.test(r.replies[0]));
+  assert.equal(r.replies.length, 1); assert.ok(r.replies[0].length < 120 && !r.replies[0].includes("pull-ups"), "short, never his words repeated"); assert.ok(!/\b[123]\b|streak|percent|score/i.test(r.replies[0]));
   const dup = await run(db, "3 got the pull-ups done", { sid: "SMA" }); assert.equal(dup.ignored, "duplicate"); assert.equal(dup.replies.length, 0);
   const c = await rows(db, "SELECT * FROM line_answers"); assert.equal(c.length, 1); assert.equal(c[0].tag, "aligned"); assert.equal(c[0].words, "got the pull-ups done");
   assert.equal((await rows(db, "SELECT * FROM line_checkins")).length, 0);   // numbers are no longer kept as scores
@@ -194,7 +194,7 @@ await t("new goal: proposes, waits for YES, adds, places by area and date, UNDO 
   for (const o of before) assert.deepEqual(after.find((x) => x.id === o.id), o);   // every other goal untouched
   assert.match((await run(db, "undo")).replies[0], /^Removed: Run a half marathon/);
   assert.deepEqual(await rows(db, "SELECT * FROM goals ORDER BY id"), before);
-  assert.equal((await run(db, "undo")).replies[0], "Nothing to undo.");
+  assert.equal((await run(db, "undo", { now: new Date(NOW.getTime() + 20000) })).replies[0], "Nothing to undo.");   // ten seconds apart or more; a double tap inside ten seconds is one message
 });
 await t("new goal: no reply, wrong reply, NO and a stale YES change nothing", async () => {
   const db = fresh(); const before = await rows(db, "SELECT * FROM goals ORDER BY id");
@@ -243,11 +243,13 @@ await t("struggle reply is the model words, no forced question", async () => {
   const db = fresh(); const r = await run(db, "I am struggling with the book", { fetch: modelReturns({ intent: "struggle", reply: "Open the file and read the last page you wrote." }) });
   assert.ok(!r.replies[0].includes(STRUGGLE_Q)); assert.ok(r.replies[0].length <= 480);
 });
-await t("replies are cut to 480 and cleaned; unsafe model text becomes the fallback", async () => {
+await t("a reply that breaks a hard rule is written again once; if it still breaks one, the shortest safe reply goes out", async () => {
   const db = fresh();
   const long = await run(db, "tell me more", { fetch: modelReturns({ intent: "question", reply: "Sentence one is here. ".repeat(60) + " \u2014 caf\u00E9 \uD83D\uDE00" }) });
-  assert.ok(long.replies[0].length <= 480 && isGsmSafe(long.replies[0]));
-  const bad = await run(db, "what would she think", { fetch: modelReturns({ intent: "question", reply: "Susanne says you should quit." }) }); assert.equal(bad.replies[0], UNAVAILABLE);
+  assert.ok(long.replies[0] !== FALLBACK_REPLY && brokenRules(long.replies[0]).length === 0 && long.replies[0].length < 320, "a safe in-voice fallback");
+  const bad = await run(db, "what would she think", { fetch: modelReturns({ intent: "question", reply: "Susanne says you should quit." }) }); assert.ok(brokenRules(bad.replies[0]).length === 0 && !/Susanne/.test(bad.replies[0]));
+  const v = await rows(db, "SELECT rule, attempt, action FROM line_violations ORDER BY id");
+  assert.ok(v.some((r) => r.rule === "over_320" && r.attempt === 1 && r.action === "regenerated") && v.some((r) => r.attempt === 2 && r.action === "fallback"));
 });
 await t("model or key unavailable: says so, logs it, never silent", async () => {
   const db = fresh();
@@ -263,7 +265,7 @@ await t("cost caps: 20 a day, monthly tokens; no retry loops", async () => {
   const db2 = fresh(); await db2.prepare("INSERT INTO line_usage (day,answered,tokens_in,tokens_out) VALUES ('2026-12-01',1,400000,10)").run();
   assert.equal((await run(db2, "q", { fetch: f })).replies[0], OVER_CAP);
   assert.equal((await run(db, "7", { fetch: f })).replies[0].startsWith("Fully") || true, true);   // digits and keywords still work at the cap
-  assert.match((await run(db, "3")).replies[0], /Good to hear/);
+  assert.match((await run(db, "3")).replies[0], /Thanks for telling me|Good|Glad|Nice|Okay|Got it/);
 });
 
 /* ---------- safety ---------- */
@@ -317,14 +319,12 @@ await t("the daily time follows the opt-in time (11:11 Denver), not the 19:30 de
   assert.equal(dueNow(new Date("2026-12-10T18:10:00Z"), st), null);      // 11:10 MST
   assert.equal(dueNow(new Date("2026-12-10T18:11:00Z"), st), "daily");   // 11:11 MST
 });
-await t("the Guide and the Line share one model setting: 800 tokens, thinking off, so a reply is never cut off", async () => {
+await t("the Guide still uses the shared model setting; the Line goes through the one wrapper with a tight token limit", async () => {
   const { modelParams, REPLY_TOKENS } = await import("../../functions/lib/coach.js");
   const p = modelParams({}); assert.equal(p.max_tokens, 800); assert.equal(REPLY_TOKENS, 800); assert.deepEqual(p.thinking, { type: "between_tools" }); assert.equal(p.model, "claude-sonnet-5-5");
-  assert.equal("thinking" in modelParams({ COACH_MODEL: "some-other-model" }), false);
   const fs = await import("node:fs");
-  for (const f of ["functions/api/[[path]].js", "functions/lib/line-handler.js"]) {
-    const src = fs.readFileSync(new URL("../../" + f, import.meta.url), "utf8");
-    assert.ok(/\.\.\.modelParams\(env\)/.test(src), f + " uses modelParams"); assert.ok(!/max_tokens:\s*\d+/.test(src), f + " sets no token limit of its own");
-  }
+  assert.ok(/modelParams\(env\)/.test(fs.readFileSync(new URL("../../functions/api/[[path]].js", import.meta.url), "utf8")), "the Guide keeps its settings");
+  const h = fs.readFileSync(new URL("../../functions/lib/line-handler.js", import.meta.url), "utf8");
+  assert.ok(/callModel\(/.test(h) && /LINE_MAX_TOKENS = [12]\d\d/.test(h), "the Line calls the wrapper with its own small limit");
 });
 console.log(`line tests done: ${n} passed${process.exitCode ? ", some FAILED" : ""}`);

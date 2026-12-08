@@ -6,6 +6,17 @@ export const LINE_NAME = "Line";
 const NAMES = ["sus" + "anne", "bre" + "tt", "con" + "rad"], COMPANY = "light" + "year";
 export const TZ = "America/Denver";
 export const DAILY_TEXT = "How aligned do you feel with your future self today? Answer in a word, a sentence or a feeling.";
+// The 11:11 text is built in code: an optional short lead-in (eight words or fewer) from this bank, then the fixed core question. Consecutive days never share a lead-in.
+export const LEADS = ["Morning. A good day to notice what's working.", "A small pause in the day.", "Checking in. No pressure.", "Midday. A moment just for you.", "Here's your daily pause.", "Quick check-in before the day gets away.", "A breath between things."];
+export const dailyLead = (date) => LEADS[Math.floor(Date.parse(date + "T00:00:00Z") / 86400000) % LEADS.length];
+// Messages that need no model: thanks gets one short line from a small bank, a pure acknowledgment or a lone emoji gets nothing.
+export const THANKS_BANK = ["Anytime.", "Glad to help.", "Of course."];
+export function ackKind(body) {
+  const t = String(body || "").trim().toLowerCase().replace(/[.!\s]+$/g, "");
+  if (/^(thanks|thank you|thx|ty|thanks a lot|thank you so much|cheers)( \w+)?$/.test(t)) return "thanks";
+  if (/^(cool|got it|great|nice|lol|haha|noted|perfect|awesome|good|k)$/.test(t) || (t.length > 0 && /^[\p{Extended_Pictographic}\p{Emoji_Modifier}\u200d\ufe0f\s]+$/u.test(t))) return "silent";
+  return null;
+}
 export const INTRO_TEXT = `I am your ${LINE_NAME}. Text me anything: a goal, a win, a struggle, a question. Then: ${DAILY_TEXT}`;
 export const OVER_CAP = "That is enough for today. Tomorrow starts fresh.";
 export const UNAVAILABLE = "I cannot answer that right now.";
@@ -54,6 +65,56 @@ const LEGAL_MED = /\b(you should (buy|sell|invest)|take \d+ ?mg|diagnos(is|e)|yo
 export function safeToSend(s) {
   return isGsmSafe(s) && s.length > 0 && s.length <= MAX_REPLY && !speaksFor(s) && !DISCOURAGES.test(s) && !LEGAL_MED.test(s) && !new RegExp(COMPANY, "i").test(s) && !/[\u2014]/.test(s);
 }
+// The hard rules every model reply must pass, on every channel. Returns the list of rules it breaks (empty when clean).
+// raw is what the model wrote, before it was cleaned; said is what he wrote, so a number he used himself is allowed back.
+export const REPLY_LIMIT = 320;
+export const FALLBACK_REPLY = "I'm here.";
+const HYPE = /great job|amazing|awesome|incredible|fantastic|proud of you|so proud|you'?ve got this|you got this|crush it|journey|killing it/i;
+const COUNTS = /\bstreaks?\b|\btiers?\b|\bscores?\b|\bpercent(age)?\b|%|\bdays? running\b|\b\d+ points?\b/i;
+// Phrases the Line never uses, in any form.
+const STOCK = /that'?s frustrating|that sounds frustrating|\bi hear you\b|what would right feel like|one good thing|something to be grateful|deep breath|(gentle|kind) (with|to) yourself|usually means|the hard part( is)? done|let it land|heavy\b[^.?!]{0,30}\bcarry(ing)?\b|too big\b/i;
+const GAP = /\bprogress (toward|towards)\b|\byou(?:'re| are) (still )?at \$?\d|\byou(?:'ve| have) (made|earned|got|raised) \$?\d|\bfrom \$?\d[\d,]*k? (to|up to) \$?\d|\bso far (from|to go|away)\b|\byou'?re (so )?far\b|\bgap\b|\b(days?|weeks?|months?) left\b|\bshort of\b|\bstill need\b|\bfar from\b/i;
+const STOPS = new Set("the a an and or but if of to in on at for with my me i am is are was be it its that this so as by from not no do you your we they he she them our their what how".split(" "));
+const toks = (x) => String(x || "").toLowerCase().replace(/[^a-z0-9' ]+/g, " ").split(/\s+/).filter(Boolean);
+const grams = (w, n) => { const o = []; for (let i = 0; i + n <= w.length; i++) o.push(w.slice(i, i + n)); return o; };
+// The reply's first sentence repeats a run of four words from his message (at least two of them meaningful): an echo, not a reception.
+export function echoesOpener(reply, said) {
+  const first = String(reply || "").split(/[.!?]/)[0], mine = new Set(grams(toks(said), 4).map((g) => g.join(" ")));
+  return grams(toks(first), 4).some((g) => mine.has(g.join(" ")) && g.filter((w) => !STOPS.has(w)).length >= 2);
+}
+// The example replies in the voice document are written as lines that begin  Line: "..."  Illustrative only; a reply that shares a long run of words with one is a copy.
+export function exampleLines(voice) { return [...String(voice || "").matchAll(/^Line: "(.+)"\s*$/gm)].map((m) => m[1]); }
+export function copiesExample(reply, voice, run = 6) {
+  const r = new Set(grams(toks(reply), run).map((g) => g.join(" ")));
+  return r.size > 0 && exampleLines(voice).some((e) => grams(toks(e), run).some((g) => r.has(g.join(" "))));
+}
+// What the Line may not do with numbers: state a dollar, percent or other large figure of its own, or a progress count. Small numbers (a clock time, "ten minutes", "3 sentences") are fine,
+// and so is a figure the person gave, as long as the reply is not measuring them against it (the gap rule handles that).
+const PROGRESS = /\b\d[\d,]*\s*(of|out of|\/)\s*\$?\d|\b(did|done|finished|completed|hit|made|sent|wrote|ran|logged)\s+\d+\b|\b\d+\s+(down|to go|left to go|so far|in a row)\b/i;
+export function statesFigures(c, said = "") {
+  const t = String(c).replace(/11:11|\b988\b/g, " ");
+  if (PROGRESS.test(t)) return true;
+  const big = t.match(/\$\s?\d[\d,.]*k?|\b\d{1,3}(,\d{3})+\b|\b\d+k\b|\b\d{3,}\b|\b\d+\s*(dollars|bucks)\b/gi) || [];
+  return big.some((f) => !String(said).replace(/\s/g, "").toLowerCase().includes(f.replace(/\s/g, "").toLowerCase().replace(/^\$/, "")));
+}
+export function brokenRules(raw, said = "", voice = "") {
+  const t = String(raw || ""), c = plain(t), out = [];
+  if (c.length > REPLY_LIMIT) out.push("over_320");
+  if ((t.match(/\?/g) || []).length > 1) out.push("more_than_one_question");
+  if (/\p{Extended_Pictographic}/u.test(t)) out.push("emoji");
+  if (HYPE.test(c) || (t.match(/!/g) || []).length > 1) out.push("hype");
+  if (COUNTS.test(c)) out.push("counts_or_scores");
+  if (statesFigures(c, said)) out.push("figures");
+  if (speaksFor(c)) out.push("claims_to_be_or_speak_for_a_person");
+  if (new RegExp(COMPANY, "i").test(t)) out.push("names_the_company");
+  if (STOCK.test(c)) out.push("stock_phrase");
+  if (GAP.test(c)) out.push("names_the_gap");
+  if (said && echoesOpener(c, said)) out.push("echoes_opener");
+  if (voice && copiesExample(c, voice)) out.push("copies_example");
+  if (!c) out.push("empty");
+  return out;
+}
+
 export function finalize(s, fallback = UNAVAILABLE, max = MAX_REPLY) {
   const t = clip(plain(s), max);
   return safeToSend(t) ? t : fallback;
