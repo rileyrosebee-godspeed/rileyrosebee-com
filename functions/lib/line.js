@@ -60,7 +60,24 @@ export const REPLY_LIMIT = 320;
 export const FALLBACK_REPLY = "I'm here.";
 const HYPE = /great job|amazing|awesome|incredible|fantastic|proud of you|so proud|you'?ve got this|you got this|crush it|journey|killing it/i;
 const COUNTS = /\bstreaks?\b|\btiers?\b|\bscores?\b|\bpercent(age)?\b|%|\bdays? running\b|\bpoints?\b/i;
-export function brokenRules(raw, said = "") {
+// Phrases the Line never uses, in any form.
+const STOCK = /that'?s frustrating|that sounds frustrating|\bi hear you\b|what would right feel like|one good thing|something to be grateful|deep breath|gentle with yourself|usually means|the hard part is done|let it land|heavy to carry|too big\b/i;
+const GAP = /\bso far (from|to go|away)\b|\byou'?re (so )?far\b|\bthe gap\b|\bshort of\b|\bstill need\b|\bfar from\b/i;
+const STOPS = new Set("the a an and or but if of to in on at for with my me i am is are was be it its that this so as by from not no do you your we they he she them our their what how".split(" "));
+const toks = (x) => String(x || "").toLowerCase().replace(/[^a-z0-9' ]+/g, " ").split(/\s+/).filter(Boolean);
+const grams = (w, n) => { const o = []; for (let i = 0; i + n <= w.length; i++) o.push(w.slice(i, i + n)); return o; };
+// The reply's first sentence repeats a run of four words from his message (at least two of them meaningful): an echo, not a reception.
+export function echoesOpener(reply, said) {
+  const first = String(reply || "").split(/[.!?]/)[0], mine = new Set(grams(toks(said), 4).map((g) => g.join(" ")));
+  return grams(toks(first), 4).some((g) => mine.has(g.join(" ")) && g.filter((w) => !STOPS.has(w)).length >= 2);
+}
+// The example replies in the voice document are written as lines that begin  Line: "..."  Illustrative only; a reply that shares a long run of words with one is a copy.
+export function exampleLines(voice) { return [...String(voice || "").matchAll(/^Line: "(.+)"\s*$/gm)].map((m) => m[1]); }
+export function copiesExample(reply, voice, run = 6) {
+  const r = new Set(grams(toks(reply), run).map((g) => g.join(" ")));
+  return r.size > 0 && exampleLines(voice).some((e) => grams(toks(e), run).some((g) => r.has(g.join(" "))));
+}
+export function brokenRules(raw, said = "", voice = "") {
   const t = String(raw || ""), c = plain(t), out = [];
   if (c.length > REPLY_LIMIT) out.push("over_320");
   if ((t.match(/\?/g) || []).length > 1) out.push("more_than_one_question");
@@ -71,6 +88,10 @@ export function brokenRules(raw, said = "") {
   if (nums.some((n) => !String(said).includes(n))) out.push("numbers");
   if (speaksFor(c)) out.push("claims_to_be_or_speak_for_a_person");
   if (new RegExp(COMPANY, "i").test(t)) out.push("names_the_company");
+  if (STOCK.test(c)) out.push("stock_phrase");
+  if (GAP.test(c)) out.push("names_the_gap");
+  if (said && echoesOpener(c, said)) out.push("echoes_opener");
+  if (voice && copiesExample(c, voice)) out.push("copies_example");
   if (!c) out.push("empty");
   return out;
 }

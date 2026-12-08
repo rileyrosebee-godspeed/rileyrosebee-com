@@ -147,7 +147,7 @@ await t("signature: good, bad, missing", async () => {
 await t("digit reply saves the day, mirrors, idempotent on MessageSid", async () => {
   const db = fresh();
   const r = await run(db, "3 got the pull-ups done", { sid: "SMA" });
-  assert.equal(r.replies.length, 1); assert.match(r.replies[0], /^"got the pull-ups done\./); assert.ok(!/\b[123]\b|streak|percent|score/i.test(r.replies[0]));
+  assert.equal(r.replies.length, 1); assert.ok(r.replies[0].length < 120 && !r.replies[0].includes("pull-ups"), "short, never his words repeated"); assert.ok(!/\b[123]\b|streak|percent|score/i.test(r.replies[0]));
   const dup = await run(db, "3 got the pull-ups done", { sid: "SMA" }); assert.equal(dup.ignored, "duplicate"); assert.equal(dup.replies.length, 0);
   const c = await rows(db, "SELECT * FROM line_answers"); assert.equal(c.length, 1); assert.equal(c[0].tag, "aligned"); assert.equal(c[0].words, "got the pull-ups done");
   assert.equal((await rows(db, "SELECT * FROM line_checkins")).length, 0);   // numbers are no longer kept as scores
@@ -265,7 +265,7 @@ await t("cost caps: 20 a day, monthly tokens; no retry loops", async () => {
   const db2 = fresh(); await db2.prepare("INSERT INTO line_usage (day,answered,tokens_in,tokens_out) VALUES ('2026-12-01',1,400000,10)").run();
   assert.equal((await run(db2, "q", { fetch: f })).replies[0], OVER_CAP);
   assert.equal((await run(db, "7", { fetch: f })).replies[0].startsWith("Fully") || true, true);   // digits and keywords still work at the cap
-  assert.match((await run(db, "3")).replies[0], /Good to hear/);
+  assert.match((await run(db, "3")).replies[0], /Thanks for telling me|Good|Glad|Nice|Okay|Got it/);
 });
 
 /* ---------- safety ---------- */

@@ -92,7 +92,7 @@ await t("the daily text: nothing new before 11:11 Mountain, today's text after, 
   await ensureDaily(db3, new Date("2026-12-09T18:11:00Z")); assert.equal((await rows(db3, "SELECT * FROM line_messages")).length, 1);                  // 11:11
   const db4 = fresh(); db4.raw.exec(`INSERT INTO line_messages (direction,kind,body,day,created_at,status,channel) VALUES ('out','daily','${DAILY_TEXT}','2026-12-09','2026-12-09T18:11:00Z','sent','sms')`);
   assert.equal((await threadView(ENV, db4, NOON)).messages.length, 1, "a text already sent today is the one shown, not a second");
-  const db5 = fresh(); await threadView(ENV, db5, NOON); const sms5 = await sms(db5, "lighter, I ran before work", { fetch: model(OK) }); assert.match(sms5.replies[0], /^"lighter, I ran before work\./);   // the reply to today's text is the daily answer
+  const db5 = fresh(); await threadView(ENV, db5, NOON); const sms5 = await sms(db5, "lighter, I ran before work", { fetch: model(OK) }); assert.ok(!sms5.replies[0].includes("ran before work") && sms5.replies[0].length < 120);   // the reply to today's text is the daily answer
 });
 
 await t("pending: leaving mid reply loses nothing; the reply is there on return; a stuck one lapses quietly", async () => {

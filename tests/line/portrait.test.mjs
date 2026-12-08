@@ -64,7 +64,7 @@ await t("tone follows the stored preference: short, gentle, direct, never-say", 
 await t("replies use the person's own words and their named pattern, and claim nothing outside the Portrait", () => {
   const items = [{ facet: "pulls", text: "What pulls me off is scrolling at night" }];
   const r = reflectAnswer({ words: "a bit scattered", tag: "drifting", items });
-  assert.match(r, /a bit scattered/); assert.match(r, /scrolling at night/);
+  assert.ok(!/a bit scattered/.test(r), "never his words back"); assert.ok(r.length < 120 && !/scrolling/.test(r), "short, and the pattern is not recited back on a hard day");
   assert.ok(!/remember|last week|you always/i.test(reflectAnswer({ words: "tight in my chest", tag: "drifting", items: [] })));
   assert.match(portraitCard([]), /empty/i); assert.match(portraitCard(items), /Never claim to remember anything that is not listed/);
 });
@@ -76,7 +76,7 @@ await t("the daily answer is words plus an internal tag; a number is accepted bu
   await db.prepare("INSERT INTO line_messages (direction, kind, body, day, created_at, status) VALUES ('out','daily','q','2026-12-07','x','dryrun')").run();
   const r2 = await run(STUB, db, "tight in my chest today", { now: new Date("2026-12-07T18:15:00Z") });
   const a2 = (await db.prepare("SELECT * FROM line_answers").all()).results; assert.equal(a2.length, 1); assert.equal(a2[0].tag, "drifting"); assert.equal(a2[0].words, "tight in my chest today");
-  assert.match(r2.replies[0], /tight in my chest today/); assert.ok(!/\b[123]\b|score|percent|streak/i.test(r2.replies[0]));
+  assert.ok(!/tight in my chest/.test(r2.replies[0])); assert.ok(!/\b[123]\b|score|percent|streak/i.test(r2.replies[0]));
 });
 await t("onboarding: one gentle question a day, first week only, ignored ones rest, answered ones are not repeated", () => {
   const start = "2026-12-01", base = { items: [], asked: [], start };

@@ -2,7 +2,7 @@
 // Owner database only. The only things the Line can do to goals are add one and finish one, each after a YES, each undoable.
 
 import { retrieve, modelParams } from "./coach.js";
-import { d1Store, validateFacts, heuristicExtract, learn, portraitCard, toneGuidance, maxLenFor, nextQuestion, tagAnswer, answerWords, reflectAnswer } from "./line-portrait.js";
+import { d1Store, validateFacts, heuristicExtract, learn, portraitCard, toneGuidance, maxLenFor, nextQuestion, tagAnswer, answerWords, reflectAnswer, saveCommitment, dueCommitment, COMMIT } from "./line-portrait.js";
 import {
   LINE_NAME, DAILY_TEXT, INTRO_TEXT, OVER_CAP, UNAVAILABLE, CRISIS_REPLY, CONSENT_TEXT, HELP_TEXT, MAX_REPLY,
   plain, clip, finalize, safeToSend, brokenRules, FALLBACK_REPLY, parseReply, keyword, crisisPhrase, denver, addDays, dueNow, longDate, shortDate,
@@ -48,6 +48,11 @@ export async function sendLogged(env, db, { kind, body, day = null }, x = {}) {
 
 /* ---------- the one scheduled text ---------- */
 
+// The 11:11 text may lead with one short follow-up question (eight words or fewer) about a commitment from an earlier day. Once per commitment.
+export async function leadIn(db, today) {
+  const c = await dueCommitment(d1Store(db), today);
+  return c && c.ask && /^[\x20-\x7E]+$/.test(c.ask) ? { id: c.id, ask: c.ask } : null;
+}
 export async function runDaily(env, db, x = {}) {
   const now = x.now || new Date(), t = denver(now), c = await config(db);
   const consent = await db.prepare("SELECT 1 AS ok FROM line_consent LIMIT 1").first();
@@ -58,7 +63,9 @@ export async function runDaily(env, db, x = {}) {
     sentToday: !!sentToday, goLive: c.golive || "", introSent: c.intro_sent === "1",
   });
   if (!what) return { sent: null, why: "not_due" };
-  const r = await sendLogged(env, db, { kind: what, body: what === "intro" ? INTRO_TEXT : DAILY_TEXT, day: t.date }, x);
+  const lead = what === "daily" ? await leadIn(db, t.date) : null;
+  const r = await sendLogged(env, db, { kind: what, body: what === "intro" ? INTRO_TEXT : lead ? `${lead.ask} ${DAILY_TEXT}` : DAILY_TEXT, day: t.date }, x);
+  if (lead && r.ok) await d1Store(db).markFollowed(lead.id, t.date);
   if (what === "intro" && r.ok !== undefined && r.reason !== "already_sent_today") await setConfig(db, "intro_sent", "1");
   return { sent: what, result: r };
 }
@@ -196,6 +203,7 @@ async function askModel(env, db, x, message, now, note = "") {
     today, local_time: denver(now).minutes >= 0 ? `${String(Math.floor(denver(now).minutes / 60)).padStart(2, "0")}:${String(denver(now).minutes % 60).padStart(2, "0")}` : "", areas: doms,
     goals: goals.map((g) => ({ id: g.id, name: g.name, area: label[g.domain], bridge: g.bridge ? label[g.bridge] : null, due: g.due })),
     recent_answers_in_his_words: checks.results, last_messages: msgs.results.reverse(),
+    ...(items.some((i) => i.facet === COMMIT && !i.followed_up) ? { open_commitments: items.filter((i) => i.facet === COMMIT && !i.followed_up).map((i) => ({ what: i.text, made: String(i.created_at).slice(0, 10) })) } : {}),
     ...(q ? { onboarding_question: q.text } : {}),
   };
   const vrows = (await db.prepare("SELECT key, value FROM coach_config WHERE key IN ('line_voice', 'line_voice_version')").all()).results, vo = Object.fromEntries(vrows.map((r) => [r.key, r.value]));
@@ -216,7 +224,7 @@ async function askModel(env, db, x, message, now, note = "") {
     const j = await res.json();
     const raw = (j.content || []).map((p) => p.text || "").join("");
     let data; try { data = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)); } catch { data = { intent: "other", reply: raw }; }
-    return { ok: true, voice: vo.line_voice_version || "fallback", data, tin: j.usage?.input_tokens || 0, tout: j.usage?.output_tokens || 0, doms, goals, items, q, store, today };
+    return { ok: true, voice: vo.line_voice_version || "fallback", voiceText: vo.line_voice || FALLBACK_VOICE, lastLine: [...msgs.results].reverse().find((r) => r.direction === "out")?.body || "", data, tin: j.usage?.input_tokens || 0, tout: j.usage?.output_tokens || 0, doms, goals, items, q, store, today };
   } catch { return { ok: false }; }
 }
 
@@ -234,10 +242,14 @@ async function usageCaps(db, c, today, channel = "sms") {
 }
 const logViolation = (db, channel, rule, attempt, action, detail, now) => db.prepare("INSERT INTO line_violations (created_at, channel, rule, attempt, action, detail) VALUES (?, ?, ?, ?, ?, ?)").bind(nowIso(now), channel, rule, attempt, action, String(detail || "").slice(0, 400)).run().catch(() => {});
 
-async function handleGuide(env, db, x, body, msgId, now, channel = "sms") {
+async function handleGuide(env, db, x, body, msgId, now, channel = "sms", extra = "") {
   const today = denver(now).date, c = await config(db);
   if (await usageCaps(db, c, today, channel)) return channel === "web" ? LATER : OVER_CAP;
-  let m = await askModel(env, db, x, body, now);
+  // A commitment from an earlier day is followed up once, lightly, in this reply, and then dropped.
+  const due = await dueCommitment(d1Store(db), today);
+  const follow = due ? `He told you on ${due.created_at.slice(0, 10)} he would: ${due.text}. If this message is a hard moment or about something else heavy, leave it. Otherwise, within your reply, ask once how that went, in a few words and without any guilt. If he says it happened, celebrate in a few words and point at the next small move. If it did not happen, no judgment: offer to shrink it or pick it back up today.` : "";
+  let m = await askModel(env, db, x, body, now, `${follow} ${extra}`.trim());
+  if (due) await d1Store(db).markFollowed(due.id, today);
   if (!m.ok) {   // the stub path: no model, but what he literally stated is still kept in the Portrait
     try { await learn(d1Store(db), heuristicExtract(body), now); } catch { /* the Portrait never blocks a reply */ }
     await db.prepare("UPDATE line_messages SET status = 'error' WHERE id = ?").bind(msgId).run(); return UNAVAILABLE;
@@ -253,11 +265,11 @@ async function handleGuide(env, db, x, body, msgId, now, channel = "sms") {
     if (m.q && String(d.reply || "").trim()) await m.store.markAsked(m.q.facet, m.today);
   } catch { /* the Portrait never blocks a reply */ }
   // The hard rules. A reply that breaks one is logged here, written again once, and if it still breaks one the shortest safe reply goes out instead.
-  const check = (dd) => (String(dd.reply || "").trim() ? brokenRules(dd.reply, body) : []);
+  const check = (dd) => (String(dd.reply || "").trim() ? brokenRules(dd.reply, body, m.voiceText) : []);
   const broke = check(d);
   if (broke.length) {
     for (const r of broke) await logViolation(db, channel, r, 1, "regenerated", d.reply, now);
-    const m2 = await askModel(env, db, x, body, now, `Your last reply broke these rules: ${broke.join(", ")}. Write it again as the voice above: under 320 characters, at most one question, no hype, no numbers or counts, no emoji. Same JSON format.`);
+    const m2 = await askModel(env, db, x, body, now, `${follow} ${extra} Your last reply broke these rules: ${broke.join(", ")}. Write it again as the voice above, in different words: under 320 characters, at most one question, no hype, no numbers or counts, no emoji, no stock phrases, no echo of his words, and nothing copied from the examples. Same JSON format.`.trim());
     let d2 = null;
     if (m2.ok) {
       await db.prepare("UPDATE line_usage SET tokens_in = tokens_in + ?, tokens_out = tokens_out + ? WHERE day = ?").bind(m2.tin, m2.tout, today).run();
@@ -268,7 +280,8 @@ async function handleGuide(env, db, x, body, msgId, now, channel = "sms") {
     if (broke2.length) { for (const r of broke2) await logViolation(db, channel, r, 2, "fallback", d2?.reply, now); d = { intent: "other", reply: FALLBACK_REPLY, proposal: null, win: "", portrait: [] }; }
     else d = { ...d2, portrait: [] };
   }
-  const intent = ["new_goal", "achievement", "struggle", "stuck", "draft", "question", "other"].includes(d.intent) ? d.intent : "other";
+  try { if (d.commitment) await saveCommitment(m.store, d.commitment, body + " " + (m.lastLine || ""), now); } catch { /* the Portrait never blocks a reply */ }
+  const intent = ["new_goal", "achievement", "vent", "struggle", "stuck", "overwhelmed", "draft", "question", "other"].includes(d.intent) ? d.intent : "other";
   let reply = plain(d.reply || "");
   const label = Object.fromEntries(m.doms.map((x2) => [x2.id, x2.label]));
   const p = d.proposal;
@@ -341,9 +354,10 @@ export async function handleMessage(env, db, m, x = {}) {
   await cancelPending(db);   // anything else lets a waiting question lapse; nothing changes without a YES
   // The daily answer is his own words: a word, a sentence or a feeling. A number is accepted only if he offers it, and is never shown or kept as a score.
   const dig = parseReply(body);
-  const dailyOut = await db.prepare("SELECT 1 AS ok FROM line_messages WHERE day = ? AND kind IN ('daily','daily_web','intro') AND status IN ('sent','dryrun','ok')").bind(t.date).first();
+  const dailyOut = await db.prepare("SELECT body FROM line_messages WHERE day = ? AND kind IN ('daily','daily_web','intro') AND status IN ('sent','dryrun','ok')").bind(t.date).first();
+  const leadText = dailyOut && dailyOut.body.endsWith(DAILY_TEXT) ? dailyOut.body.slice(0, -DAILY_TEXT.length).trim() : "";   // today's text opened with a follow-up question
   const answeredToday = await db.prepare("SELECT 1 AS ok FROM line_answers WHERE date = ?").bind(t.date).first();
-  if (dig || (dailyOut && !answeredToday && body.length <= 200 && !/\?/.test(body))) {
+  if (!leadText && (dig || (dailyOut && !answeredToday && body.length <= 200 && !/\?/.test(body)))) {
     const msgId = await log("digit");
     const words = dig ? dig.note : answerWords(body), tag = tagAnswer(body), store = d1Store(db);
     await db.prepare("INSERT INTO line_answers (date, words, tag, answered_at) VALUES (?, ?, ?, ?) ON CONFLICT(date) DO UPDATE SET words = excluded.words, tag = excluded.tag, answered_at = excluded.answered_at")
@@ -356,7 +370,8 @@ export async function handleMessage(env, db, m, x = {}) {
     return { replies: out, tag };
   }
   const msgId = await log("guide", "ok", body.slice(0, 1000));
-  const g = await handleGuide(env, db, x, body.slice(0, 1000), msgId, now, channel);
+  if (leadText && !answeredToday) await db.prepare("INSERT INTO line_answers (date, words, tag, answered_at) VALUES (?, ?, ?, ?) ON CONFLICT(date) DO NOTHING").bind(t.date, answerWords(body), tagAnswer(body), nowIso(now)).run();
+  const g = await handleGuide(env, db, x, body.slice(0, 1000), msgId, now, channel, leadText ? `Today's text began with your follow-up question: "${leadText}". His message answers it and the daily question together. Celebrate in a few words if it happened and point at one next small move; if it did not, no judgment, offer to shrink it or pick it back up today.` : "");
   if (g && g.crisis) {
     await db.prepare("UPDATE line_messages SET body = '', status = 'flag', kind = 'crisis' WHERE id = ?").bind(msgId).run();
     await setConfig(db, "crisis_until", new Date(now.getTime() + 24 * 3600 * 1000).toISOString());

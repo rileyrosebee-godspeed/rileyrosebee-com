@@ -14,9 +14,11 @@ export const FACETS = [
   { id: "wins", label: "Wins and turning points", ask: "What is a moment you are proud of, the kind that reminds you who you are?" },
   { id: "wantline", label: "What I want from the Line", ask: "What would a good day with this Line look like for you?" },
   { id: "words", label: "Names and words that matter", ask: "Is there a name, place or word that carries special meaning that I should use right?" },
+  { id: "commitment", label: "What I said I would do", ask: null },   // a small commitment he made or accepted; followed up once, then dropped
 ];
 export const FACET_IDS = FACETS.map((f) => f.id);
 export const FACET_LABEL = Object.fromEntries(FACETS.map((f) => [f.id, f.label]));
+export const COMMIT = "commitment";
 const ASK_ORDER = ["wantline", "aligned", "pulls", "speak", "fills", "matters", "corner", "wins", "becoming", "rhythm", "words"];
 
 // Never stored, never asked about: health conditions, trauma, abuse, self-harm, immigration or legal status, private relationship detail, money figures.
@@ -110,8 +112,8 @@ export const maxLenFor = (items, dflt = 480) => (toneOf(items).short ? 240 : dfl
 
 /* ---------- what the model sees ---------- */
 export function portraitCard(items) {
-  if (!items.length) return "The Portrait is empty. You know nothing about this person beyond their goals. Do not claim to remember anything else.";
-  const by = {}; for (const i of items) (by[i.facet] ||= []).push(i.text);
+  if (!items.filter((i) => i.facet !== COMMIT).length) return "The Portrait is empty. You know nothing about this person beyond their goals. Do not claim to remember anything else.";
+  const by = {}; for (const i of items) if (i.facet !== COMMIT) (by[i.facet] ||= []).push(i.text);
   return "The Portrait: only what they have told you, in their words. Use it. Never claim to remember anything that is not listed here.\n" + FACETS.filter((f) => by[f.id]).map((f) => `${f.label}: ${by[f.id].join(" / ")}`).join("\n");
 }
 
@@ -135,11 +137,13 @@ export function nextQuestion({ items, asked, today, start }) {
 const now = (d) => (d || new Date()).toISOString();
 export function d1Store(db) {
   return {
-    list: async () => (await db.prepare("SELECT id, facet, text, source, confidence, created_at FROM line_portrait ORDER BY facet, id").all()).results,
+    list: async () => (await db.prepare("SELECT id, facet, text, source, confidence, created_at, followed_up, ask FROM line_portrait ORDER BY facet, id").all()).results,
     add: async (facet, text, at) => { const r = await db.prepare("INSERT INTO line_portrait (facet, text, created_at, updated_at) VALUES (?, ?, ?, ?)").bind(facet, text, now(at), now(at)).run(); return r.meta.last_row_id; },
-    update: async (id, text, at) => (await db.prepare("UPDATE line_portrait SET text = ?, updated_at = ? WHERE id = ?").bind(text, now(at), id).run()).meta.changes,
+    update: async (id, text, at) => (await db.prepare("UPDATE line_portrait SET text = ?, ask = NULL, updated_at = ? WHERE id = ?").bind(text, now(at), id).run()).meta.changes,
     remove: async (id) => (await db.prepare("DELETE FROM line_portrait WHERE id = ?").bind(id).run()).meta.changes,
     clear: async () => { await db.prepare("DELETE FROM line_portrait").run(); await db.prepare("DELETE FROM line_asked").run(); await db.prepare("DELETE FROM line_config WHERE key = 'portrait_start'").run(); },
+    addCommitment: async (text, ask, at) => { const r = await db.prepare("INSERT INTO line_portrait (facet, text, ask, created_at, updated_at) VALUES ('commitment', ?, ?, ?, ?)").bind(text, ask, now(at), now(at)).run(); return r.meta.last_row_id; },
+    markFollowed: async (id, day) => { await db.prepare("UPDATE line_portrait SET followed_up = ? WHERE id = ?").bind(day, id).run(); },
     asked: async () => (await db.prepare("SELECT facet, asked_day, answered FROM line_asked").all()).results,
     markAsked: async (facet, day) => { await db.prepare("INSERT INTO line_asked (facet, asked_day, answered) VALUES (?, ?, 0) ON CONFLICT(facet) DO UPDATE SET asked_day = excluded.asked_day, answered = 0").bind(facet, day).run(); },
     markAnswered: async (facet) => { await db.prepare("UPDATE line_asked SET answered = 1 WHERE facet = ?").bind(facet).run(); },
@@ -163,20 +167,40 @@ export async function removeFact(store, id) { return (await store.remove(Number(
 export async function forgetAll(store, body) { if (!body || body.confirm !== true) return [400, { error: "Confirm first." }]; await store.clear(); return [200, { ok: true }]; }
 export async function portraitView(store) {
   const items = await store.list();
-  return { items: items.map((i) => ({ id: i.id, facet: i.facet, label: FACET_LABEL[i.facet] || i.facet, text: i.text })), order: FACETS.map((f) => ({ id: f.id, label: f.label })) };
+  return { items: items.map((i) => ({ id: i.id, facet: i.facet, label: FACET_LABEL[i.facet] || i.facet, text: i.text, ...(i.facet === COMMIT ? { day: String(i.created_at || "").slice(0, 10) } : {}) })), order: FACETS.map((f) => ({ id: f.id, label: f.label })) };
 }
 export const clipTo = clip;
 
-/* ---------- the reply to the daily answer: reflects his words, one gentle question at most, never a score ---------- */
-const quote = (w, max = 60) => { const n = plain(w).replace(/["\n]/g, " ").trim(); if (n.length <= max) return n; const c = n.slice(0, max), sp = c.lastIndexOf(" "); return (sp > 12 ? c.slice(0, sp) : c).replace(/[,;:\s.]+$/, ""); };
+/* ---------- commitments: something small he said he would do, or accepted. Followed up once, lightly, then dropped ---------- */
+// context is what he said plus the Line's last message, so an accepted suggestion ("ok, will do") is grounded in what was suggested.
+export function validateCommitment(c, context) {
+  if (!c || typeof c !== "object") return null;
+  const text = plain(c.text).replace(/\s+/g, " ").trim().slice(0, 120);
+  if (text.split(" ").length < 2 || text.length < 6 || isSensitive(text) || !grounded(text, context)) return null;
+  let ask = plain(c.ask).replace(/\s+/g, " ").trim();
+  if (!ask || ask.split(" ").length > 8 || ask.length > 70 || !/\?$/.test(ask) || ask.includes("\n")) ask = null;
+  return { text, ask };
+}
+export async function saveCommitment(store, c, context, at) {
+  const v = validateCommitment(c, context); if (!v) return null;
+  const open = (await store.list()).filter((i) => i.facet === COMMIT && !i.followed_up);
+  if (open.some((i) => i.text.toLowerCase() === v.text.toLowerCase()) || open.length >= 5) return null;
+  return store.addCommitment(v.text, v.ask, at);
+}
+// The oldest commitment made on an earlier day and not yet followed up. Followed up exactly once: the caller marks it.
+export async function dueCommitment(store, today) {
+  return (await store.list()).find((i) => i.facet === COMMIT && !i.followed_up && String(i.created_at).slice(0, 10) < today) || null;
+}
+
+/* ---------- the reply to the daily answer: short, in the Line's own words, never his repeated back, never a score ---------- */
+const pick = (list, seed) => list[[...String(seed || "")].reduce((n, ch) => (n * 31 + ch.charCodeAt(0)) >>> 0, 7) % list.length];
 export function reflectAnswer({ words: w, tag, items = [], question = null }) {
-  const q = quote(w), tone = toneOf(items), pulls = items.find((i) => i.facet === "pulls"), win = items.find((i) => i.facet === "wins"), fills = items.find((i) => i.facet === "fills");
+  const tone = toneOf(items), win = items.find((i) => i.facet === "wins"), fills = items.find((i) => i.facet === "fills");
+  const quoteOf = (t, max) => { const n = plain(t).replace(/["\n]/g, " ").trim(); return n.length <= max ? n : n.slice(0, max).replace(/\s+\S*$/, ""); };
   let s;
-  if (!q) s = tag === "aligned" ? "Good to hear. Thank you for telling me." : tag === "drifting" ? "Thank you for saying so. I am here." : "Thank you for telling me.";
-  else if (tag === "aligned") s = `"${q}." I am glad. ${win && !tone.short ? "This is the person who " + quote(win.text.replace(/^i('m| am)? /i, ""), 70) + "." : "That sounds like you."}`;
-  else if (tag === "drifting") s = `"${q}." Thank you for saying it plainly. ${pulls && !tone.short ? "You told me this can happen when " + quote(pulls.text.replace(/^(what pulls me off is|i get pulled off by)\s*/i, ""), 70) + "." : "That is part of the road."}`;
-  else s = `"${q}." That is an honest answer.`;
-  const ask = tone.short ? "" : tag === "drifting" ? (fills ? ` What would ${quote(fills.text.replace(/^(what fills me up is|fills me up)\s*/i, ""), 50)} look like today?` : " What would feel like you, even a little?") : tag === "aligned" ? " What is helping?" : "";
-  const out = clip(plain(s + (question ? "" : ask)), maxLenFor(items, 300));
+  if (tag === "aligned") s = pick(["Good. Make the most of that today.", "Glad to hear it. Carry that into one thing today.", "Nice. Use it on something that matters to you."], w) + (win && !tone.short ? " That is the person who " + quoteOf(win.text.replace(/^i('m| am)? /i, ""), 60) + "." : "");
+  else if (tag === "drifting") s = pick(["Okay. Thanks for telling me straight.", "Got it. Some days run like that.", "Noted. No pressure from me today."], w) + (fills && !tone.short ? ` Maybe a little ${quoteOf(fills.text.replace(/^(what fills me up is|fills me up)\s*/i, ""), 40)} today?` : "");
+  else s = pick(["Thanks for telling me.", "Got it. Thanks for the honest answer.", "Okay. Thanks for checking in."], w);
+  const out = clip(plain(s), maxLenFor(items, 240));
   return question && tag !== "drifting" ? clip(plain(out + " " + question), maxLenFor(items, 300)) : out;   // a hard day gets no quiz
 }

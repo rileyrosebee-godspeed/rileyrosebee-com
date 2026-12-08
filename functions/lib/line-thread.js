@@ -1,7 +1,8 @@
 // The web thread: the same conversation as the texts, read and written from the goals site. Owner database only.
 // Nothing here sends a text. A message goes through handleMessage (channel "web"); the thread reads the conversation back.
 import { DAILY_TEXT, denver } from "./line.js";
-import { handleMessage, config } from "./line-handler.js";
+import { handleMessage, config, leadIn } from "./line-handler.js";
+import { d1Store } from "./line-portrait.js";
 
 export const DAILY_AT = 11 * 60 + 11;       // 11:11 Mountain
 export const PENDING_SECONDS = 90;          // a reply still being written is shown as waiting for this long, then dropped quietly
@@ -18,7 +19,9 @@ export async function ensureDaily(db, now, { force = false } = {}) {
     const c = await config(db);
     if (c.crisis_until && Date.parse(c.crisis_until) > now.getTime()) return null;   // the quiet after a hard moment holds here too
   }
-  const r = await db.prepare("INSERT INTO line_messages (direction, kind, body, day, created_at, status, channel) VALUES ('out', 'daily_web', ?, ?, ?, 'ok', 'web')").bind(DAILY_TEXT, t.date, iso(now)).run();
+  const lead = await leadIn(db, t.date);
+  const r = await db.prepare("INSERT INTO line_messages (direction, kind, body, day, created_at, status, channel) VALUES ('out', 'daily_web', ?, ?, ?, 'ok', 'web')").bind(lead ? `${lead.ask} ${DAILY_TEXT}` : DAILY_TEXT, t.date, iso(now)).run();
+  if (lead) await d1Store(db).markFollowed(lead.id, t.date);
   return r.meta.last_row_id;
 }
 
