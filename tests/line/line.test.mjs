@@ -325,6 +325,6 @@ await t("the Guide still uses the shared model setting; the Line goes through th
   const fs = await import("node:fs");
   assert.ok(/modelParams\(env\)/.test(fs.readFileSync(new URL("../../functions/api/[[path]].js", import.meta.url), "utf8")), "the Guide keeps its settings");
   const h = fs.readFileSync(new URL("../../functions/lib/line-handler.js", import.meta.url), "utf8");
-  assert.ok(/callModel\(/.test(h) && /LINE_MAX_TOKENS = 3\d\d/.test(h), "the Line calls the wrapper with its own small limit");
+  assert.ok(/callModel\(/.test(h) && /LINE_MAX_TOKENS = [12]\d\d/.test(h), "the Line calls the wrapper with its own small limit");
 });
 console.log(`line tests done: ${n} passed${process.exitCode ? ", some FAILED" : ""}`);
