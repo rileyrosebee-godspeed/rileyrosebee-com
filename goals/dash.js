@@ -6,7 +6,7 @@ const colorOf = (d) => (d && d.color) || "#C9A24A";
 import { paceStat } from "./growth.js?v=5";
 import { whyHere, fullDate, RING_YEARS } from "./flower-geometry.js?v=2";
 import { verdictFor } from "./verdict.js?v=1";
-import { buildLine } from "./line.js?v=4";
+import { buildLine } from "./line.js?v=5";
 import { buildOptin } from "./optin.js?v=6";
 import { api } from "./api.js";
 

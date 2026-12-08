@@ -1,5 +1,5 @@
 // The Line: pure logic shared by the Pages webhook and the cron Worker. No secrets, no data, no routes.
-// Rules in one place: the one daily text, the reply parser, the mirror, quiet hours, the safety net, and the checks every outgoing text passes.
+// Rules in one place: the one daily text, the reply parser, quiet hours, the safety net, and the checks every outgoing text passes.
 
 export const LINE_NAME = "Line";
 // Names the Line must never write or speak for. Built from parts so no personal name sits in tracked code.
@@ -13,7 +13,7 @@ export const CRISIS_REPLY = "I am an AI, and I am worried about you. Please reac
 export const STRUGGLE_Q = "Want to work it out here first, or is this one for a person?";
 export const CONSENT_TEXT = `Riley asked for one daily text and an open text channel from the ${LINE_NAME}, to his own number, and can reply STOP at any time.`;
 export const HELP_TEXT = `${LINE_NAME}: an AI that texts you once a day. Text it anything. Keywords: STOP, PAUSE, RESUME, UNDO, START, HELP.`;
-export const SEGMENT = 153, MAX_REPLY = 480, MAX_MIRROR = 159;
+export const SEGMENT = 153, MAX_REPLY = 480;
 
 /* ---------- text checks ---------- */
 
@@ -89,46 +89,11 @@ export function crisisPhrase(body) {
   return CRISIS.some((r) => r.test(t));
 }
 
-/* ---------- mirror ---------- */
+/* ---------- dates ---------- */
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 export const shortDate = (iso) => `${MONTHS[Number(iso.slice(5, 7)) - 1]} ${Number(iso.slice(8, 10))}`;
 export const longDate = (iso) => `${shortDate(iso)}, ${iso.slice(0, 4)}`;
-
-function quoteOf(note, max = 38) {
-  const n = plain(note).replace(/["\n]/g, " ").trim();
-  if (!n) return "";
-  if (n.length <= max) return n;
-  const cut = n.slice(0, max), sp = cut.lastIndexOf(" ");
-  return (sp > 10 ? cut.slice(0, sp) : cut).replace(/[,;:\s.]+$/, "");
-}
-
-// One line under 160 characters from real data only. streak3 is the count of consecutive days answered 3 ending today.
-export function mirror({ aligned, note = "", streak3 = 0, goal = null }) {
-  const q = quoteOf(note);
-  let s;
-  if (aligned === 3) {
-    const lead = streak3 > 1 ? `Fully aligned, ${streak3} days running.` : "Fully aligned today.";
-    const tail = streak3 >= 3 ? " That is the pattern." : "";
-    if (q) s = `${lead} You said: "${q}".${tail}`;
-    else if (goal) s = `${lead} ${goal.name}, due ${shortDate(goal.due)}.${tail}`;
-    else s = `${lead}${tail}`;
-  } else if (aligned === 2) {
-    s = q ? `A little. Noted: "${q}". Tomorrow is a new line.` : "A little. Noted. Tomorrow is a new line.";
-  } else {
-    s = "Noted. Tomorrow is a new line.";
-  }
-  s = plain(s);
-  if (s.length > MAX_MIRROR) s = aligned === 3 && goal && !q ? `${aligned === 3 && streak3 > 1 ? `Fully aligned, ${streak3} days running.` : "Fully aligned today."} ${goal.name.slice(0, 60).trim()}, due ${shortDate(goal.due)}.` : clip(s, MAX_MIRROR);
-  return clip(s, MAX_MIRROR);
-}
-
-export function streakOf(checkins, today) {
-  // checkins: Map date -> aligned. Consecutive days of 3 ending today.
-  let n = 0, d = today;
-  while (checkins.get(d) === 3 && n < 400) { n++; d = addDays(d, -1); }
-  return n;
-}
 
 /* ---------- time ---------- */
 
@@ -185,8 +150,11 @@ export const isDry = (env) => env.LINE_DRY_RUN !== "0" || !env.TWILIO_ACCOUNT_SI
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Raw send. Returns { ok, sid, dry }. Never throws, never logs a secret.
-export async function twilioSend(env, body, fetchImpl = fetch) {
+// The allowlist: a live text can go to exactly one number, LINE_TO (the owner's own). Any other destination is refused before a request is made.
+export const sameNumber = (a, b) => String(a || "").replace(/\D/g, "").slice(-10) === String(b || "").replace(/\D/g, "").slice(-10) && String(a || "").length > 0;
+export async function twilioSend(env, body, fetchImpl = fetch, to = env.LINE_TO) {
   if (isDry(env)) return { ok: true, sid: null, dry: true };
+  if (!sameNumber(to, env.LINE_TO)) return { ok: false, status: 403, blocked: true };
   try {
     const res = await fetchImpl(`https://api.twilio.com/2010-04-01/Accounts/${env.TWILIO_ACCOUNT_SID}/Messages.json`, {
       method: "POST",

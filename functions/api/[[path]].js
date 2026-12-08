@@ -3,7 +3,7 @@
 // Two roles. The session cookie carries a signed role: "owner" reads and writes DB,
 // "demo" reads and writes DEMO_DB only. The router picks the database once, from the role.
 
-import { retrieve, describeSources } from "../lib/coach.js";
+import { retrieve, describeSources, modelParams } from "../lib/coach.js";
 import { lineState } from "../lib/line-handler.js";
 import { optinState, optinStart, optinVerify, optinRemove } from "../lib/line-optin.js";
 import { sampleLine } from "../lib/line-sample.js";
@@ -774,7 +774,7 @@ async function coachChat(request, env, db, waitUntil, body, me, url) {
     upstream = await fetch(`${base}/v1/messages`, {
       method: "POST", signal: ac.signal,
       headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: env.COACH_MODEL || "claude-sonnet-5-5", max_tokens: 700, stream: true, system, messages }),
+      body: JSON.stringify({ ...modelParams(env), stream: true, system, messages }),
     });
   } catch { return json({ error: "coach_unavailable" }, 502); }
   if (!upstream.ok || !upstream.body) { try { await upstream.body?.cancel(); } catch { /* ignore */ } return json({ error: "coach_unavailable" }, 502); }

@@ -1120,6 +1120,8 @@ h2.tray-title {
 .page-title .stroke { height: 20px; }
 
 .intro { margin-top: 32px; }
+.subpage h2 { margin: 48px 0 0; font-size: 1.75rem; }
+.subpage h2 + .intro { margin-top: 16px; }
 
 .disclosure {
   max-width: 34em;

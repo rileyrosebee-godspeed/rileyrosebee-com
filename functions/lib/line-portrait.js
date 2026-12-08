@@ -178,5 +178,5 @@ export function reflectAnswer({ words: w, tag, items = [], question = null }) {
   else s = `"${q}." That is an honest answer.`;
   const ask = tone.short ? "" : tag === "drifting" ? (fills ? ` What would ${quote(fills.text.replace(/^(what fills me up is|fills me up)\s*/i, ""), 50)} look like today?` : " What would feel like you, even a little?") : tag === "aligned" ? " What is helping?" : "";
   const out = clip(plain(s + (question ? "" : ask)), maxLenFor(items, 300));
-  return question ? clip(plain(out + " " + question), maxLenFor(items, 300)) : out;
+  return question && tag !== "drifting" ? clip(plain(out + " " + question), maxLenFor(items, 300)) : out;   // a hard day gets no quiz
 }
