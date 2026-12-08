@@ -19,7 +19,7 @@ const toLch = (h) => { const [r, g, b] = hex(h).map((x) => lin(x / 255)); const 
 const fromLch = ([L, C, H]) => { const a = C * Math.cos((H * Math.PI) / 180), b = C * Math.sin((H * Math.PI) / 180), l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, sc = (L - 0.0894841775 * a - 1.291485548 * b) ** 3; const rgb = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * sc, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * sc, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * sc]; return "#" + rgb.map((x) => Math.round(Math.max(0, Math.min(1, gam(Math.max(0, x)))) * 255).toString(16).padStart(2, "0")).join(""); };
 const lchMix = (a, b, t) => { const A = toLch(a), B = toLch(b); let dh = B[2] - A[2]; if (dh > 180) dh -= 360; if (dh < -180) dh += 360; return fromLch([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + dh * t]); };
 const AREA_FALLBACK = { wealth: "#C99A1E", craft: "#1F9E78", connection: "#2E86D1", home: "#D8508A", body: "#EB7424", contribution: "#7B5CC8" };
-const STACK_W = 880, IAM_FS = 18, IAM_LH = 22;
+const STACK_W = 1100, IAM_FS = 18, IAM_LH = 22;
 export const AREA_ANGLE = (i) => -90 + 60 * i;
 
 export function createBloom(container, opts = {}) {
@@ -63,7 +63,7 @@ export function createBloom(container, opts = {}) {
   let iamLines = [], labLines = 1, labH = 56;
   const iamText = (d) => ((d && d.declaration) || "").trim() || "I am ...";
   // at most two lines of about 28 characters, so a long statement never runs off the page
-  function wrapIam(t) { if (t.length <= 28) return [t]; const w = t.split(" "); let a = ""; while (w.length && (a + " " + w[0]).trim().length <= 28) a = (a + " " + w.shift()).trim(); let b = w.join(" "); if (b.length > 30) b = b.slice(0, 29).trimEnd() + "\u2026"; return b ? [a, b] : [a]; }
+  function wrapIam(t) { if (t.length <= 32) return [t]; const w = t.split(" "); let a = ""; while (w.length && (a + " " + w[0]).trim().length <= 32) a = (a + " " + w.shift()).trim(); let b = w.join(" "); if (b.length > 34) b = b.slice(0, 33).trimEnd() + "\u2026"; return b ? [a, b] : [a]; }
   function measure() {
     W = container.clientWidth; H = container.clientHeight;
     if (!W || !H) return false;
@@ -318,7 +318,7 @@ export function createBloom(container, opts = {}) {
       a.onfinish = () => e.remove(); anims.add(a);
     });
   }
-  function scheduleTravel() { if (reduce()) return; const t = setTimeout(() => { timers.delete(t); travelOnce(); scheduleTravel(); }, 12000 + Math.random() * 8000); timers.add(t); }
+  function scheduleTravel() { return; /* the traveling light is gone: no pulse of any kind crosses the flower */ if (reduce()) return; const t = setTimeout(() => { timers.delete(t); travelOnce(); scheduleTravel(); }, 12000 + Math.random() * 8000); timers.add(t); }
   // parallax and trail share one frame loop, only while something is moving
   let px = 0, py = 0, tx = 0, ty = 0, raf = 0; const trail = [];
   function frame(t) {

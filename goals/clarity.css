@@ -10,7 +10,7 @@
 /* ---- the I ams under the flower (phone and narrow tablet) ---- */
 .iamstack { display: none; list-style: none; margin: 0; padding: 0; }
 .iamstack .mdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--ac, var(--gold)); flex: none; }
-@media (max-width: 879px) {
+@media (max-width: 1099px) {
   .stage { grid-template-rows: auto auto; align-content: center; row-gap: 13px; }
   .stage > .figwrap { aspect-ratio: 1 / 1; height: auto; width: min(100%, calc(100dvh - var(--s5) - 6 * 26px - 40px)); justify-self: center; min-width: 0; grid-row: 1; }
   .stage > .iamstack { grid-row: 2; display: flex; flex-direction: column; width: max-content; max-width: calc(100% - 26px); margin: 0 auto; padding: 0 0 8px; justify-self: center; }

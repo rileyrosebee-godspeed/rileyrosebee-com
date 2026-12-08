@@ -72,7 +72,7 @@ export function mount(root, state) {
   const shell = dash.build();
   root.append(shell, ...dash.overlayEls(), els.drawer.backdrop, els.drawer.el, els.guide.backdrop, els.guide.el, els.programs.backdrop, els.programs.el);
   shell.querySelector("#guide-open").addEventListener("click", () => openRoute("guide"));
-  shell.querySelector("#programs-open").addEventListener("click", () => openRoute("programs"));
+  shell.querySelector("#programs-open")?.addEventListener("click", () => openRoute("programs"));
   window.addEventListener("goals:programs-close", () => closeRoute());
   shell.querySelector("#lock").addEventListener("click", async () => { try { await api("POST", "logout", {}); } catch { /* still lock */ } location.reload(); });
   buildEnvision();
