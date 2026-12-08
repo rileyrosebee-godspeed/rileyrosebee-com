@@ -186,8 +186,8 @@ body.menu-open .stage { filter: none; }
 .mdash .demo-banner .linklike { align-self: center; min-height: 36px; font-size: 16px; color: var(--ink); }
 
 /* Before the opening starts the sky is already in its first state (the dusk veil), so the page never flashes from one sky to another */
-html.opening-pending body::before { opacity: 0.32; }
-:root[data-theme="dark"].opening-pending body::before { opacity: 0.26; }
+html.opening-pending body { background-image: linear-gradient(rgba(16, 28, 68, 0.32), rgba(16, 28, 68, 0.32)), linear-gradient(180deg, var(--sky-1) 0%, var(--sky-m) 36%, var(--sky-2) 58%, var(--sky-3) 100%) !important; }
+:root[data-theme="dark"].opening-pending body { background-image: linear-gradient(rgba(16, 28, 68, 0.26), rgba(16, 28, 68, 0.26)), linear-gradient(180deg, var(--sky-1) 0%, var(--sky-m) 36%, var(--sky-2) 58%, var(--sky-3) 100%) !important; }
 /* The body fills the screen from the first paint, so the sky is painted before any script runs */
 html { min-height: 100%; }
 body { min-height: 100vh; min-height: 100dvh; }
