@@ -18,12 +18,13 @@ const PROBE = (jumps) => `(() => {
   let last = performance.now(); const prev = new Map();
   const sel = ${JSON.stringify(jumps ? [".b-g", ".b-lab", ".b-hubdisc", ".b-sunbloom", ".sun", ".dtop", ".iamstack li", ".b-petals", ".b-hub"] : [])};
   const num = (s) => parseFloat(s) || 0;
+  let lastNow = 0;
   const tick = (now) => {
-    T.frames.push(+now.toFixed(1));
+    const dt = now - lastNow; lastNow = now; T.frames.push(+now.toFixed(1));
     if (sel.length && T.marks.bloom) { sel.forEach((q) => document.querySelectorAll(q).forEach((e, i) => {
       const cs = getComputedStyle(e), op = num(cs.opacity); let tx = 0, ty = 0, sc = 1; const m = cs.transform && cs.transform !== "none" ? new DOMMatrixReadOnly(cs.transform) : null; if (m) { tx = m.e; ty = m.f; sc = Math.hypot(m.a, m.b); }
       const key = q + i, p = prev.get(key); prev.set(key, [op, tx, ty, sc]);
-      if (p) { const d = [Math.abs(op - p[0]), Math.hypot(tx - p[1], ty - p[2]), Math.abs(sc - p[3])]; if (d[0] > 0.2 || d[1] > 8 || d[2] > 0.2) T.jumps.push({ t: Math.round(now), q, i, dOp: +d[0].toFixed(2), dPx: +d[1].toFixed(1), dSc: +d[2].toFixed(2) }); }
+      if (p) { const d = [Math.abs(op - p[0]), Math.hypot(tx - p[1], ty - p[2]), Math.abs(sc - p[3])]; if (d[0] > 0.2 || d[1] > 8 || d[2] > 0.2) T.jumps.push({ t: Math.round(now), dt: Math.round(dt), q, i, dOp: +d[0].toFixed(2), dPx: +d[1].toFixed(1), dSc: +d[2].toFixed(2) }); }
     })); }
     requestAnimationFrame(tick);
   };
