@@ -1,13 +1,13 @@
 // The dashboard shell: top bar, Today panel, the flower, Next Move, Scoreboard, the 13 week quilt, overlays and the mobile sheet.
 // It reads state through ctx.getS() and writes only through the ctx functions, so every save goes down the same paths as before.
 import { h, addDays, daysBetween, shortDate, longDate, dayOfWeek, reducedMotion } from "./util.js?v=2";
-import { createBloom, svg } from "./bloom.js?v=45";
+import { createBloom, svg } from "./bloom.js?v=46";
 const colorOf = (d) => (d && d.color) || "#C9A24A";
 import { paceStat } from "./growth.js?v=5";
 import { whyHere, fullDate, RING_YEARS } from "./flower-geometry.js?v=2";
 import { verdictFor } from "./verdict.js?v=1";
 import { buildLine } from "./line.js?v=4";
-import { buildOptin } from "./optin.js?v=4";
+import { buildOptin } from "./optin.js?v=5";
 import { api } from "./api.js";
 
 const dcolor = (S, id) => colorOf(S.domains.find((d) => d.id === id));
@@ -95,7 +95,7 @@ export function createDash(ctx) {
       el.chip = h("span", { class: "dchip sr", role: "status" }),
       el.menuBtn = h("button", { type: "button", class: "dlink dmenu", "aria-expanded": "false", "aria-controls": "dnav" }, "Menu"));
     // The Menu is a full-screen glass room over a blurred flower. Static skeleton here, live content in fillMenu().
-    const card = (id, title, ...kids) => h("section", { class: "mcard", "aria-labelledby": `mc-${id}` }, h("h2", { class: "mk", id: `mc-${id}` }, title), ...kids);
+    const card = (id, title, ...kids) => h("section", { class: "mcard" + (id === "line" || id === "goals" ? " grow" : ""), "aria-labelledby": `mc-${id}` }, h("h2", { class: "mk", id: `mc-${id}` }, title), ...kids);
     const act = (id, label) => h("button", { type: "button", class: "mact", id }, label);
     el.mClose = h("button", { type: "button", class: "dlink dmenuc", id: "menu-close" }, "Close");
     el.mWho = h("p", { class: "mwho" });
@@ -785,7 +785,6 @@ export function createDash(ctx) {
       updateAll();
       if (playIntro) { const fin = () => el.root.classList.remove("holding"); requestAnimationFrame(() => flower.intro().then(fin, fin)); setTimeout(fin, 6000); }
       el.caption.hidden = !!lsGet("goals_caption_seen");
-      el.line.glowDomain().then((d) => { if (d && flower) flower.bloom(d); });
     },
     update: updateAll,
     get flower() { return flower; },
