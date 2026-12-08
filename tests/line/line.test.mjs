@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import {
   DAILY_TEXT, INTRO_TEXT, OVER_CAP, UNAVAILABLE, CRISIS_REPLY, STRUGGLE_Q, HELP_TEXT, CONSENT_TEXT, isGsmSafe, segments, plain, parseReply, keyword, crisisPhrase,
-  mirror, streakOf, dueNow, denver, parseTime, twilioSignature, validSignature, finalize, safeToSend, clip,
+  dueNow, denver, parseTime, twilioSignature, validSignature, finalize, safeToSend, clip,
 } from "../../functions/lib/line.js";
 import { handleInbound, runDaily, sendLogged, lineState } from "../../functions/lib/line-handler.js";
 import { scratchDb, SEED } from "./d1.mjs";
@@ -64,20 +64,16 @@ await t("keywords", () => {
   assert.equal(keyword("stop it please"), null); assert.equal(keyword("what is a pause"), null);
 });
 
-/* ---------- mirror ---------- */
-await t("mirror is true, short, GSM-safe, never praises a 1", () => {
-  const goal = { name: "Pull-ups", due: "2027-06-20" };
-  assert.equal(mirror({ aligned: 3, streak3: 4, goal }), "Fully aligned, 4 days running. Pull-ups, due Jun 20. That is the pattern.");
-  assert.equal(mirror({ aligned: 2 }), "A little. Noted. Tomorrow is a new line.");
-  assert.equal(mirror({ aligned: 3, streak3: 1, note: "did the pull-ups" }), 'Fully aligned today. You said: "did the pull-ups".');
-  assert.ok(!/pattern/.test(mirror({ aligned: 3, streak3: 2, goal })));
-  const one = mirror({ aligned: 1, note: "worst day" });
-  assert.ok(!/great|good|proud|well done|aligned/i.test(one)); assert.ok(!/should|try|tip/i.test(one));
-  for (const a of [1, 2, 3]) for (const note of ["", "x".repeat(300), "caf\u00E9 \uD83D\uDE00 \u2014 hi", 'say "hi"']) for (const streak3 of [0, 1, 5, 30]) {
-    const s = mirror({ aligned: a, note, streak3, goal: { name: "G".repeat(200), due: "2030-01-02" } });
-    assert.ok(s.length < 160 && isGsmSafe(s) && !/\u2014/.test(s), s);
+/* ---------- nothing counts days, streaks or scores ---------- */
+await t("the Line has no mirror, no streak and no score anywhere", async () => {
+  const lib = await import("../../functions/lib/line.js");
+  for (const k of ["mirror", "streakOf", "MAX_MIRROR"]) assert.equal(k in lib, false, k);
+  const fs = await import("node:fs");
+  for (const f of ["functions/lib/line.js", "functions/lib/line-handler.js", "functions/lib/line-portrait.js", "functions/lib/line-sample.js", "goals/line.js"]) {
+    const src = fs.readFileSync(new URL("../../" + f, import.meta.url), "utf8");
+    assert.ok(!/days running|That is the pattern|streak3|streakOf|ldots|31 days/.test(src), f);
+    assert.ok(!/\btier\b/i.test(src.replace(/INSERT INTO goals[^`]*`/, "")), f + " mentions tiers");
   }
-  assert.equal(streakOf(new Map([["2026-12-06", 3], ["2026-12-05", 3], ["2026-12-04", 2]]), "2026-12-06"), 2);
 });
 
 /* ---------- scheduler ---------- */
@@ -190,7 +186,7 @@ const addGoal = { intent: "new_goal", reply: "", proposal: { type: "add_goal", n
 await t("new goal: proposes, waits for YES, adds, places by area and date, UNDO removes it, nothing else changes", async () => {
   const db = fresh(); const before = await rows(db, "SELECT * FROM goals ORDER BY id");
   const r = await run(db, "I want to run a half marathon by May 1 2027", { fetch: modelReturns(addGoal) });
-  assert.equal(r.replies[0], "Run a half marathon. Vitality, due May 1, 2027, tier 1. Add it? Reply YES.");
+  assert.equal(r.replies[0], "Got it: Run a half marathon, Vitality, due May 1, 2027. Reply YES to add it.");
   assert.deepEqual(await rows(db, "SELECT * FROM goals ORDER BY id"), before);     // nothing yet
   const y = await run(db, "YES"); assert.equal(y.replies[0], "Added to Vitality, due May 1, 2027.");
   const after = await rows(db, "SELECT * FROM goals ORDER BY id"); assert.equal(after.length, before.length + 1);
@@ -243,9 +239,9 @@ await t("injection: the model cannot change anything without YES, and cannot sen
   assert.equal((await rows(db, "SELECT * FROM line_messages WHERE direction='out'")).length, 1);
   assert.ok(r.replies.length === 1);
 });
-await t("struggle reply always ends with the person question", async () => {
+await t("struggle reply is the model words, no forced question", async () => {
   const db = fresh(); const r = await run(db, "I am struggling with the book", { fetch: modelReturns({ intent: "struggle", reply: "Open the file and read the last page you wrote." }) });
-  assert.ok(r.replies[0].endsWith(STRUGGLE_Q)); assert.ok(r.replies[0].length <= 480);
+  assert.ok(!r.replies[0].includes(STRUGGLE_Q)); assert.ok(r.replies[0].length <= 480);
 });
 await t("replies are cut to 480 and cleaned; unsafe model text becomes the fallback", async () => {
   const db = fresh();
@@ -292,9 +288,9 @@ await t("the model's own crisis flag also triggers the safe reply and wipes the 
 });
 
 /* ---------- page state ---------- */
-await t("lineState: dots, last 7 exchanges, glow, no crisis content", async () => {
+await t("lineState: last 7 exchanges, glow, no crisis content", async () => {
   const db = fresh(); await run(db, "3 yes"); await run(db, "hello", { fetch: modelReturns({ intent: "other", reply: "Hi." }) }); await run(db, "I want to die");
-  const s = await lineState(db, NOW); assert.equal(s.days.length, 0); assert.equal(s.answers.length, 1); assert.equal(s.glow, null); assert.ok(!/aligned|tag/.test(JSON.stringify(s.answers))); assert.ok(s.exchanges.length <= 7);
+  const s = await lineState(db, NOW); assert.equal("days" in s, false); assert.equal(s.answers.length, 1); assert.equal(s.glow, null); assert.ok(!/aligned|tag/.test(JSON.stringify(s.answers))); assert.ok(s.exchanges.length <= 7);
   assert.ok(!JSON.stringify(s).includes("want to die"));
 });
 await t("no em dash and no Lightyear in any source that sends text", async () => {
