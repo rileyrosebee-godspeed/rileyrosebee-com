@@ -20,14 +20,14 @@ function dayLabel(day, today) {
 export function openThread({ demo = false, from = null } = {}) {
   const prior = document.activeElement;
   let state = { messages: [], pending: false, available: true, today: "" };
-  let lastId = 0, lastDay = "", closed = false, polling = false, awaiting = null;
+  let sending = false, lastId = 0, lastDay = "", closed = false, polling = false, awaiting = null;
   const keep = { type: "button" };
 
   const list = h("div", { class: "lt-list", role: "log", "aria-live": "polite", "aria-label": "Conversation" });
   const scroller = h("div", { class: "lt-scroll" }, list);
   const note = h("p", { class: "lt-note", role: "status" });
   const input = h("textarea", { class: "lt-in", rows: 1, maxlength: 1000, "aria-label": "Message", placeholder: "Write to the Line", enterkeyhint: "send", autocomplete: "off" });
-  const send = h("button", { ...keep, class: "lt-send", "aria-label": "Send" }, h("span", { "aria-hidden": "true" }, "↑"));
+  const send = h("button", { type: "submit", class: "lt-send", "aria-label": "Send" }, h("span", { "aria-hidden": "true" }, "↑"));
   const bar = h("form", { class: "lt-bar" }, input, send);
   const menuBtn = h("button", { ...keep, class: "lt-menu", "aria-label": "Thread menu", "aria-expanded": "false" }, "…");
   const closeBtn = h("button", { ...keep, class: "lt-close" }, "Close");
@@ -36,13 +36,13 @@ export function openThread({ demo = false, from = null } = {}) {
   const root = h("div", { class: "lthread", role: "dialog", "aria-modal": "true", "aria-label": "The Line" }, head, h("div", { class: "lt-body" }, scroller, sheet), note, demo ? null : bar);
   document.body.append(root); document.body.classList.add("thread-open");
 
+  const scrollEnd = (now) => { const top = scroller.scrollHeight; if (now || calm()) scroller.scrollTop = top; else scroller.scrollTo({ top, behavior: "smooth" }); };
+  const near = () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 140;
+
   // the keyboard never covers the input: the panel is exactly as tall as what is visible
   const vv = window.visualViewport, fit = () => { root.style.setProperty("--vvh", (vv ? vv.height : innerHeight) + "px"); root.style.setProperty("--vvt", (vv ? vv.offsetTop : 0) + "px"); if (vv) scrollEnd(true); };
   vv?.addEventListener("resize", fit); vv?.addEventListener("scroll", fit); fit();
   go(root, [{ opacity: 0, transform: "translateY(18px)", offset: 0 }, { opacity: 1, transform: "translateY(0)", offset: 1 }], 1000, ARRIVE);
-
-  const scrollEnd = (now) => { const top = scroller.scrollHeight; if (now || calm()) scroller.scrollTop = top; else scroller.scrollTo({ top, behavior: "smooth" }); };
-  const near = () => scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 140;
 
   function bubble(m, animate) {
     const out = [];
@@ -102,13 +102,15 @@ export function openThread({ demo = false, from = null } = {}) {
   }
 
   async function submit(e) {
-    e?.preventDefault(); const text = input.value.replace(/\s+/g, " ").trim(); if (!text || demo || send.disabled) return;
-    input.value = ""; autosize(); const started = Date.now();
-    const mine = { id: 0, opt: true, from: "me", text, day: state.today };
-    const b = bubble(mine, true); scrollEnd();
+    e?.preventDefault(); const text = input.value.replace(/\s+/g, " ").trim(); if (!text || demo || send.disabled || sending) return;
+    sending = true; const started = Date.now();
+    const b = bubble({ id: 0, opt: true, from: "me", text, day: state.today }, true); scrollEnd();
     try { await api("POST", "line/thread", { text }); }
-    catch (err) { b.classList.add("failed"); note.textContent = err.status === 503 ? "The Line can't answer from here yet." : "That didn't go through. Try again."; if (err.status === 503) { state.available = false; setNote(); } return; }
-    // the server numbers it; line up our bubble with the real one on the next read
+    catch (err) {   // nothing is lost: the bubble goes, the words stay in the box, one calm line says so
+      b.remove(); sending = false; if (err.status === 503) { state.available = false; setNote(); } else note.textContent = "That didn't go through. Your words are still here.";
+      return;
+    }
+    input.value = ""; autosize(); note.textContent = ""; sending = false;
     waitForReply(started);
   }
   const autosize = () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 132) + "px"; };
