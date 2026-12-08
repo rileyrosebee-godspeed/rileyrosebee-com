@@ -416,6 +416,7 @@ export function createBloom(container, opts = {}) {
     const dark = document.documentElement.dataset.theme === "dark";
     // 0.0 the dusk veil lifts over the whole ceremony
     at(document.body, [{ opacity: dark ? 0.26 : 0.32 }, { opacity: 0 }], 0, 4.2, SOFT, { pseudoElement: "::before" });
+    document.documentElement.classList.remove("opening-pending");   // the paused veil animation takes over in the same task, so the sky does not change
     // 0.0 one point of light at the centre
     const gF = svg("g", { class: "b-flare", "aria-hidden": "true" }); world.append(gF); flareG = gF;
     const core = svg("circle", { r: 2.6, class: "b-ptc" }); gF.append(core);
