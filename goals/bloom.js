@@ -408,7 +408,7 @@ export function createBloom(container, opts = {}) {
     const all = [], will = [];
     const at = (el, from, t, dur, ease = ARRIVE, extra = {}) => {
       if (!el) return null;
-      const a = el.animate(Array.isArray(from) ? from : [{ ...from, offset: 0 }], { duration: dur * 1000, delay: t * 1000, easing: ease, fill: "both", ...extra });
+      const kf = (Array.isArray(from) ? from : [from]).map((k, i, arr) => (arr.length === 1 ? { ...k, offset: 0 } : k)), a = el.animate(kf, { duration: dur * 1000, delay: t * 1000, easing: ease, fill: "both", ...extra });
       a.pause(); a.currentTime = 0; all.push(a); anims.add(a); if (el.style && !extra.pseudoElement) { el.style.willChange = "opacity, transform"; will.push(el); } return a;
     };
     const dark = document.documentElement.dataset.theme === "dark";
