@@ -156,3 +156,7 @@ body.menu-open .stage { filter: none; }
 /* the far echo rings are the faintest layer, fainter than any lattice hairline, so no text ever sits on a bright line */
 .bloom .b-echo { opacity: calc(0.11 - var(--i) * 0.03) !important; }
 :root[data-theme="dark"] .bloom .b-echo { opacity: calc(0.07 - var(--i) * 0.02) !important; }
+/* the tap ripple is a thin ring, never a cloud */
+.bloom .b-ripple { stroke: var(--gold-l) !important; stroke-width: 1px !important; vector-effect: non-scaling-stroke !important; filter: none !important; }
+/* while a goal card is open on a phone it takes the place of the I AM stack */
+.stage:has(.bcard.bsheet:not([hidden])) .iamstack, .dash:has(.bcard.bsheet:not([hidden])) .iamstack { opacity: 0; pointer-events: none; }
