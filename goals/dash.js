@@ -1,7 +1,7 @@
 // The dashboard shell: top bar, Today panel, the flower, Next Move, Scoreboard, the 13 week quilt, overlays and the mobile sheet.
 // It reads state through ctx.getS() and writes only through the ctx functions, so every save goes down the same paths as before.
 import { h, addDays, daysBetween, shortDate, longDate, dayOfWeek, reducedMotion } from "./util.js?v=2";
-import { createBloom, svg } from "./bloom.js?v=61";
+import { createBloom, svg } from "./bloom.js?v=62";
 const colorOf = (d) => (d && d.color) || "#C9A24A";
 import { paceStat } from "./growth.js?v=5";
 import { whyHere, fullDate, RING_YEARS } from "./flower-geometry.js?v=2";
@@ -111,7 +111,7 @@ export function createDash(ctx) {
           card("guide", "Guide", h("div", { class: "mrowg" }, h("p", { class: "mline" }, "Ask anything. It answers plainly."), act("guide-open", "Ask the Guide"))),
           card("set", "Settings", h("div", { class: "mrow" },
             el.themeBtn = h("button", { type: "button", class: "mact", id: "theme-toggle", "aria-label": "Switch theme" }, "Twilight"),
-            ctx.demoBar || null, act("lock", "Lock"))))));
+            act("bloom-replay", "Replay the bloom"), ctx.demoBar || null, act("lock", "Lock"))))));
     el.top = top;
     let menuFade = null;
     const setMenu = (o) => {
@@ -796,6 +796,7 @@ export function createDash(ctx) {
       el.themeBtn.addEventListener("click", () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
       document.addEventListener("keydown", onKey);
       updateAll();
+      el.nav.querySelector("#bloom-replay")?.addEventListener("click", () => setTimeout(() => flower.replay(), 700));   // the Menu has faded away by then
       if (playIntro) { const fin = () => el.root.classList.remove("holding"); flower.intro({ chrome: [el.top, el.iams] }).then(fin, fin); setTimeout(fin, 12000); }
       el.caption.hidden = !!lsGet("goals_caption_seen");
     },

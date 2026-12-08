@@ -431,3 +431,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .mdash .mdots i.on { background: var(--ac, var(--gold)); }
 .mdash .mopt { display: flex; flex-direction: column; gap: 14px; margin-top: 21px; }
 @media (max-width: 639px) { .mdash .mq { font-size: 26px; } .mdash .mhist-row { font-size: 16px; } }
+
+/* the opening: the gold-white copy of each circle, travelling with the real one until its colour has washed in */
+.bloom .b-gc { fill: none; stroke: var(--gold-l, #F3E2B0); stroke-width: 1.25; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; pointer-events: none; }
+.bloom.opening .b-c { transform-box: fill-box; transform-origin: center; }
