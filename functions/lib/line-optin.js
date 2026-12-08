@@ -33,7 +33,7 @@ const del = (db, ...ks) => Promise.all(ks.map((k) => db.prepare("DELETE FROM lin
 
 export async function optinState(env, db) {
   const phone = await get(db, "optin_phone"), pending = await get(db, "optin_pending");
-  const out = { state: phone ? "on" : pending ? "pending" : "none", time: OPTIN_TIME, consent: CONSENT_LINE, tz: (await get(db, "optin_tz")) || null, configured: !!env.LINE_ENC_KEY };
+  const out = { state: phone ? "on" : pending ? "pending" : "none", time: OPTIN_TIME, consent: CONSENT_LINE, tz: (await get(db, "optin_tz")) || null, configured: !!env.LINE_ENC_KEY, number: env.TWILIO_FROM || "" };
   const num = phone ? await open(env, phone) : null; if (num) out.last4 = num.slice(-4);
   return out;
 }

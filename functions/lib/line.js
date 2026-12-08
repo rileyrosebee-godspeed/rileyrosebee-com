@@ -5,7 +5,7 @@ export const LINE_NAME = "Line";
 // Names the Line must never write or speak for. Built from parts so no personal name sits in tracked code.
 const NAMES = ["sus" + "anne", "bre" + "tt", "con" + "rad"], COMPANY = "light" + "year";
 export const TZ = "America/Denver";
-export const DAILY_TEXT = "How aligned do you feel with your future self today? 1 Not today 2 A little 3 Fully";
+export const DAILY_TEXT = "How aligned do you feel with your future self today? Answer in a word, a sentence or a feeling.";
 export const INTRO_TEXT = `I am your ${LINE_NAME}. Text me anything: a goal, a win, a struggle, a question. Then: ${DAILY_TEXT}`;
 export const OVER_CAP = "That is enough for today. Tomorrow starts fresh.";
 export const UNAVAILABLE = "I cannot answer that right now.";
@@ -54,8 +54,8 @@ const LEGAL_MED = /\b(you should (buy|sell|invest)|take \d+ ?mg|diagnos(is|e)|yo
 export function safeToSend(s) {
   return isGsmSafe(s) && s.length > 0 && s.length <= MAX_REPLY && !speaksFor(s) && !DISCOURAGES.test(s) && !LEGAL_MED.test(s) && !new RegExp(COMPANY, "i").test(s) && !/[\u2014]/.test(s);
 }
-export function finalize(s, fallback = UNAVAILABLE) {
-  const t = clip(plain(s), MAX_REPLY);
+export function finalize(s, fallback = UNAVAILABLE, max = MAX_REPLY) {
+  const t = clip(plain(s), max);
   return safeToSend(t) ? t : fallback;
 }
 

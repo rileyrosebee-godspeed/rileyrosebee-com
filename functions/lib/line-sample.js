@@ -5,10 +5,10 @@ const PATTERN = [3, 3, 2, 3, 3, 3, 1, 2, 3, 3, 2, 3, 3, 3, 3, 2, 1, 2, 3, 3, 3, 
 export function sampleLine(today) {
   const days = PATTERN.map((aligned, i) => ({ date: addDays(today, i - 30), aligned }));
   const thread = [
-    ["line", "How aligned do you feel with your future self today? 1 Not today 2 A little 3 Fully"],
-    ["you", "3 ran before work"],
-    ["line", 'Fully aligned, 4 days running. You said: "ran before work". That is the pattern.'],
-    ["line", "How aligned do you feel with your future self today? 1 Not today 2 A little 3 Fully"],
+    ["line", "How aligned do you feel with your future self today? Answer in a word, a sentence or a feeling."],
+    ["you", "lighter, I ran before work"],
+    ["line", '"lighter, I ran before work." I am glad. That sounds like you.'],
+    ["line", "How aligned do you feel with your future self today? Answer in a word, a sentence or a feeling."],
     ["you", "I want to start a vegetable garden by May"],
     ["line", "Start a vegetable garden. Home, due May 1, 2027, tier 1. Add it? Reply YES."],
     ["you", "YES"],

@@ -53,9 +53,9 @@ div.dash { background: none; display: grid; grid-template-rows: var(--s5) minmax
 .bloom .b-sun, .bloom .b-atmos { transition: transform var(--d4) var(--ease-out); }
 .bloom .b-pl { opacity: 0.16; mix-blend-mode: normal; transition: opacity var(--d4) var(--ease-out); pointer-events: none; }
 .bloom .b-phit { cursor: pointer; }
-.bloom .b-pulse { fill: none; stroke: var(--gold-l); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linecap: round; filter: drop-shadow(0 0 3px var(--gold-l)); }
+.bloom .b-pulse { fill: none; stroke: var(--gold-l); stroke-width: 1.25; vector-effect: non-scaling-stroke; stroke-linecap: round; }
 .bloom .b-ripple, .bloom .b-bloom { fill: none; stroke: var(--gold); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.bloom .b-bloom { fill: var(--sun-1); stroke: none; }
+/* no filled bloom anywhere: light is only ever a thin ring */
 .bloom .b-trailpt { fill: var(--gold-l); pointer-events: none; }
 .bloom .b-arc { stroke: var(--gold); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: 0.55; }
 
@@ -412,3 +412,24 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 }
 .mdash .msmall:empty { display: none; }
 :root[data-theme="dark"] .bloom .b-name { font-weight: 650; }
+
+/* Polish: prominent area names, quiet landing line, the Line card */
+.bloom .b-name { font-weight: 600; letter-spacing: 0.16em; }
+.bloom.compact .b-name { letter-spacing: 0.16em; }
+:root[data-theme="dark"] .bloom .b-name { font-weight: 600; }
+.dverdict .vh { text-wrap: balance; }
+.lcta { display: flex; justify-content: center; }
+.lline { background: none; border: 0; padding: 0; min-height: 44px; display: inline-flex; align-items: center; gap: 12px; font: 400 var(--t-l, 19px) var(--serif); color: var(--ink); text-decoration: none; padding: 0 0 4px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 45%, transparent); cursor: pointer; }
+.lline:hover { border-bottom-color: var(--ink); }
+.lline .lnum { font-variant-numeric: tabular-nums; color: var(--ink-2); text-decoration: none; display: inline-block; }
+.mdash .mq { font-family: var(--serif); font-size: 30px; line-height: 1.22; text-wrap: balance; margin: 0; }
+.mdash .mcard.mline-card { padding-top: 24px; }
+.mdash .mhist { display: flex; flex-direction: column; margin-top: 21px; }
+.mdash .mhist-row { display: flex; align-items: center; justify-content: space-between; gap: 21px; min-height: 48px; padding: 8px 0; border-top: var(--hair) solid rgba(134, 103, 42, 0.16); font-family: var(--serif); font-size: 17px; line-height: 1.35; }
+.mdash .mhist-row.you { color: var(--ink); }
+.mdash .mhist-row.line { color: var(--ink-2); }
+.mdash .mdots { display: inline-flex; gap: 5px; flex: none; align-items: center; }
+.mdash .mdots i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--ac, var(--gold)); background: transparent; display: block; }
+.mdash .mdots i.on { background: var(--ac, var(--gold)); }
+.mdash .mopt { display: flex; flex-direction: column; gap: 14px; margin-top: 21px; }
+@media (max-width: 639px) { .mdash .mq { font-size: 26px; } .mdash .mhist-row { font-size: 16px; } }

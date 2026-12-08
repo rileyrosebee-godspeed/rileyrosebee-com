@@ -1,8 +1,8 @@
 // WCAG AA on real sampled pixels. Hides the text, screenshots, then takes the worst contrast under every text box.
 // Usage: node tests/flower/aa.mjs <base>   (needs python3 + Pillow; GOALS_PASSWORD in env)
 import { createRequire } from "node:module"; import { execFileSync } from "node:child_process"; import fs from "node:fs";
-const { chromium } = createRequire("/Users/rileyrosebee/rileyrosebee.com/private/gate/")("playwright");
-const base = process.argv[2], tmp = fs.mkdtempSync("/private/tmp/claude-501/s/604248210240/scratchpad/aa-");
+const { chromium } = createRequire(process.env.PW_DIR || "/private/tmp/claude-501/s/287664215265/scratchpad/pw/")("playwright");
+const base = process.argv[2], tmp = fs.mkdtempSync("/private/tmp/claude-501/s/287664215265/scratchpad/aa-");
 const b = await chromium.launch({ executablePath: process.env.HOME + "/Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell" });
 let fail = 0, n = 0;
 for (const theme of ["light", "dark"]) for (const [w, h] of [[1440, 900], [390, 844]]) for (const state of ["landing", "menu", "tap"]) {

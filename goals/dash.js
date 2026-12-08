@@ -1,12 +1,14 @@
 // The dashboard shell: top bar, Today panel, the flower, Next Move, Scoreboard, the 13 week quilt, overlays and the mobile sheet.
 // It reads state through ctx.getS() and writes only through the ctx functions, so every save goes down the same paths as before.
 import { h, addDays, daysBetween, shortDate, longDate, dayOfWeek, reducedMotion } from "./util.js?v=2";
-import { createBloom, svg } from "./bloom.js?v=42";
+import { createBloom, svg } from "./bloom.js?v=48";
 const colorOf = (d) => (d && d.color) || "#C9A24A";
 import { paceStat } from "./growth.js?v=5";
 import { whyHere, fullDate, RING_YEARS } from "./flower-geometry.js?v=2";
 import { verdictFor } from "./verdict.js?v=1";
 import { buildLine } from "./line.js?v=4";
+import { buildOptin } from "./optin.js?v=6";
+import { api } from "./api.js";
 
 const dcolor = (S, id) => colorOf(S.domains.find((d) => d.id === id));
 const GR = "grate" + "ful", GR_CAP = "Grate" + "ful";
@@ -31,7 +33,7 @@ export function createDash(ctx) {
   // A day qualifies when 80 percent of the active practices are done. Same rule as the Act streak.
   const answeredOn = (day) => (S().answers || []).some((a) => a.day === day && !a.sample);
   function dayQualifies(day) {
-    if (answeredOn(day)) return true;   // answering the daily question completes the check-in
+    if (answeredOn(day)) return true;   // answering the daily question completes the day
     const act = active(), need = Math.ceil(act.length * 0.8);
     return need > 0 && act.filter((p) => checked(p.id, day)).length >= need;
   }
@@ -67,8 +69,8 @@ export function createDash(ctx) {
   const daysThisWeek = () => { const s = S(); let n = 0; for (let d = s.weekStart; d <= s.today; d = addDays(d, 1)) if (dayQualifies(d)) n++; return n; };
   const isoWeek = (iso) => { const [y, m, d] = iso.split("-").map(Number); const t = new Date(Date.UTC(y, m - 1, d)); const dn = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - dn + 3); const f = new Date(Date.UTC(t.getUTCFullYear(), 0, 4)); return 1 + Math.round(((t - f) / 86400000 - 3 + ((f.getUTCDay() + 6) % 7)) / 7); };
   const focusGoalId = () => lsGet(`goals_focus_${S().today}`);
-  // Check-in steps for today: 1 focus picked (this device), 2 practices at the 80 percent line, 3 a gratitude or win logged.
-  // The practice step counts as done at three practices (or all of them if there are fewer). That is a check-in. The streak uses the stricter 80 percent rule.
+  // Steps for today: 1 focus picked (this device), 2 practices at the 80 percent line, 3 a gratitude or win logged.
+  // The practice step counts as done at three practices (or all of them if there are fewer). That is a full day. The streak uses the stricter 80 percent rule.
   const CHECKIN_MIN = 3;
   function steps() {
     const list = practiceList().filter((p) => !AUTO[p.id]), n = list.filter((p) => checked(p.id, S().today)).length;
@@ -93,22 +95,22 @@ export function createDash(ctx) {
       el.chip = h("span", { class: "dchip sr", role: "status" }),
       el.menuBtn = h("button", { type: "button", class: "dlink dmenu", "aria-expanded": "false", "aria-controls": "dnav" }, "Menu"));
     // The Menu is a full-screen glass room over a blurred flower. Static skeleton here, live content in fillMenu().
-    const card = (id, title, ...kids) => h("section", { class: "mcard", "aria-labelledby": `mc-${id}` }, h("h2", { class: "mk", id: `mc-${id}` }, title), ...kids);
+    const card = (id, title, ...kids) => h("section", { class: "mcard" + (id === "line" || id === "goals" ? " grow" : ""), "aria-labelledby": `mc-${id}` }, h("h2", { class: "mk", id: `mc-${id}` }, title), ...kids);
     const act = (id, label) => h("button", { type: "button", class: "mact", id }, label);
     el.mClose = h("button", { type: "button", class: "dlink dmenuc", id: "menu-close" }, "Close");
     el.mWho = h("p", { class: "mwho" });
     el.nav = h("div", { class: "mdash", id: "dnav", role: "dialog", "aria-modal": "true", "aria-label": "Menu", hidden: true },
       h("div", { class: "mtop" }, h("span", { class: "dbrand" }, "Menu"), el.mClose),
       h("div", { class: "mgrid2" },
-        card("today", "Today", el.mNext = h("p", { class: "mline" }), el.mStreak = h("p", { class: "msmall" }), act("today-open", "Check in")),
-        card("iam", "My I ams", el.mIams = h("div", { class: "miams" })),
-        card("goals", "Goals", el.mGoals = h("div", { class: "mgoals" })),
-        card("prog", "Progress", el.mProg = h("div", { class: "mprog" }), h("div", { class: "mrow" }, act("open-progress", "Progress"), act("open-review", "Review"), act("open-history", "History"), act("open-growth", "Growth"))),
-        card("guide", "Guide", h("p", { class: "mline" }, "Ask anything. It answers plainly."), act("guide-open", "Ask the Guide")),
-        card("set", "Settings", el.mWho, h("div", { class: "mrow" },
-          el.themeBtn = h("button", { type: "button", class: "mact", id: "theme-toggle", "aria-label": "Switch theme" }, "Twilight"),
-          act("programs-open", "Programs and principles"), act("open-layout", "How this is laid out")),
-          ctx.demoBar || null, act("lock", "Lock"))));
+        h("div", { class: "mcol" },
+          ...(ctx.demoBar ? [] : [card("line", "The Line", (el.optin = buildOptin()).el)]),
+          card("iam", "My I ams", el.mIams = h("div", { class: "miams" }))),
+        h("div", { class: "mcol" },
+          card("goals", "Goals", el.mGoals = h("div", { class: "mgoals" })),
+          card("guide", "Guide", h("div", { class: "mrowg" }, h("p", { class: "mline" }, "Ask anything. It answers plainly."), act("guide-open", "Ask the Guide"))),
+          card("set", "Settings", h("div", { class: "mrow" },
+            el.themeBtn = h("button", { type: "button", class: "mact", id: "theme-toggle", "aria-label": "Switch theme" }, "Twilight"),
+            ctx.demoBar || null, act("lock", "Lock"))))));
     el.top = top;
     const setMenu = (o) => {
       el.nav.hidden = !o; el.menuBtn.setAttribute("aria-expanded", String(o)); document.body.classList.toggle("menu-open", o);
@@ -125,7 +127,7 @@ export function createDash(ctx) {
       if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
     });
     el.nav.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !["demo-reset", "theme-toggle", "menu-close"].includes(b.id) && !b.dataset.keep) setMenu(false); });
-    const nav = (id, fn) => el.nav.querySelector("#" + id).addEventListener("click", fn);
+    const nav = (id, fn) => el.nav.querySelector("#" + id)?.addEventListener("click", fn);   // dormant buttons (progress, review, today) are not in the Menu for now
     nav("open-history", () => ctx.openRoute("review/journal"));
     nav("open-growth", () => ctx.openRoute("growth"));
     nav("open-review", () => ctx.openRoute("review"));
@@ -171,14 +173,14 @@ export function createDash(ctx) {
     el.caption.querySelector("button").addEventListener("click", () => { lsSet("goals_caption_seen", "1"); el.caption.hidden = true; });
     el.cta = h("div", { class: "lcta" });
     el.moving = h("div", { class: "lmove" });
-    el.stage = h("section", { class: "stage", "aria-label": "Flower of goals" }, h("div", { class: "figwrap" }, figure), el.filterChip, el.emptyNote, h("div", { class: "dock" }, el.verdict, el.cta), el.sr);
+    el.stage = h("section", { class: "stage", "aria-label": "Flower of goals" }, h("div", { class: "figwrap" }, figure), el.filterChip, el.emptyNote, el.iams = h("ul", { class: "iamstack", "aria-label": "I am" }), el.sr);
 
-    // Next step, Progress and the 13 week quilt live in the Progress panel behind Menu.
+    // Focus, Progress and the 13 week quilt live in the Progress panel behind Menu.
     el.next = h("section", { class: "card dcard", "aria-labelledby": "nx-t" });
     el.score = h("section", { class: "card dcard", "aria-labelledby": "sc-t" });
     el.quilt = h("section", { class: "card dcard dquilt", "aria-labelledby": "ql-t" });
     el.progWrap = h("div", { class: "progwrap" }, el.next, el.score, el.quilt);
-    // Today's plan is a panel that opens from Check in, never permanent furniture.
+    // Today's plan is a panel that opens from Today, never permanent furniture.
     el.tclose = h("button", { type: "button", class: "btn small", id: "today-close" }, "Close");
     el.tclose.addEventListener("click", () => closeToday());
     el.tback = h("div", { class: "tback", hidden: true }); el.tback.addEventListener("click", () => closeToday());
@@ -186,7 +188,7 @@ export function createDash(ctx) {
     el.moreBtn = h("button", { type: "button", class: "dlink qmore", id: "q-more", "aria-expanded": "false" }, "Today's plan");
     el.moreBtn.addEventListener("click", () => { el.today.hidden = false; el.moreBtn.hidden = true; el.moreBtn.setAttribute("aria-expanded", "true"); (el.s2.querySelector(".ptog:not(.auto)") || el.today).focus?.({ preventScroll: true }); });
     el.today.hidden = true;
-    el.tdrawer = h("aside", { class: "tdrawer", hidden: true, role: "dialog", "aria-label": "Check in", tabindex: "-1" }, h("div", { class: "thd" }, h("span", { class: "grabber", "aria-hidden": "true" }), el.tclose), el.q, el.moreBtn, el.today);
+    el.tdrawer = h("aside", { class: "tdrawer", hidden: true, role: "dialog", "aria-label": "Today", tabindex: "-1" }, h("div", { class: "thd" }, h("span", { class: "grabber", "aria-hidden": "true" }), el.tclose), el.q, el.moreBtn, el.today);
     el.rcard = h("div", { class: "rcard", hidden: true, role: "region", "aria-label": "Principle" });
     el.layoutBody = buildLayout();
     el.line = buildLine(ctx); el.lineBody = el.line.el;
@@ -196,8 +198,8 @@ export function createDash(ctx) {
     // Overlays
     el.ov = buildOverlay();
     el.aura = h("div", { class: "aura", "aria-hidden": "true" }, ...Array.from({ length: 6 }, () => h("i")));
-    el.strip = h("section", { class: "nstrip", "aria-label": "Next step" });
-    const root = h("div", { class: "dash" + (playIntro ? " holding" : "") }, el.aura, top, el.main, el.rcard, el.tback, el.tdrawer, el.pback, el.apanel, el.nav);
+    el.strip = h("section", { class: "nstrip", "aria-label": "Focus" });
+    const root = h("div", { class: "dash" + (playIntro ? " holding" : "") }, el.aura, top, el.main, el.rcard, el.pback, el.apanel, el.nav);
     return root;
   }
 
@@ -205,7 +207,7 @@ export function createDash(ctx) {
   function buildToday() {
     const box = h("section", { class: "today", "aria-label": "Today" });
     el.ringWrap = h("div", { class: "tring", role: "img" });
-    el.todayHead = h("div", { class: "thead" }, h("div", {}, h("h2", { class: "tt" }, "Check in"), h("p", { class: "tsub" })), el.ringWrap);
+    el.todayHead = h("div", { class: "thead" }, h("div", {}, h("h2", { class: "tt" }, "Today"), h("p", { class: "tsub" })), el.ringWrap);
     el.s1 = h("div", { class: "step", id: "step-1", tabindex: "-1" });
     el.s2 = h("div", { class: "step", id: "step-2", tabindex: "-1" });
     el.s3 = h("div", { class: "step", id: "step-3", tabindex: "-1" });
@@ -320,7 +322,7 @@ export function createDash(ctx) {
   /* ---------- Right panel ---------- */
   function fillNext() {
     const s = S(), g = nextMove();
-    if (!g) { el.next.replaceChildren(h("h3", { class: "ct", id: "nx-t" }, "Next step"), h("p", { class: "empty" }, "No live goals yet. Add one under Review, Goals.")); el.strip.replaceChildren(h("span", { class: "empty" }, "No live goals yet.")); return; }
+    if (!g) { el.next.replaceChildren(h("h3", { class: "ct", id: "nx-t" }, "Focus"), h("p", { class: "empty" }, "No live goals yet. Add one under Review, Goals.")); el.strip.replaceChildren(h("span", { class: "empty" }, "No live goals yet.")); return; }
     const d = ctx.domain(g.domain);
     const why = (g.notes || "").split("\n")[0].trim() || (d ? d.declaration : "");
     const days = daysBetween(s.today, g.due);
@@ -328,7 +330,7 @@ export function createDash(ctx) {
     const log = h("button", { type: "button", class: "btn solid dprimary", id: "log-it" }, "Log it");
     const msg = h("span", { class: "dr-msg", role: "status" });
     log.addEventListener("click", async () => { log.disabled = true; const ok = await ctx.logMove(g); msg.textContent = ok ? "Logged." : "Couldn't save. Try again."; log.disabled = false; });
-    el.next.replaceChildren(h("h3", { class: "ct", id: "nx-t" }, "Next step"),
+    el.next.replaceChildren(h("h3", { class: "ct", id: "nx-t" }, "Focus"),
       h("button", { type: "button", class: "nname", onclick: () => ctx.openRoute(`goal/${g.id}`) }, g.name),
       h("p", { class: "nwhy" }, why),
       h("p", { class: "nmeta" }, `${d ? d.label : ""}. ${due}. ${g.progress}% done.`),
@@ -338,7 +340,7 @@ export function createDash(ctx) {
     sLog.addEventListener("click", async () => { sLog.disabled = true; const ok = await ctx.logMove(g); sMsg.textContent = ok ? "Logged." : "Couldn't save."; sLog.disabled = false; setTimeout(() => { if (sMsg.textContent === "Logged.") sMsg.textContent = ""; }, 1800); });
     const sMsg = h("span", { class: "dr-msg sr", role: "status" });
     const sName = h("button", { type: "button", class: "nname sname", onclick: () => ctx.openRoute(`goal/${g.id}`) }, g.name);
-    el.strip.replaceChildren(h("div", { class: "snext" }, h("span", { class: "ct" }, "Next step"), sName, h("span", { class: "nmeta" }, `${d ? d.label : ""}. ${due}.`)), sLog, sMsg);
+    el.strip.replaceChildren(h("div", { class: "snext" }, h("span", { class: "ct" }, "Focus"), sName, h("span", { class: "nmeta" }, `${d ? d.label : ""}. ${due}.`)), sLog, sMsg);
   }
   function fillScore() {
     const m = momentum(), pace = paceStat(S(), view.focusDomain), str = streak(), reps = repsThisWeek();
@@ -351,8 +353,8 @@ export function createDash(ctx) {
       h("dl", { class: "mgrid" },
         cell("Times done", String(reps), reps ? "practices checked off this week" : "Tap a practice to start."),
         cell("Days in a row", `${str}`, "one missed day is fine, two in a row ends it"),
-        cell("On pace", pTxt, pace ? `${pace.actual} done, ${pace.expected} expected so far` : "needs three weeks of check-ins", pace && pace.pct >= 0 ? "ahead" : ""),
-        cell("This week", mTxt, m.kind === "none" ? "Check in to start it." : "the last 7 days against the 7 before")),
+        cell("On pace", pTxt, pace ? `${pace.actual} done, ${pace.expected} expected so far` : "needs three weeks of days", pace && pace.pct >= 0 ? "ahead" : ""),
+        cell("This week", mTxt, m.kind === "none" ? "Start a day to see it." : "the last 7 days against the 7 before")),
       h("ul", { class: "dbars", "aria-label": "Progress by area" }, S().domains.map((d) => {
         const p = dp[d.id], none = p == null || p === undefined, on = !view.focusDomain || view.focusDomain === d.id;
         const li = h("li", { class: on ? "" : "dim" }, h("span", { class: "bl" }, d.label), h("span", { class: "bt", "aria-hidden": "true" }, h("i", { class: "bf" })), h("span", { class: "bn" }, none ? "not started" : `${p}%`));
@@ -367,7 +369,7 @@ export function createDash(ctx) {
     const s = S(), weeks = 13;
     const start = addDays(s.weekStart, -7 * (weeks - 1));
     const cells = [];
-    const grid = h("div", { class: "qgrid", role: "group", tabindex: "0", "aria-label": "Last 13 weeks of check-ins. Use the arrow keys to pick a day." });
+    const grid = h("div", { class: "qgrid", role: "group", tabindex: "0", "aria-label": "Last 13 weeks. Use the arrow keys to pick a day." });
     for (let r = 0; r < 7; r++) {
       const row = h("div", { class: "qrow" });
       for (let c = 0; c < weeks; c++) {
@@ -478,7 +480,7 @@ export function createDash(ctx) {
   }
   function renderQuestion(r) {
     if (!r || (!r.question && !r.done)) { el.q.hidden = true; el.today.hidden = false; el.moreBtn.hidden = true; return; }   // nothing to ask: show the plan
-    if (r.done) { el.q.replaceChildren(h("p", { class: "qdone", role: "status" }, "Today's check-in is done."), h("p", { class: "qsub" }, "Open More to see today's plan.")); el.q.querySelector(".qdone").tabIndex = -1; el.q.querySelector(".qdone").focus(); return; }
+    if (r.done) { el.q.replaceChildren(h("p", { class: "qdone", role: "status" }, "Today is done."), h("p", { class: "qsub" }, "Open More to see today's plan.")); el.q.querySelector(".qdone").tabIndex = -1; el.q.querySelector(".qdone").focus(); return; }
     const q = r.question, tx = h("input", { type: "text", id: "q-text", maxlength: 400, placeholder: "Or write one line", "aria-label": "Answer in one line", enterkeyhint: "send", autocomplete: "off" });
     const go = async (answer, text = "") => {
       el.q.querySelectorAll("button, input").forEach((x) => { x.disabled = true; });
@@ -526,17 +528,43 @@ export function createDash(ctx) {
 
 
   /* ---------- Menu content ---------- */
+  const AREA_DOT = (id) => { const d = h("span", { class: "mdot", "aria-hidden": "true" }); d.style.setProperty("--ac", `var(--a-${id}, var(--gold))`); return d; };
+  // The landing's phone stack: a small area dot and the area's I am, read only. Contribution shows a quiet "I am ..." until it is written.
+  function fillIamStack() {
+    el.iams.replaceChildren(...S().domains.map((d) => { const t = (d.declaration || "").trim(); return h("li", { class: t ? "" : "empty" }, AREA_DOT(d.id), h("span", { class: "it" }, t || "I am ...")); }));
+  }
+  // The Menu's I ams: one line per area, tap a line to edit it right there.
+  function fillIams() {
+    el.mIams.replaceChildren(...S().domains.map((d) => {
+      const t = (d.declaration || "").trim();
+      const row = h("div", { class: "miam" + (t ? "" : " empty") });
+      const show = () => {
+        const b = h("button", { type: "button", class: "miamb", "data-keep": "1", "aria-label": `${d.label}. ${t || "Write your I am."} Edit.` }, AREA_DOT(d.id), h("span", { class: "mik" }, d.label), h("span", { class: "mit" }, t || "I am ..."));
+        b.addEventListener("click", edit); row.replaceChildren(b);
+      };
+      const edit = () => {
+        const inp = h("input", { type: "text", class: "miin", maxlength: 160, value: t, "aria-label": `${d.label}, I am`, placeholder: "I am" }), msg = h("span", { class: "mimsg", role: "status" });
+        const ok = h("button", { type: "button", class: "mact small", "data-keep": "1" }, "Save"), no = h("button", { type: "button", class: "dlink small", "data-keep": "1" }, "Cancel");
+        const go = async () => { const v = inp.value.trim(); if (!v) { msg.textContent = "Write a line first."; return; } ok.disabled = true; try { await ctx.saveIam({ scope: d.id, text: v }); d.declaration = v; flower.refreshLabels(); fillIamStack(); fillIams(); } catch { msg.textContent = "Could not save."; ok.disabled = false; } };
+        ok.addEventListener("click", go); no.addEventListener("click", fillIams); inp.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); if (e.key === "Escape") { e.stopPropagation(); fillIams(); } });
+        row.replaceChildren(AREA_DOT(d.id), inp, ok, no, msg); inp.focus();
+      };
+      show(); return row;
+    }));
+  }
+  const goalsOpen = new Set();
   function fillMenu() {
     const s = S(), live = s.goals.filter((g) => g.status !== "parked");
-    const nx = nextMove();
-    el.mNext.textContent = nx ? `Next: ${nx.name}. Due ${fullDate(nx.due)}.` : "Nothing is due. A quiet day.";
-    const st = streak(); el.mStreak.textContent = st ? `${st} ${st === 1 ? "day" : "days"} in a row.` : "";
-    el.mIams.replaceChildren(...s.domains.map((d) => { const t = (d.declaration || "").trim(); const b = h("button", { type: "button", class: "miam" + (t ? "" : " empty"), "data-keep": "1" }, h("span", { class: "mik" }, d.label), h("span", { class: "mit" }, t || "I am"), ...(t ? [] : [h("span", { class: "miq" }, "Tap to write yours.")])); b.addEventListener("click", () => { setMenuClosed(); openArea(d.id); }); return b; }));
-    const dot = (id) => { const d = h("span", { class: "mdot", "aria-hidden": "true" }); d.style.setProperty("--ac", `var(--a-${id}, var(--gold))`); return d; };
-    el.mGoals.replaceChildren(...s.domains.flatMap((d) => { const l = live.filter((g) => g.domain === d.id).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0)); if (!l.length) return []; return [h("h3", { class: "mgh" }, dot(d.id), d.label), ...l.map((g) => { const b = h("button", { type: "button", class: "mg" }, h("span", { class: "mgn" }, g.name), h("time", { datetime: g.due }, fullDate(g.due))); b.addEventListener("click", () => { setMenuClosed(); ctx.openRoute(`goal/${g.id}`); }); return b; })]; }));
-    const dp = flower ? flower.domainProgress() : {};
-    el.mProg.replaceChildren(...s.domains.map((d) => { const n = live.filter((g) => g.domain === d.id).length, v = dp[d.id]; const has = n && v > 0; return h("div", { class: "mp" + (has ? "" : " none") }, h("span", { class: "mpl" }, dot(d.id), d.label), has ? h("i", { class: "mpt" }, (() => { const b = h("b"); b.style.width = `${v}%`; b.style.setProperty("--ac", `var(--a-${d.id}, var(--gold))`); return b; })()) : h("span", { class: "mpz" }, "No steps logged yet"), has ? h("span", { class: "mpn" }, `${v}%`) : h("span", {})); }));
-    el.mWho.textContent = ctx.demoBar ? "Viewing the sample" : "Signed in as owner";
+    if (el.optin) el.optin.load();
+    fillIams();
+    el.mGoals.replaceChildren(...s.domains.flatMap((d) => {
+      const l = live.filter((g) => g.domain === d.id).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0)); if (!l.length) return [];
+      const open = goalsOpen.has(d.id);
+      const head = h("button", { type: "button", class: "mgh", "aria-expanded": String(open), "data-keep": "1" }, AREA_DOT(d.id), h("span", { class: "mgl" }, d.label), h("span", { class: "mgc" }, String(l.length)));
+      const list = h("div", { class: "mglist", hidden: !open }, ...l.map((g) => { const b = h("button", { type: "button", class: "mg" }, h("span", { class: "mgn" }, g.name), h("time", { datetime: g.due }, fullDate(g.due))); b.addEventListener("click", () => { setMenuClosed(); ctx.openRoute(`goal/${g.id}`); }); return b; }));
+      head.addEventListener("click", () => { const o = list.hidden; list.hidden = !o; head.setAttribute("aria-expanded", String(o)); o ? goalsOpen.add(d.id) : goalsOpen.delete(d.id); });
+      return [h("div", { class: "mgroup" }, head, list)];
+    }));
   }
   let lineStatusText = "One short text a day, and you can text back any time.";
   const setMenuClosed = () => el.setMenu(false);
@@ -666,8 +694,8 @@ export function createDash(ctx) {
   /* ---------- Draw ---------- */
   function fillSr() {
     const s = S(), dp = flower.domainProgress();
-    el.sr.replaceChildren(h("h2", {}, "Goals by area"), ...s.domains.map((d) => h("div", {}, h("h3", {}, dp[d.id] == null ? `${d.label}, not started` : `${d.label}, ${dp[d.id]} percent`),
-      h("ul", {}, s.goals.filter((g) => g.domain === d.id).map((g) => h("li", {}, `${g.name}, due ${g.due}, ${g.status === "done" ? "done" : g.status === "parked" ? "parked" : g.progress + " percent"}`))))));
+    el.sr.replaceChildren(h("h2", {}, "Goals by area"), ...s.domains.map((d) => h("div", {}, h("h3", {}, d.label),
+      h("ul", {}, s.goals.filter((g) => g.domain === d.id).map((g) => h("li", {}, `${g.name}, due ${g.due}, ${g.status === "done" ? "done" : g.status === "parked" ? "parked" : "open"}`))))));
   }
   function fillChip() {
     const s = S(), m = momentum(), days = daysThisWeek();
@@ -685,34 +713,23 @@ export function createDash(ctx) {
     for (let w = 12; w >= 0; w--) { const start = addDays(s.weekStart, -7 * w); let sum = 0, n = 0; for (let k = 0; k < 7; k++) { const d = addDays(start, k); if (d > s.today) break; sum += completeness(d); n++; } out.push(n ? sum / n : 0); }
     return out;
   }
-  const verdictText = () => verdictFor(goalsInView(), S().today);
-  function fillVerdict() {
-    const s = S(), text = verdictText(), any = s.checkins.some((c) => c.done) || s.wins.length > 0 || s.gratitudes.length > 0 || (s.answers || []).some((a) => !a.sample);
-    el.verdict.className = `dverdict ${text ? "has" : "none"}`;
-    el.verdict.replaceChildren(h("span", { class: "vh" }, text.replace(/ (\S+,)/, "\u00A0$1").replace(/ (\d+)\b/g, "\u00A0$1")));
-    // What do I do now
-    const st = steps(), checkedIn = answeredOn(s.today) || (st[0] && st[1]), g = nextMove();
-    if (!checkedIn || !g) {
-      const b = h("button", { type: "button", class: "dprimary lbtn", id: "checkin-btn" }, "Check in");
-      b.addEventListener("click", () => openToday());
-      el.cta.replaceChildren(b);
-    } else {
-      const msg = h("span", { class: "dr-msg sr", role: "status" });
-      const log = h("button", { type: "button", class: "dprimary lbtn", id: "log-it", "aria-label": `Log it, a step on ${g.name}` }, "Log it");
-      log.addEventListener("click", async () => { log.disabled = true; const ok = await ctx.logMove(g); msg.textContent = ok ? "Logged." : "Couldn't save."; log.disabled = false; });
-      el.cta.replaceChildren(h("p", { class: "lnext" }, h("span", { class: "lk" }, "Next step"), h("b", {}, g.name)), log, msg);
-    }
-    // Am I moving
-    if (!any || streak() === 0) { el.moving.replaceChildren(); el.moving.hidden = true; return; }
-    el.moving.hidden = false;
-    const n = streak(), bars = weekBars();
-    const sv = svg("svg", { viewBox: "0 0 52 16", width: 52, height: 16, class: "lspark", role: "img", "aria-label": "Check-ins over the last 13 weeks" });
-    bars.forEach((v, i) => { const ht = Math.max(1.5, 14 * v); sv.append(svg("rect", { x: i * 4, y: 15 - ht, width: 3, height: ht, rx: 1, class: "lsb" })); });
-    el.moving.replaceChildren(h("span", { class: "lnum" }, `${n} ${n === 1 ? "day" : "days"} in a row`));
+  let lineNumber;   // undefined until asked, "" when none is configured
+  async function openLineLink() {
+    const coarse = matchMedia("(pointer: coarse)").matches, openMenu = () => { el.setMenu(true); requestAnimationFrame(() => { el.nav.scrollTop = 0; }); };
+    const draw = (num) => {
+      const digits = (num || "").replace(/[^\d+]/g, "");
+      const link = num && coarse ? h("a", { class: "lline", href: `sms:${digits}` }, "Open the Line") : h("button", { type: "button", class: "lline" }, "Open the Line", ...(num && !coarse ? [h("span", { class: "lnum" }, num)] : []));
+      if (!(num && coarse)) link.addEventListener("click", openMenu);
+      el.cta.replaceChildren(link);
+    };
+    draw(lineNumber || "");
+    if (lineNumber === undefined && !ctx.demoBar) { try { lineNumber = (await api("GET", "line/optin")).number || ""; } catch { lineNumber = ""; } draw(lineNumber); }
   }
+  const verdictText = () => verdictFor(goalsInView(), S().today);
+  // The landing carries no verdict, no focus line and no button: the flower and the I ams only.
   function fillHub() {
     const st = steps(), done = st.filter(Boolean).length;
-    flower.setCenter(done / 3);
+    flower.setCenter(0);
     flower.setHub({ number: "", ring: done / 3, label: "Open my I am" });
   }
   function draw() {
@@ -724,7 +741,7 @@ export function createDash(ctx) {
   function updateAll() {
     if (!flower) return;
     el.aura.querySelectorAll("i").forEach((n, i) => n.style.setProperty("--c", S().domains[i] ? dcolor(S(), S().domains[i].id) : "transparent"));
-    draw(); fillRing(); fillHub(); fillVerdict(); fillChip(); fillToday(); fillNext(); fillScore(); fillQuilt(); fillSr();
+    draw(); fillRing(); fillHub(); fillIamStack(); fillSr();
     const w = S().wibg;
     document.documentElement.dataset.empty = S().checkins.some((c) => c.done) ? "0" : "1";
   }
@@ -744,9 +761,6 @@ export function createDash(ctx) {
       return;
     }
     if (typing || e.metaKey || e.ctrlKey || e.altKey || ctx.anyOpen()) return;
-    if (e.key === "1") { e.preventDefault(); openToday({ more: true }); (el.s1.querySelector(".fchip.on") || el.s1.querySelector(".fchip"))?.focus(); }
-    if (e.key === "2") { e.preventDefault(); openToday({ more: true }); el.s2.querySelector(".ptog:not(.auto)")?.focus(); }
-    if (e.key === "3") { e.preventDefault(); openToday({ more: true }); el.s3.querySelector("#dash-note")?.focus(); }
   }
 
   /* ---------- Theme ---------- */
@@ -771,7 +785,6 @@ export function createDash(ctx) {
       updateAll();
       if (playIntro) { const fin = () => el.root.classList.remove("holding"); requestAnimationFrame(() => flower.intro().then(fin, fin)); setTimeout(fin, 6000); }
       el.caption.hidden = !!lsGet("goals_caption_seen");
-      el.line.glowDomain().then((d) => { if (d && flower) flower.bloom(d); });
     },
     update: updateAll,
     get flower() { return flower; },
