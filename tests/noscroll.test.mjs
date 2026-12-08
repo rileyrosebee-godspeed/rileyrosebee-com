@@ -1,6 +1,6 @@
 // Demo dashboard never scrolls the document. Usage: DEMO_PASSWORD=... node tests/noscroll.test.mjs <baseUrl>
 import { createRequire } from "node:module";
-const require = createRequire(process.env.GATE_NM || "/Users/rileyrosebee/rileyrosebee.com/private/gate/");
+const require = createRequire(process.env.PW_DIR || process.env.GATE_NM || "/private/tmp/claude-501/s/287664215265/scratchpad/pw/");
 const { chromium } = require("playwright");
 const exe = process.env.HOME + "/Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell";
 const base = process.argv[2]; let bad = 0;

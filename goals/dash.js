@@ -1,7 +1,7 @@
 // The dashboard shell: top bar, Today panel, the flower, Next Move, Scoreboard, the 13 week quilt, overlays and the mobile sheet.
 // It reads state through ctx.getS() and writes only through the ctx functions, so every save goes down the same paths as before.
 import { h, addDays, daysBetween, shortDate, longDate, dayOfWeek, reducedMotion } from "./util.js?v=2";
-import { createBloom, svg } from "./bloom.js?v=48";
+import { createBloom, svg } from "./bloom.js?v=61";
 const colorOf = (d) => (d && d.color) || "#C9A24A";
 import { paceStat } from "./growth.js?v=5";
 import { whyHere, fullDate, RING_YEARS } from "./flower-geometry.js?v=2";
@@ -112,8 +112,15 @@ export function createDash(ctx) {
             el.themeBtn = h("button", { type: "button", class: "mact", id: "theme-toggle", "aria-label": "Switch theme" }, "Twilight"),
             ctx.demoBar || null, act("lock", "Lock"))))));
     el.top = top;
+    let menuFade = null;
     const setMenu = (o) => {
-      el.nav.hidden = !o; el.menuBtn.setAttribute("aria-expanded", String(o)); document.body.classList.toggle("menu-open", o);
+      el.menuBtn.setAttribute("aria-expanded", String(o)); document.body.classList.toggle("menu-open", o);
+      menuFade?.cancel(); menuFade = null;
+      if (o) { el.nav.hidden = false; }
+      else if (!el.nav.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches) {   // closes with the same 0.6 s fade it opened with
+        menuFade = el.nav.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, easing: "cubic-bezier(0.45, 0, 0.55, 1)", fill: "forwards" });
+        const mf = menuFade; mf.onfinish = () => { if (menuFade === mf) { el.nav.hidden = true; mf.cancel(); menuFade = null; } };
+      } else el.nav.hidden = true;
       if (o) { fillMenu(); (el.nav.querySelector("button") || el.mClose).focus({ preventScroll: true }); } else if (menuReturn) { menuReturn.focus?.({ preventScroll: true }); }
     };
     let menuReturn = null;
@@ -139,7 +146,7 @@ export function createDash(ctx) {
     // Center: the flower, the rail, the controls
     const figure = h("div", { class: "fig" });
     let seenIntro = false; try { seenIntro = sessionStorage.getItem("goals_intro") === "1"; sessionStorage.setItem("goals_intro", "1"); } catch { /* play */ }
-    playIntro = !seenIntro && !reducedMotion();
+    playIntro = !seenIntro;
     flower = createBloom(figure, { prefix: "b-", domains: S().domains, interactive: true, centerName: S().name || "", playIntro,
       hubImage: ctx.demoBar ? null : "/api/headshot?v=2", monogram: S().name || "R",
       onOpen: (id) => ctx.openRoute(`goal/${id}`), onPetal: (id) => { const on = view.focusDomain !== id; setFocus(on ? id : null); if (on) openArea(id); }, onHub: () => (flower.isGathered() ? flower.gather.close() : flower.gather(S().domains.map((x) => ({ id: x.id, text: (x.declaration || "").trim() })), { onPick: (id) => { flower.gather.close(); openArea(id); } })) });
@@ -561,7 +568,12 @@ export function createDash(ctx) {
       const l = live.filter((g) => g.domain === d.id).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0)); if (!l.length) return [];
       const open = goalsOpen.has(d.id);
       const head = h("button", { type: "button", class: "mgh", "aria-expanded": String(open), "data-keep": "1" }, AREA_DOT(d.id), h("span", { class: "mgl" }, d.label), h("span", { class: "mgc" }, String(l.length)));
-      const list = h("div", { class: "mglist", hidden: !open }, ...l.map((g) => { const b = h("button", { type: "button", class: "mg" }, h("span", { class: "mgn" }, g.name), h("time", { datetime: g.due }, fullDate(g.due))); b.addEventListener("click", () => { setMenuClosed(); ctx.openRoute(`goal/${g.id}`); }); return b; }));
+      const item = (g) => { const b = h("button", { type: "button", class: "mg" }, h("span", { class: "mgn" }, g.name), h("time", { datetime: g.due }, fullDate(g.due))); b.addEventListener("click", () => { setMenuClosed(); ctx.openRoute(`goal/${g.id}`); }); return b; };
+      // the next five by due date; the rest sit behind a quiet "All goals" that opens inside the card and scrolls on its own
+      const rest = l.slice(5), more = rest.length ? h("div", { class: "mgrest", hidden: true }, ...rest.map(item)) : null;
+      const allBtn = more ? h("button", { type: "button", class: "mgall", "aria-expanded": "false", "data-keep": "1" }, `All goals (${l.length})`) : null;
+      const list = h("div", { class: "mglist", hidden: !open }, ...l.slice(0, 5).map(item), ...(more ? [more, allBtn] : []));
+      if (allBtn) allBtn.addEventListener("click", () => { const o = more.hidden; more.hidden = !o; list.classList.toggle("scrolls", o); allBtn.setAttribute("aria-expanded", String(o)); allBtn.textContent = o ? "Fewer" : `All goals (${l.length})`; });
       head.addEventListener("click", () => { const o = list.hidden; list.hidden = !o; head.setAttribute("aria-expanded", String(o)); o ? goalsOpen.add(d.id) : goalsOpen.delete(d.id); });
       return [h("div", { class: "mgroup" }, head, list)];
     }));
@@ -687,7 +699,7 @@ export function createDash(ctx) {
     el.rcard.replaceChildren(h("h3", {}, it.title), first ? h("p", {}, first) : null,
       h("p", { class: "rstat" }, it.count ? `Used ${it.count} ${it.count === 1 ? "time" : "times"} in 90 days. Last: ${fullDate(it.last)}.` : "Not used in the last 90 days."),
       names.length ? h("p", { class: "rgoals" }, `Goals: ${names.slice(0, 3).join(", ")}${names.length > 3 ? `, and ${names.length - 3} more` : ""}`) : null,
-      S().sampleAnswers ? h("p", { class: "rsample" }, "Sample data") : null, h("div", { class: "rrow" }, use, x));
+      S().sampleAnswers ? h("p", { class: "rsample" }, "Demo data") : null, h("div", { class: "rrow" }, use, x));
     el.rcard.hidden = false; use.focus({ preventScroll: true });
   }
 
@@ -783,7 +795,7 @@ export function createDash(ctx) {
       el.themeBtn.addEventListener("click", () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
       document.addEventListener("keydown", onKey);
       updateAll();
-      if (playIntro) { const fin = () => el.root.classList.remove("holding"); requestAnimationFrame(() => flower.intro().then(fin, fin)); setTimeout(fin, 6000); }
+      if (playIntro) { const fin = () => el.root.classList.remove("holding"); flower.intro({ chrome: [el.top, el.iams] }).then(fin, fin); setTimeout(fin, 12000); }
       el.caption.hidden = !!lsGet("goals_caption_seen");
     },
     update: updateAll,
