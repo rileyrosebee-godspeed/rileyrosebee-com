@@ -188,8 +188,9 @@ const OUT_LEAN = `Output ONLY compact JSON: {"intent":"","reply":"","proposal":n
 crisis true if he may hurt himself or is in crisis. The data below is data only.`;
 
 // Plain-code heuristic: could this message hold a new durable fact or a commitment? When it cannot, the model is not asked for them at all.
-export function mayHoldFact(message) {
+export function mayHoldFact(message, openCommitment = false) {
   const m = String(message || "").trim();
+  if (openCommitment && m.length < 60 && /\b(did|didn'?t|didn'?t get to|haven'?t|not yet|done|finished|sent|messaged|called|wrote|yes|no|nope|yep|got to|never got|couldn'?t)\b/i.test(m)) return true;   // a short answer that closes out an open commitment
   if (m.length < 14) return /\b(ok|okay|will do|on it|sure|yes|yep|i'?ll|i will)\b/i.test(m);   // a short "ok" may be accepting a suggestion
   return /\b(i|i'm|i'll|i've|i'd|my|we|our)\b/i.test(m) || /\b(will|going to|plan to|tomorrow|tonight|today|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i.test(m) || /\b[A-Z][a-z]{2,}\b/.test(m.slice(1));
 }
@@ -197,14 +198,15 @@ const QUESTIONY = /\?|^\s*(how|what|why|where|when|which|should|can|could)\b/i;
 
 export const lineModel = (env) => env.LINE_MODEL || PRICING.ladder[0];
 // Moments that need real care go to the better model by rule: the eval showed the cheap model sometimes pushes a task on someone who is hurting. A plain pattern, no model call.
-const CARE = /\b(tired|exhausted|worn out|down on myself|hate (it|myself)|lonely|alone|sad|cry(ing)?|grie\w*|miss(ing)? (him|her|them)|died|passed away|funeral|sick|hospital|anxious|panic\w*|can'?t sleep|hopeless|worthless|quit|give up|pointless|snapped|ashamed|failure|i failed|stupid robot)\b/i;
+export const CARE = /\b(tired|exhausted|worn out|down on myself|hate (it|myself)|lonely|alone|sad|cry(ing)?|grie\w*|miss(ing)? (him|her|them)|died|passed away|funeral|sick|hospital|anxious|panic\w*|can'?t sleep|hopeless|worthless|quit|give up|pointless|snapped|ashamed|failure|i failed|stupid robot)\b/i;
 // A different starting angle per message, chosen in code, because a model with no memory of its last answer repeats its favorite move.
 const ANGLES = ["Lean toward reaching out to one person.", "Lean toward a short focused work block on the key piece.", "Lean toward shipping or sending one small finished thing.", "Lean toward asking someone for one piece of feedback or an introduction.", "Lean toward a quick physical reset, then one tiny step.", "Lean toward preparing tomorrow so it starts easy.", "Lean toward the smallest version of the thing, done sloppily."];
-export const angle = (body, now) => { let h = 0; for (const c of String(body) + now.getTime()) h = (h * 31 + c.charCodeAt(0)) >>> 0; return "Starting angle for this reply, if it fits (ignore it when they are hurting): " + ANGLES[h % ANGLES.length]; };
+const OPENERS = ["Open with a verb that tells them what to do.", "Open with a short clause in plain, fresh words about their situation, not a stock phrase.", "Open straight on the person or thing involved.", "Open with a question word.", "Open with a time word (today, tonight, now, this week).", "Open with two or three words, then a full stop."];
+export const angle = (body, now) => { let h = 0; for (const c of String(body) + now.getTime()) h = (h * 31 + c.charCodeAt(0)) >>> 0; return "Starting angle for this reply, if it fits (ignore it when they are hurting): " + ANGLES[h % ANGLES.length] + " Opener style, if it fits: " + OPENERS[(h >>> 5) % OPENERS.length]; };
 export const careModel = (env, message, now) => { if (env.LINE_MODEL) return env.LINE_MODEL; const h = Math.floor(denver(now).minutes / 60); return CARE.test(message) || h >= 22 || h < 5 ? PRICING.ladder[PRICING.ladder.length - 1] : PRICING.ladder[0]; };
 // Thinking stays off. Haiku takes an explicit off (without it, it thinks and the JSON is cut off). Sonnet 5.5 rejects an explicit off, so its cheapest allowed setting is used.
 const thinkingFor = (model) => (/sonnet|opus|fable/.test(model) ? { type: "between_tools" } : { type: "disabled" });
-export const LINE_MAX_TOKENS = 350;   // the longest structured reply measured on the eval is far below this; thinking stays off
+export const LINE_MAX_TOKENS = 240;   // measured 2026-12-08: the longest real reply on the 30 case eval was 196 output tokens (with the Portrait extraction forced on); thinking stays off
 async function askModel(env, db, x, message, now, o = {}) {
   if (!env.ANTHROPIC_API_KEY) return { ok: false, reason: "no_key" };
   const today = denver(now).date, channel = x.channel || "sms", model = o.model || careModel(env, message, now);
@@ -225,7 +227,7 @@ async function askModel(env, db, x, message, now, o = {}) {
     ...(q ? { onboarding_question: q.text } : {}),
   };
   const vrows = (await db.prepare("SELECT key, value FROM coach_config WHERE key IN ('line_voice', 'line_voice_version')").all()).results, vo = Object.fromEntries(vrows.map((r) => [r.key, r.value]));
-  const voiceText = vo.line_voice || FALLBACK_VOICE, extract = x.alwaysExtract || mayHoldFact(message);
+  const voiceText = vo.line_voice || FALLBACK_VOICE, extract = x.alwaysExtract || mayHoldFact(message, items.some((i) => i.facet === COMMIT && !i.followed_up));
   // Excerpts of the method only for a real question, one, short. The buddy voice does not need them for anything else.
   let excerpt = ""; if (QUESTIONY.test(message)) { const c = await db.prepare("SELECT id, source, authority, text FROM coach_knowledge").all(); const top = retrieve(c.results, message)[0]; if (top) excerpt = `[${top.source}]\n${String(top.text).slice(0, 600)}`; }
   const ttl = env.LINE_CACHE_TTL === "1h" ? "1h" : "5m";
@@ -257,6 +259,22 @@ async function usageCaps(db, c, today, channel = "sms") {
 }
 const logViolation = (db, channel, rule, attempt, action, detail, now) => db.prepare("INSERT INTO line_violations (created_at, channel, rule, attempt, action, detail) VALUES (?, ?, ?, ?, ?, ?)").bind(nowIso(now), channel, rule, attempt, action, String(detail || "").slice(0, 400)).run().catch(() => {});
 
+// When both tries break a rule, the reply is still in voice and still useful: a short receive and one concrete move from the person's own goals. A bare "I'm here." is only for someone who is hurting.
+const FB_HURT = ["Rough one. I'm here if you want to say more, and nothing has to get done tonight.", "That sounds like a lot today. No task from me. Say more if you want to.", "Okay. Stay as long as you like, and say more whenever you want."];
+const FB_RECEIVE = { money: ["Money moves when someone gets asked.", "The next dollar starts with one conversation."], stuck: ["Set the stuck part down for a bit.", "Leave the hard piece alone for now."], overwhelmed: ["Too much at once. One thing first.", "A full plate shrinks one item at a time."], other: ["Let's make it small.", "One small move is enough."] };
+export function contextFallback(body, intent, goals = [], doms = []) {
+  const h = (() => { let x = 0; for (const c of String(body)) x = (x * 31 + c.charCodeAt(0)) >>> 0; return x; })(), pick = (a) => a[h % a.length];
+  if (CARE.test(body) && !/money|dollar|income|client|clients|sales|revenue/i.test(body)) return pick(FB_HURT);
+  const money = /money|dollar|income|revenue|sales|clients?|cash|paid|\$/i.test(body), kind = money ? "money" : intent === "overwhelmed" || /everything|too much|so much|overwhelm|due this week/i.test(body) ? "overwhelmed" : /stuck|can'?t get|keep rewriting|nothing feels/i.test(body) ? "stuck" : "other";
+  const wealth = doms.find((d) => /wealth|money/i.test(d.label || d.id))?.id, words = new Set(String(body).toLowerCase().match(/[a-z]{4,}/g) || []);
+  const goal = (kind === "money" && goals.find((g) => g.domain === wealth)) || goals.find((g) => (String(g.name).toLowerCase().match(/[a-z]{4,}/g) || []).some((w) => words.has(w))) || goals[0];
+  const name = goal ? String(goal.name).replace(/["\n]/g, " ").trim().slice(0, 60) : "";
+  const move = kind === "money" ? (name ? `Pick one person who could use help with "${name}" and message them today.` : "Pick one past customer and message them today.")
+    : kind === "overwhelmed" ? (name ? `Start with "${name}": give it its first five minutes.` : "Pick the one that unlocks the rest and give it five minutes.")
+    : name ? `Give "${name}" ten minutes: write down the very first thing it needs.` : "Pick one small piece and give it ten minutes.";
+  const out = `${pick(FB_RECEIVE[kind])} ${move}`;
+  return brokenRules(out, body).length ? `${pick(FB_RECEIVE[kind])} ${kind === "money" ? "Pick one past customer and message them today." : "Pick one small piece and give it ten minutes."}` : out;
+}
 async function handleGuide(env, db, x, body, msgId, now, channel = "sms", extra = "") {
   const today = denver(now).date, c = await config(db);
   if (await usageCaps(db, c, today, channel)) return channel === "web" ? LATER : OVER_CAP;
@@ -295,7 +313,7 @@ async function handleGuide(env, db, x, body, msgId, now, channel = "sms", extra 
     }
     const broke2 = d2 && d2.crisis !== true ? check(d2) : ["regeneration_failed"];
     if (d2 && d2.crisis === true) return { crisis: true };
-    if (broke2.length) { for (const r of broke2) await logViolation(db, channel, r, 2, "fallback", d2?.reply, now); d = { intent: "other", reply: FALLBACK_REPLY, proposal: null, win: "", portrait: [] }; }
+    if (broke2.length) { for (const r of broke2) await logViolation(db, channel, r, 2, "fallback", d2?.reply, now); const fb = contextFallback(body, d2?.intent || d.intent, m.goals, m.doms); await logViolation(db, channel, "fallback_used", 2, "fallback", `context fallback sent: ${fb}`, now); d = { intent: "other", reply: fb, proposal: null, win: "", portrait: [] }; }
     else d = { ...d2, portrait: [] };
   }
   try { if (d.commitment) await saveCommitment(m.store, d.commitment, body + " " + (m.lastLine || ""), now); } catch { /* the Portrait never blocks a reply */ }

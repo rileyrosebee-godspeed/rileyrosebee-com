@@ -102,7 +102,7 @@ await t("the care rule: a hurting message goes to the better model, an ordinary 
   assert.equal(a[0].model, "claude-sonnet-5-5"); assert.equal(b[0].model, "claude-haiku-5-5");
   const db = fresh(), c = []; await web(db, "Stuck on the website.", { fetch: stub((body, k) => (k === 1 ? { ...OKR, reply: "That sounds frustrating. What would right feel like?" } : OKR), c) });
   assert.deepEqual(c.map((x) => x.model), ["claude-haiku-5-5", "claude-sonnet-5-5"]); assert.deepEqual((await rows(db, "SELECT purpose, model FROM model_usage ORDER BY id")).map((r) => r.purpose), ["reply", "escalate"]);
-  const d2 = fresh(), e = []; const r = await web(d2, "Stuck on the website.", { fetch: stub({ ...OKR, reply: "I hear you. That sounds frustrating." }, e) }); assert.equal(e.length, 2, "regenerated once, never again"); assert.equal(r.replies[0], FALLBACK_REPLY);
+  const d2 = fresh(), e = []; const r = await web(d2, "Stuck on the website.", { fetch: stub({ ...OKR, reply: "I hear you. That sounds frustrating." }, e) }); assert.equal(e.length, 2, "regenerated once, never again"); assert.notEqual(r.replies[0], FALLBACK_REPLY, "stuck never gets the bare line"); assert.equal(brokenRules(r.replies[0]).length, 0);
 });
 await t("the rules that keep it from sounding canned: stock phrases, an echoed opener, naming the gap, and copying an example", () => {
   assert.ok(brokenRules("That sounds frustrating.").includes("stock_phrase")); assert.ok(brokenRules("I hear you. Take a deep breath.").includes("stock_phrase"));
@@ -151,3 +151,33 @@ await t("no streak, count or scolding language in the code or the replies", () =
   for (const f of ["functions/lib/line-handler.js", "functions/lib/line-portrait.js", "functions/lib/line-thread.js", "goals/thread.js"]) { const s = fs.readFileSync(path.join(root, f), "utf8").replace(/const (STOCK|GAP|COUNTS|HYPE) = .*\n/g, "").replace(/const MECHANICS = `[^`]*`;/, "").replace(/const OUT_(FULL|LEAN) = `[^`]*`;/g, ""); const hit = s.match(/streak|days running|you said you would|you promised/i); assert.ok(!hit, f + ": " + (hit && s.slice(Math.max(0, hit.index - 40), hit.index + 40))); assert.ok(!/streak|days running|you said you would|you promised/i.test(s.replace(/Never count, never a streak[^"]*"/g, "").replace(/No streaks[^.]*\./g, "")), f); }
 });
 console.log(`cost tests done: ${n} passed${process.exitCode ? ", some FAILED" : ""}`);
+
+/* ---------- the money gap fix ---------- */
+const MONEY = "I'm not making any money. I want to hit 20,000 this month and I'm at 3,300 with no idea where the next dollar is coming from.";
+await t("figures rule: rejects a dollar, percent, big or progress figure; accepts small numbers, times, and the person's own figures that are not measured", () => {
+  const no = ["You're at $3,300 of $20,000.", "That is 16% of the goal.", "You have 3 of 10 done.", "You did 3 things today.", "You need $16,700 more.", "Reach 5k by Friday.", "You're at 3,300 right now.", "Only 17 days left.", "Thats a big gap to close."];
+  for (const r of no) assert.ok(brokenRules(r, MONEY).length > 0, "should reject: " + r);
+  const yes = ["Message one past client today and offer a fresh survey.", "Send it before 9:30 and keep it to 2 sentences.", "Give it 25 minutes, then stop.", "Ask three people for one name each.", "Money moves when someone gets asked. Pick the warmest name and write them tonight.", "Call or text 988 any time.", "Text Dave and ask what 20,000 would take."];
+  for (const r of yes) assert.deepEqual(brokenRules(r, MONEY), [], "should accept: " + r);
+  assert.deepEqual(brokenRules("Message one past client today. Who is the warmest name?", MONEY), []);
+});
+await t("the money gap message: a clean reply goes out, a reply with the model's own acknowledgement of the figures is retried, never the bare fallback", async () => {
+  const db = fresh(), calls = []; const good = "Money moves when someone gets asked. Which past client would pick up if you called today?";
+  const r = await web(db, MONEY, { fetch: stub((b, k) => (k === 1 ? { ...OKR, reply: "That gap is real. You're at $3,300 of $20,000." } : { ...OKR, reply: good }), calls) });
+  assert.equal(r.replies[0], good); assert.equal(calls.length, 2);
+  const v = await rows(db, "SELECT rule, attempt, action FROM line_violations"); assert.ok(v.every((x) => x.attempt === 1 && x.action === "regenerated"));
+});
+await t("the fallback is never the bare line for money, stuck or overwhelmed; it is in voice, from their goals, and it is logged as an alert", async () => {
+  const bad = { ...OKR, reply: "I hear you. That sounds frustrating. Take a deep breath." };
+  for (const [name, msg, intent] of [["money", MONEY, "vent"], ["stuck", "Stuck on the website. I keep rewriting the same headline and nothing feels right.", "stuck"], ["overwhelmed", "Everything is due this week. The client deck, taxes, the garden, my mom's visit. I don't know where to start.", "overwhelmed"]]) {
+    const db = fresh(), log = []; const r = await web(db, msg, { fetch: stub({ ...bad, intent }, log) }); const text = r.replies[0];
+    assert.equal(log.length, 2, name + ": one retry only"); assert.notEqual(text, FALLBACK_REPLY, name); assert.deepEqual(brokenRules(text, msg), [], name + ": " + text);
+    assert.ok(/Do ten pull-ups|Grow the business/.test(text), name + " names one of their goals: " + text);
+    const v = await rows(db, "SELECT rule, action FROM line_violations WHERE action = 'fallback'"); assert.ok(v.some((x) => x.rule === "fallback_used"), name + " alert row");
+  }
+  const hurt = await web(fresh(), "rough day, down on myself", { fetch: stub({ ...bad, intent: "struggle" }) }); assert.ok(!/ten minutes|message them/.test(hurt.replies[0]), "no task for someone hurting: " + hurt.replies[0]);
+});
+await t("the extraction heuristic counts a short answer that closes out an open commitment", () => {
+  assert.equal(mayHoldFact("Didn't get to it."), false); assert.equal(mayHoldFact("Didn't get to it.", true), true); assert.equal(mayHoldFact("Yes, I messaged him.", true), true); assert.equal(mayHoldFact("Tired.", true), false);
+});
+console.log(`cost tests (with the money gap fix): ${n} passed${process.exitCode ? ", some FAILED" : ""}`);

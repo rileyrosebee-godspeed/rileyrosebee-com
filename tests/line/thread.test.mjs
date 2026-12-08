@@ -56,8 +56,8 @@ await t("rule regeneration: a broken reply is written again once; a second broke
   const twice = async () => { calls++; return model(calls === 1 ? { ...OK, reply: "Great job, you're crushing it!!! 100% aligned, three days running." } : OK)(); };
   const a = await web(db, "I ran today", { fetch: twice }); assert.equal(calls, 2); assert.equal(a.replies[0], OK.reply);
   const v = await rows(db, "SELECT rule, attempt, action FROM line_violations"); assert.ok(v.length >= 3 && v.every((r) => r.attempt === 1 && r.action === "regenerated"), JSON.stringify(v));
-  const rules = new Set(v.map((r) => r.rule)); for (const r of ["hype", "counts_or_scores", "numbers"]) assert.ok(rules.has(r), r);
-  const db2 = fresh(); const bad = await web(db2, "tell me", { fetch: model({ ...OK, reply: "Are you ok? Are you sure? Why? " + "x".repeat(400) }) }); assert.equal(bad.replies[0], FALLBACK_REPLY);
+  const rules = new Set(v.map((r) => r.rule)); for (const r of ["hype", "counts_or_scores", "figures"]) assert.ok(rules.has(r), r);
+  const db2 = fresh(); const bad = await web(db2, "tell me", { fetch: model({ ...OK, reply: "Are you ok? Are you sure? Why? " + "x".repeat(400) }) }); assert.notEqual(bad.replies[0], FALLBACK_REPLY); assert.ok(bad.replies[0].length < 320);
   const v2 = await rows(db2, "SELECT attempt, action FROM line_violations"); assert.ok(v2.some((r) => r.attempt === 2 && r.action === "fallback"));
   const th = await threadView(ENV, db2, NOON); assert.ok(!/violation|rule|regenerat/i.test(JSON.stringify(th)), "violations never reach the thread");
   for (const [reply, rule] of [["Susanne would say you should rest.", "claims_to_be_or_speak_for_a_person"], ["Nice 😀 keep going", "emoji"], ["Day one of your streak.", "counts_or_scores"], ["You are on tier two.", "counts_or_scores"], ["That is a lot. Does it help? What next?", "more_than_one_question"]]) {
@@ -69,7 +69,7 @@ await t("the daily time and 988 are allowed numbers; other numbers are not", asy
   const { brokenRules } = await import("../../functions/lib/line.js");
   assert.deepEqual(brokenRules("The daily text goes out at 11:11 Mountain Time and cannot change by text."), []);
   assert.deepEqual(brokenRules("Call or text 988 any time."), []);
-  assert.ok(brokenRules("You did 3 things today.").includes("numbers"));
+  assert.ok(brokenRules("You did 3 things today.").includes("figures"));
   assert.deepEqual(brokenRules("You said 3 things.", "3 things done"), []);
 });
 

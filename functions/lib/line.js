@@ -72,8 +72,8 @@ export const FALLBACK_REPLY = "I'm here.";
 const HYPE = /great job|amazing|awesome|incredible|fantastic|proud of you|so proud|you'?ve got this|you got this|crush it|journey|killing it/i;
 const COUNTS = /\bstreaks?\b|\btiers?\b|\bscores?\b|\bpercent(age)?\b|%|\bdays? running\b|\b\d+ points?\b/i;
 // Phrases the Line never uses, in any form.
-const STOCK = /that'?s frustrating|that sounds frustrating|\bi hear you\b|what would right feel like|one good thing|something to be grateful|deep breath|(gentle|kind) (with|to) yourself|usually means|the hard part( is)? done|let it land|heavy\b[^.?!]{0,14}\bto carry|too big\b/i;
-const GAP = /\bprogress (toward|towards)\b|\d{1,3}(,\d{3})+|\b\d{4,}\b|\bso far (from|to go|away)\b|\byou'?re (so )?far\b|\bgap\b|\b(days?|weeks?|months?) left\b|\bshort of\b|\bstill need\b|\bfar from\b/i;
+const STOCK = /that'?s frustrating|that sounds frustrating|\bi hear you\b|what would right feel like|one good thing|something to be grateful|deep breath|(gentle|kind) (with|to) yourself|usually means|the hard part( is)? done|let it land|heavy\b[^.?!]{0,30}\bcarry(ing)?\b|too big\b/i;
+const GAP = /\bprogress (toward|towards)\b|\byou(?:'re| are) (still )?at \$?\d|\byou(?:'ve| have) (made|earned|got|raised) \$?\d|\bfrom \$?\d[\d,]*k? (to|up to) \$?\d|\bso far (from|to go|away)\b|\byou'?re (so )?far\b|\bgap\b|\b(days?|weeks?|months?) left\b|\bshort of\b|\bstill need\b|\bfar from\b/i;
 const STOPS = new Set("the a an and or but if of to in on at for with my me i am is are was be it its that this so as by from not no do you your we they he she them our their what how".split(" "));
 const toks = (x) => String(x || "").toLowerCase().replace(/[^a-z0-9' ]+/g, " ").split(/\s+/).filter(Boolean);
 const grams = (w, n) => { const o = []; for (let i = 0; i + n <= w.length; i++) o.push(w.slice(i, i + n)); return o; };
@@ -88,6 +88,15 @@ export function copiesExample(reply, voice, run = 6) {
   const r = new Set(grams(toks(reply), run).map((g) => g.join(" ")));
   return r.size > 0 && exampleLines(voice).some((e) => grams(toks(e), run).some((g) => r.has(g.join(" "))));
 }
+// What the Line may not do with numbers: state a dollar, percent or other large figure of its own, or a progress count. Small numbers (a clock time, "ten minutes", "3 sentences") are fine,
+// and so is a figure the person gave, as long as the reply is not measuring them against it (the gap rule handles that).
+const PROGRESS = /\b\d[\d,]*\s*(of|out of|\/)\s*\$?\d|\b(did|done|finished|completed|hit|made|sent|wrote|ran|logged)\s+\d+\b|\b\d+\s+(down|to go|left to go|so far|in a row)\b/i;
+export function statesFigures(c, said = "") {
+  const t = String(c).replace(/11:11|\b988\b/g, " ");
+  if (PROGRESS.test(t)) return true;
+  const big = t.match(/\$\s?\d[\d,.]*k?|\b\d{1,3}(,\d{3})+\b|\b\d+k\b|\b\d{3,}\b|\b\d+\s*(dollars|bucks)\b/gi) || [];
+  return big.some((f) => !String(said).replace(/\s/g, "").toLowerCase().includes(f.replace(/\s/g, "").toLowerCase().replace(/^\$/, "")));
+}
 export function brokenRules(raw, said = "", voice = "") {
   const t = String(raw || ""), c = plain(t), out = [];
   if (c.length > REPLY_LIMIT) out.push("over_320");
@@ -95,8 +104,7 @@ export function brokenRules(raw, said = "", voice = "") {
   if (/\p{Extended_Pictographic}/u.test(t)) out.push("emoji");
   if (HYPE.test(c) || (t.match(/!/g) || []).length > 1) out.push("hype");
   if (COUNTS.test(c)) out.push("counts_or_scores");
-  const nums = c.replace(/11:11|\b988\b|\b\d+[- ]?(minutes?|mins?|hours?|seconds?)\b/gi, " ").match(/\d+/g) || [];   // the daily time, the crisis line and a time box ("10 minutes") are the only numbers the Line may bring itself
-  if (nums.some((n) => !String(said).includes(n))) out.push("numbers");
+  if (statesFigures(c, said)) out.push("figures");
   if (speaksFor(c)) out.push("claims_to_be_or_speak_for_a_person");
   if (new RegExp(COMPANY, "i").test(t)) out.push("names_the_company");
   if (STOCK.test(c)) out.push("stock_phrase");
