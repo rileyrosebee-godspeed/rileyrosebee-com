@@ -171,3 +171,9 @@ body.menu-open .stage { filter: none; }
 .bloom.opening .b-sun { animation-play-state: paused; }
 @keyframes sunbreath { 0%, 100% { opacity: 1; } 50% { opacity: 0.92; } }
 @media (prefers-reduced-motion: reduce) { .bloom .b-sun { animation: none; } }
+
+/* Goals: five per area, then a quiet All goals that opens inside the card and scrolls on its own */
+.mdash .mgall { display: block; margin: 4px 0 0; padding: 6px 0; min-height: 32px; background: none; border: 0; cursor: pointer; font: 500 11.5px var(--sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink-2); text-align: left; }
+.mdash .mgall:hover, .mdash .mgall:focus-visible { color: var(--ink); }
+.mdash .mglist.scrolls { max-height: min(34vh, 260px); overflow-y: auto; overscroll-behavior: contain; }
+.mdash .mgrest[hidden] { display: none; }

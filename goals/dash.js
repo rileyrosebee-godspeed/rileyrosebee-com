@@ -568,7 +568,12 @@ export function createDash(ctx) {
       const l = live.filter((g) => g.domain === d.id).sort((a, b) => (a.due < b.due ? -1 : a.due > b.due ? 1 : 0)); if (!l.length) return [];
       const open = goalsOpen.has(d.id);
       const head = h("button", { type: "button", class: "mgh", "aria-expanded": String(open), "data-keep": "1" }, AREA_DOT(d.id), h("span", { class: "mgl" }, d.label), h("span", { class: "mgc" }, String(l.length)));
-      const list = h("div", { class: "mglist", hidden: !open }, ...l.map((g) => { const b = h("button", { type: "button", class: "mg" }, h("span", { class: "mgn" }, g.name), h("time", { datetime: g.due }, fullDate(g.due))); b.addEventListener("click", () => { setMenuClosed(); ctx.openRoute(`goal/${g.id}`); }); return b; }));
+      const item = (g) => { const b = h("button", { type: "button", class: "mg" }, h("span", { class: "mgn" }, g.name), h("time", { datetime: g.due }, fullDate(g.due))); b.addEventListener("click", () => { setMenuClosed(); ctx.openRoute(`goal/${g.id}`); }); return b; };
+      // the next five by due date; the rest sit behind a quiet "All goals" that opens inside the card and scrolls on its own
+      const rest = l.slice(5), more = rest.length ? h("div", { class: "mgrest", hidden: true }, ...rest.map(item)) : null;
+      const allBtn = more ? h("button", { type: "button", class: "mgall", "aria-expanded": "false", "data-keep": "1" }, `All goals (${l.length})`) : null;
+      const list = h("div", { class: "mglist", hidden: !open }, ...l.slice(0, 5).map(item), ...(more ? [more, allBtn] : []));
+      if (allBtn) allBtn.addEventListener("click", () => { const o = more.hidden; more.hidden = !o; list.classList.toggle("scrolls", o); allBtn.setAttribute("aria-expanded", String(o)); allBtn.textContent = o ? "Fewer" : `All goals (${l.length})`; });
       head.addEventListener("click", () => { const o = list.hidden; list.hidden = !o; head.setAttribute("aria-expanded", String(o)); o ? goalsOpen.add(d.id) : goalsOpen.delete(d.id); });
       return [h("div", { class: "mgroup" }, head, list)];
     }));
