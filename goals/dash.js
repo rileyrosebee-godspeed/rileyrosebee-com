@@ -7,7 +7,8 @@ import { paceStat } from "./growth.js?v=5";
 import { whyHere, fullDate, RING_YEARS } from "./flower-geometry.js?v=2";
 import { verdictFor } from "./verdict.js?v=1";
 import { buildLine } from "./line.js?v=5";
-import { buildOptin } from "./optin.js?v=6";
+import { buildOptin } from "./optin.js?v=7";
+import { openThread } from "./thread.js?v=1";
 import { api } from "./api.js";
 
 const dcolor = (S, id) => colorOf(S.domains.find((d) => d.id === id));
@@ -103,7 +104,7 @@ export function createDash(ctx) {
       h("div", { class: "mtop" }, h("span", { class: "dbrand" }, "Menu"), el.mClose),
       h("div", { class: "mgrid2" },
         h("div", { class: "mcol" },
-          ...(ctx.demoBar ? [] : [card("line", "The Line", (el.optin = buildOptin()).el)]),
+          card("line", "The Line", (el.optin = buildOptin({ demo: !!ctx.demoBar, open: (from) => openThread({ demo: !!ctx.demoBar, from }) })).el),
           card("iam", "My I ams", el.mIams = h("div", { class: "miams" }))),
         h("div", { class: "mcol" },
           card("goals", "Goals", el.mGoals = h("div", { class: "mgoals" })),
