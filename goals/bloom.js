@@ -135,7 +135,7 @@ export function createBloom(container, opts = {}) {
       const g = svg("g", { class: "b-lab" + (side ? " side" : ""), "data-d": d.id, role: "button", tabindex: interactive ? 0 : -1, "aria-label": `${d.label}. ${(d.declaration || "").trim() || "Write your I am."} Open this area.` });
       let gx, ny, anchor, lines = iamLines[i] || [];
       if (comp) { anchor = !side ? "middle" : c < 0 ? "start" : "end"; gx = !side ? x : x + (c < 0 ? 12 : -12); ny = y + fs * 0.36; }
-      else if (side) { anchor = c < 0 ? "end" : "start"; gx = x + (c < 0 ? -22 : 22); ny = y - (lines.length * IAM_LH) / 2 + 2; }
+      else if (side) { anchor = c < 0 ? "end" : "start"; gx = x + (c < 0 ? -36 : 36); ny = y - (lines.length * IAM_LH) / 2 + 2; }
       else { anchor = "middle"; gx = x; ny = sn < 0 ? y - 14 - lines.length * IAM_LH - 8 : y + 28; }
       const t = svg("text", { x: f2(gx), y: f2(ny), "text-anchor": anchor, class: "b-name" }); t.textContent = d.label;
       g.append(t);
