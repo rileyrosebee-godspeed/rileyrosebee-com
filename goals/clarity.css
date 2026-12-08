@@ -153,3 +153,6 @@ body.menu-open .stage { filter: none; }
   .mdash .mopt-consent { font-size: 11.5px !important; }
   .mdash .mgrid2 { padding-top: 8px; gap: 8px; }
 }
+/* the far echo rings are the faintest layer, fainter than any lattice hairline, so no text ever sits on a bright line */
+.bloom .b-echo { opacity: calc(0.11 - var(--i) * 0.03) !important; }
+:root[data-theme="dark"] .bloom .b-echo { opacity: calc(0.07 - var(--i) * 0.02) !important; }
