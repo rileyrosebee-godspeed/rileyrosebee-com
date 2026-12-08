@@ -398,8 +398,7 @@ export function createBloom(container, opts = {}) {
     try { A(document.body, [{ opacity: dark ? 0.3 : 0.55 }, { opacity: dark ? 0.3 : 0.55, offset: 0.1 }, { opacity: 0 }], { duration: 4300, easing: OUT, pseudoElement: "::before" }); } catch { /* old engines: no veil */ }
     // 0.30 one point of light
     const ptg = `${prefix}ptg`; { const rg = svg("radialGradient", { id: ptg }); rg.append(svg("stop", { offset: "0", "stop-color": "#FFFFFF", "stop-opacity": "1" }), svg("stop", { offset: ".25", class: "b-pt1", "stop-opacity": ".85" }), svg("stop", { offset: "1", class: "b-pt1", "stop-opacity": "0" })); defs.append(rg); flareG.__rg = rg; }
-    const halo = svg("circle", { r: f2(R * 0.9), fill: `url(#${ptg})`, class: "b-ptg" }), core = svg("circle", { r: 2.6, class: "b-ptc" }); gF.append(halo, core);
-    A(halo, [{ opacity: 0, transform: "scale(.15)" }, { opacity: 1, transform: "scale(.5)", offset: 0.55 }, { opacity: 1, transform: "scale(.62)", offset: 0.78 }, { opacity: 0.85, transform: "scale(.5)" }], { duration: 1200, delay: 200, easing: OUT });
+    const core = svg("circle", { r: 2.6, class: "b-ptc" }); gF.append(core);   // one tiny point of light; no halo (a held 0.45R cream disc was the "yellow ring")
     A(core, [{ opacity: 0, transform: "scale(.2)" }, { opacity: 1, transform: "scale(1)", offset: 0.5 }, { opacity: 1, transform: "scale(1.5)", offset: 0.75 }, { opacity: 0, transform: "scale(.8)" }], { duration: 1500, delay: 200, easing: OUT });
     // 1.00 the Seed of Life, traced by hand
     seed.forEach((el, i) => trace(el, i === 0 ? 700 : 1100 + (i - 1) * 140, 800));
@@ -414,7 +413,6 @@ export function createBloom(container, opts = {}) {
     if (sb) A(sb, [{ transform: "scale(.7, .7)" }, { transform: "scale(1, 1)" }], { duration: 2400, delay: 2000, easing: OUT, composite: "add" });
     A(gPetal, [{ opacity: 0 }, { opacity: 1 }], { duration: 1000, delay: 3200, easing: OUT });
     A(gHub, [{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 3400, easing: OUT });
-    const pulse = svg("circle", { r: f2(R * 0.3), class: "b-bloom" }); gF.append(pulse); A(pulse, [{ opacity: 0, transform: "scale(.6)" }, { opacity: 0.7, transform: "scale(1)", offset: 0.2 }, { opacity: 0, transform: "scale(2.6)" }], { duration: 1300, delay: 3500, easing: OUT });
     [...gLab.children].forEach((g, i) => A(g, [{ opacity: 0, transform: "translateY(5px)" }, { opacity: 1, transform: "translateY(0px)" }], { duration: 600, delay: 3700 + i * 55, easing: OUT }));
     // 3.90 the seeds light in order of due date, nearest first, each with a small bloom that settles
     const gs = [...gGoals.children].sort((a, b) => Number(a.style.getPropertyValue("--k")) - Number(b.style.getPropertyValue("--k")));
@@ -422,8 +420,7 @@ export function createBloom(container, opts = {}) {
     gs.forEach((el, i) => {
       const t0 = 2900 + i * step, m = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(el.dataset.t || "");
       A(el, [{ opacity: 0, transform: el.dataset.t + " scale(.15)" }, { opacity: 1, transform: el.dataset.t + " scale(1.32)", offset: 0.45 }, { opacity: 1, transform: el.dataset.t + " scale(1)" }], { duration: 700, delay: t0, easing: OUT });
-      if (m) { const r = svg("circle", { cx: m[1], cy: m[2], r: f2(R * 0.16), class: "b-sflare" }); gF.append(r); A(r, [{ opacity: 0, transform: "scale(.3)" }, { opacity: 0.7, transform: "scale(1)", offset: 0.3 }, { opacity: 0, transform: "scale(2.4)" }], { duration: 900, delay: t0 + 80, easing: OUT }); r.style.transformBox = "fill-box"; r.style.transformOrigin = "center"; }
-    });
+          });
     const total = 2900 + gs.length * step + 700;
     introRun = new Promise((res) => {
       const done = () => { clearTimeout(t); clearTimeout(t2); container.removeEventListener("pointerdown", skip); finishIntro(); res(); };
@@ -435,7 +432,7 @@ export function createBloom(container, opts = {}) {
     return introRun;
   }
   let traceG = null, flareG = null;
-  function finishIntro() { root.classList.remove("opening"); root.classList.add("ready"); anims.forEach((a) => { try { if (a.playState !== "running") a.cancel(); } catch { /* ok */ } }); if (traceG) { traceG.remove(); traceG = null; } scheduleTravel(); }
+  function finishIntro() { root.classList.remove("opening"); root.classList.add("ready"); anims.forEach((a) => { try { if (a.playState !== "running") a.cancel(); } catch { /* ok */ } }); if (traceG) { traceG.remove(); traceG = null; } if (flareG) { flareG.remove(); flareG = null; } scheduleTravel(); }
 
   /* ---------- API ---------- */
   // A fresh build places the world at once; the glide is only for zooms and gathers that follow. No slide-in from a corner on load.
@@ -469,7 +466,7 @@ export function createBloom(container, opts = {}) {
       const e = svg("circle", { cx: f2(c.x), cy: f2(c.y), r: f2(R * 0.2), class: "b-bloom" }); gFx.append(e);
       const a = e.animate([{ r: f2(R * 0.2), opacity: 0.8, transform: "translateY(0)" }, { r: f2(R * 0.9), opacity: 0, transform: `translateY(${f2(-R * 0.25)}px)` }], { duration: 1800, easing: "cubic-bezier(.22,.61,.36,1)", fill: "forwards" }); a.onfinish = () => e.remove();
     },
-    pulseHub() { if (reduce()) return; const e = svg("circle", { r: f2(R * 0.3), class: "b-bloom" }); gHub.append(e); const a = e.animate([{ r: f2(R * 0.3), opacity: 0.8 }, { r: f2(R * 0.9), opacity: 0 }], { duration: 1500, easing: "cubic-bezier(.22,.61,.36,1)", fill: "forwards" }); a.onfinish = () => e.remove(); },
+    pulseHub() { if (reduce()) return; const e = svg("circle", { r: f2(R * 0.3), class: "b-ripple" }); gHub.append(e); const a = e.animate([{ r: f2(R * 0.3), opacity: 0.8 }, { r: f2(R * 0.9), opacity: 0 }], { duration: 1500, easing: "cubic-bezier(.22,.61,.36,1)", fill: "forwards" }); a.onfinish = () => e.remove(); },
     domainProgress: () => prog, overall: () => overallV,
     positions: () => pos, geometry: () => geo, size: () => ({ W, H, R, cx, cy }),
     destroy() { ro.disconnect(); timers.forEach(clearTimeout); anims.forEach((a) => { try { a.cancel(); } catch { /* ok */ } }); root.remove(); card.remove(); iamLayer.remove(); },

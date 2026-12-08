@@ -53,9 +53,9 @@ div.dash { background: none; display: grid; grid-template-rows: var(--s5) minmax
 .bloom .b-sun, .bloom .b-atmos { transition: transform var(--d4) var(--ease-out); }
 .bloom .b-pl { opacity: 0.16; mix-blend-mode: normal; transition: opacity var(--d4) var(--ease-out); pointer-events: none; }
 .bloom .b-phit { cursor: pointer; }
-.bloom .b-pulse { fill: none; stroke: var(--gold-l); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linecap: round; filter: drop-shadow(0 0 3px var(--gold-l)); }
+.bloom .b-pulse { fill: none; stroke: var(--gold-l); stroke-width: 1.25; vector-effect: non-scaling-stroke; stroke-linecap: round; }
 .bloom .b-ripple, .bloom .b-bloom { fill: none; stroke: var(--gold); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.bloom .b-bloom { fill: var(--sun-1); stroke: none; }
+/* no filled bloom anywhere: light is only ever a thin ring */
 .bloom .b-trailpt { fill: var(--gold-l); pointer-events: none; }
 .bloom .b-arc { stroke: var(--gold); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: 0.55; }
 
