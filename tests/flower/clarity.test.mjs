@@ -17,16 +17,19 @@ for (const theme of ["light", "dark"]) for (const [w, h] of [[1440, 900], [1288,
   const { ctx, p } = await openOwner(b, base, w, h, theme); await settle(p);
   const g = await p.evaluate(() => { const r = document.querySelector(".bloom"), hub = r.querySelector(".b-hubdisc").getBoundingClientRect(), lines = r.querySelector(".b-outer, .b-ring circle") || r.querySelector(".b-lines circle"); const ob = (r.querySelector(".b-ring circle") || lines).getBoundingClientRect();
     return { cx: hub.x + hub.width / 2, cy: hub.y + hub.height / 2, hr: hub.width / 2, R: ob.width / 2 / 3, seeds: [...r.querySelectorAll(".b-g")].map((e) => { const q = e.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2]; }) }; });
-  const full = decode(await p.screenshot()); await p.evaluate(() => { document.querySelector(".bloom").style.visibility = "hidden"; }); const sky = decode(await p.screenshot());
+  const full = decode(await p.screenshot());
+  // glow layer only: hairlines, seeds, names and the hub are hidden, so what is left is every tint, halo, bloom and light the flower adds to the sky
+  await p.evaluate(() => { document.querySelectorAll(".bloom .b-lines, .bloom .b-arcs, .bloom .b-trace, .bloom .b-g, .bloom .b-goals, .bloom .b-labels, .bloom .b-hub, .bloom .b-trail").forEach((e) => { e.style.visibility = "hidden"; }); });
+  const glow = decode(await p.screenshot());
+  await p.evaluate(() => { document.querySelector(".bloom").style.visibility = "hidden"; }); const sky = decode(await p.screenshot());
   const S = 2, at = (img, x, y) => ((Math.round(y * S) * img.width + Math.round(x * S)) << 2);
   // 1a: samples on circles of 0.30R, 0.40R, 0.50R must not be brighter than the sky behind them by more than 18 percent of the range (a hairline crossing is thin, so take the median of a short arc)
   let worst = 0;
   for (const f of [0.3, 0.4, 0.5]) for (let a = 0; a < 360; a += 5) {
-    { const sx = g.cx + Math.cos((a * Math.PI) / 180) * f * g.R * 3, sy = g.cy + Math.sin((a * Math.PI) / 180) * f * g.R * 3; if (g.seeds.some(([qx, qy]) => Math.hypot(sx - qx, sy - qy) < 30)) continue; }   // a goal seed and its own small halo are not the ring
-    const ds = []; for (let k = -2; k <= 2; k++) { const an = ((a + k) * Math.PI) / 180, x = g.cx + Math.cos(an) * f * g.R * 3, y = g.cy + Math.sin(an) * f * g.R * 3; const i = at(full, x, y); ds.push((lum(full.data, i) - lum(sky.data, at(sky, x, y))) / 255); }
+    const ds = []; for (let k = -2; k <= 2; k++) { const an = ((a + k) * Math.PI) / 180, x = g.cx + Math.cos(an) * f * g.R * 3, y = g.cy + Math.sin(an) * f * g.R * 3; const i = at(glow, x, y); ds.push((lum(glow.data, i) - lum(sky.data, at(sky, x, y))) / 255); }
     ds.sort((u, v) => u - v); worst = Math.max(worst, ds[2]);   // median of five
   }
-  ok(worst <= 0.18, `ring ${T}: brightest arc is ${(worst * 100).toFixed(1)} percent above the sky (limit 18)`);
+  ok(worst <= 0.18, `ring ${T}: brightest glow on the arc is ${(worst * 100).toFixed(1)} percent above the sky (limit 18)`);
   // 1b: central region (0.3 of the flower radius), no added pixel above 92 percent white outside the headshot and the seed cores
   let hot = 0; const rad = 0.3 * g.R * 3;
   for (let y = Math.floor(g.cy - rad); y <= g.cy + rad; y++) for (let x = Math.floor(g.cx - rad); x <= g.cx + rad; x++) {
@@ -35,7 +38,7 @@ for (const theme of ["light", "dark"]) for (const [w, h] of [[1440, 900], [1288,
   }
   ok(hot === 0, `center ${T}: ${hot} added near-white pixels in the central 30 percent`);
   // 2: the headshot's average colour matches the photo (with the page's own tone-down filter), so nothing can hide it
-  await p.evaluate(() => { document.querySelector(".bloom").style.visibility = ""; });
+  await p.evaluate(() => { document.querySelectorAll(".bloom, .bloom *").forEach((e) => { if (e.style && e.style.visibility === "hidden") e.style.visibility = ""; }); });
   const want = await p.evaluate(async () => { const f = getComputedStyle(document.querySelector(".b-photo")).filter; const img = new Image(); img.src = "/api/headshot?v=2"; await img.decode(); const c = document.createElement("canvas"); c.width = c.height = 64; const x = c.getContext("2d"); x.filter = f; const s = Math.min(img.width, img.height); x.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 64, 64); const d = x.getImageData(16, 16, 32, 32).data; let r = 0, g2 = 0, bl = 0, n = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g2 += d[i + 1]; bl += d[i + 2]; n++; } return [r / n, g2 / n, bl / n]; });
   const full2 = decode(await p.screenshot()); let r = 0, g2 = 0, bl = 0, n = 0; const q = g.hr * 0.5;
   for (let y = Math.floor(g.cy - q); y <= g.cy + q; y++) for (let x = Math.floor(g.cx - q); x <= g.cx + q; x++) { if (Math.hypot(x - g.cx, y - g.cy) > q) continue; const i = at(full2, x, y); r += full2.data[i]; g2 += full2.data[i + 1]; bl += full2.data[i + 2]; n++; }

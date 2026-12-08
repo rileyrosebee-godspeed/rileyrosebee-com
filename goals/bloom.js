@@ -153,7 +153,7 @@ export function createBloom(container, opts = {}) {
         const t = g.__t; if (!t || !t.getBBox) continue; let bb = t.getBBox(); const padY = 8;
         if (g.__side && W < STACK_W) { // phone: slide the name along the ring until no seed or lattice crossing sits under it or its dot
           const pts = nodePts.concat(Object.values(pos || {}).map((q) => [q.x, q.y, 1])), hit = (dy) => pts.reduce((n, q) => n + (q[0] > bb.x - 16 - (q[2] ? 16 : 0) && q[0] < bb.x + bb.width + 6 + (q[2] ? 16 : 0) && q[1] > bb.y + dy - 4 - (q[2] ? 14 : 0) && q[1] < bb.y + dy + bb.height + 4 + (q[2] ? 14 : 0) ? (q[2] ? 2 : 1) : 0), 0);
-          let best = 0, bs = hit(0); for (const dy of [7, -7, 14, -14, 21, -21, 28, -28, 36, -36]) { const sc = hit(dy) + Math.abs(dy) / 40; if (sc < bs) { bs = sc; best = dy; } }
+          let best = 0, bs = hit(0); for (let k = 1; k <= 14; k++) for (const dy of [4 * k, -4 * k]) { const sc = hit(dy) + Math.abs(dy) / 30; if (sc < bs) { bs = sc; best = dy; } }
           if (best) { t.setAttribute("y", f2(+t.getAttribute("y") + best)); g.__y += best; bb = t.getBBox(); }
         }
         const py = Math.max(padY, (44 - bb.height) / 2), hit = svg("rect", { x: f2(bb.x - 21), y: f2(bb.y - py), width: f2(Math.max(bb.width + 30, 44)), height: f2(bb.height + 2 * py), class: "b-lhit", fill: "transparent" });
