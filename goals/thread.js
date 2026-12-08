@@ -127,7 +127,8 @@ export function openThread({ demo = false, from = null } = {}) {
     const todayBtn = h("button", { ...keep, class: "lt-item" }, "Send me today's text"), knows = h("button", { ...keep, class: "lt-item" }, "What the Line knows");
     todayBtn.addEventListener("click", async () => { try { const v = await api("POST", "line/thread/daily", {}); closeSheet(); paint(v, true); scrollEnd(); } catch { note.textContent = "That didn't go through. Try again."; closeSheet(); } });
     knows.addEventListener("click", () => { sheet.replaceChildren(); portraitPanel(); });
-    sheet.replaceChildren(todayBtn, knows); todayBtn.focus();
+    const use = h("p", { class: "lt-small lt-usage", role: "status" }); sheet.replaceChildren(todayBtn, knows, use); todayBtn.focus();
+    api("GET", "line/thread/usage").then((u) => { use.textContent = u.line; }).catch(() => {});
   });
 
   async function portraitPanel() {

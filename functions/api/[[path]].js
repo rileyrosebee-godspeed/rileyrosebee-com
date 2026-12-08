@@ -4,10 +4,11 @@
 // "demo" reads and writes DEMO_DB only. The router picks the database once, from the role.
 
 import { retrieve, describeSources, modelParams } from "../lib/coach.js";
+import { openStream } from "../lib/model.js";
 import { lineState } from "../lib/line-handler.js";
 import { optinState, optinStart, optinVerify, optinRemove } from "../lib/line-optin.js";
 import { sampleLine, sampleThread } from "../lib/line-sample.js";
-import { threadView, threadSend, ensureDaily } from "../lib/line-thread.js";
+import { threadView, threadSend, ensureDaily, threadUsage } from "../lib/line-thread.js";
 import { d1Store, portraitView, editFact, removeFact, forgetAll } from "../lib/line-portrait.js";
 
 const COOKIE = "rr_goals";
@@ -510,6 +511,7 @@ export async function onRequest({ request, env, waitUntil }) {
     if (parts[0] === "line" && parts[1] === "thread") {   // the web thread. The owner reads and writes it; the demo only reads an invented one; a locked page never gets here.
       if (parts.length === 2 && method === "GET") return json(role === "demo" ? sampleThread(denverDate()) : await threadView(env, db, new Date(), { since: Number(url.searchParams.get("since")) || 0 }), 200, { "Cache-Control": "no-store" });
       if (role !== "owner") return json({ error: "Not allowed." }, 403);
+      if (parts.length === 3 && parts[2] === "usage" && method === "GET") return json(await threadUsage(env, db, new Date()), 200, { "Cache-Control": "no-store" });
       if (parts.length === 2 && method === "POST") { let b; try { b = await request.json(); } catch { return bad(); } const [c, j] = await threadSend(env, db, b, new Date(), {}, waitUntil); return json(j, c); }
       if (parts.length === 3 && parts[2] === "daily" && method === "POST") { await ensureDaily(db, new Date(), { force: true }); return json(await threadView(env, db, new Date())); }
       return json({ error: "Not found." }, 404);
@@ -776,25 +778,23 @@ async function coachChat(request, env, db, waitUntil, body, me, url) {
 
   const ac = new AbortController();
   // Local mocks only: the override is ignored on any host except localhost, so a stray variable can never redirect the key.
-  const base = env.COACH_API_BASE && LOCAL_HOSTS.has(url.hostname) ? env.COACH_API_BASE : "https://api.anthropic.com";
+  const base = env.COACH_API_BASE && LOCAL_HOSTS.has(url.hostname) ? env.COACH_API_BASE : undefined;   // undefined: the wrapper uses the real API
   let upstream;
-  try {
-    upstream = await fetch(`${base}/v1/messages`, {
-      method: "POST", signal: ac.signal,
-      headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ ...modelParams(env), stream: true, system, messages }),
-    });
-  } catch { return json({ error: "coach_unavailable" }, 502); }
+  const gparams = modelParams(env);
+  const opened = await openStream(env, db, { purpose: "guide", channel: "guide", model: gparams.model, body: { ...gparams, system, messages }, signal: ac.signal, apiBase: base });   // the one door: budget check before, usage logged after
+  if (!opened.ok) return opened.reason === "budget" ? json({ error: "The Guide is resting for now. Come back soon." }, 429) : json({ error: "coach_unavailable" }, 502);
+  upstream = opened.upstream;
   if (!upstream.ok || !upstream.body) { try { await upstream.body?.cancel(); } catch { /* ignore */ } return json({ error: "coach_unavailable" }, 502); }
 
   // Pass the stream through, and read it on the way to save the reply and the usage.
   const reader = upstream.body.getReader();
   const dec = new TextDecoder();
-  let buf = "", text = "", tin = 0, tout = 0, finished;
+  let buf = "", text = "", tin = 0, tout = 0, cr = 0, cw = 0, finished;
   const done = new Promise((r) => { finished = r; });
   let ended = false;
   const finish = async () => {
     if (ended) return; ended = true;
+    try { await opened.log({ input_tokens: tin, output_tokens: tout, cache_read_input_tokens: cr, cache_creation_input_tokens: cw }); } catch { /* the reply is already out */ }
     try {
       const t = text.trim();
       const stmts = [db.prepare("INSERT INTO coach_usage (day, tokens_in, tokens_out) VALUES (?, ?, ?) ON CONFLICT(day) DO UPDATE SET tokens_in = tokens_in + excluded.tokens_in, tokens_out = tokens_out + excluded.tokens_out").bind(today, tin, tout)];
@@ -812,7 +812,7 @@ async function coachChat(request, env, db, waitUntil, body, me, url) {
       try {
         const ev = JSON.parse(line.slice(5));
         if (ev.type === "content_block_delta" && ev.delta && ev.delta.text) text += ev.delta.text;
-        else if (ev.type === "message_start" && ev.message && ev.message.usage) tin += ev.message.usage.input_tokens || 0;
+        else if (ev.type === "message_start" && ev.message && ev.message.usage) { tin += ev.message.usage.input_tokens || 0; cr += ev.message.usage.cache_read_input_tokens || 0; cw += ev.message.usage.cache_creation_input_tokens || 0; }
         else if (ev.type === "message_delta" && ev.usage) tout = Math.max(tout, ev.usage.output_tokens || 0);
       } catch { /* partial or non-JSON line */ }
     }

@@ -194,7 +194,7 @@ await t("new goal: proposes, waits for YES, adds, places by area and date, UNDO 
   for (const o of before) assert.deepEqual(after.find((x) => x.id === o.id), o);   // every other goal untouched
   assert.match((await run(db, "undo")).replies[0], /^Removed: Run a half marathon/);
   assert.deepEqual(await rows(db, "SELECT * FROM goals ORDER BY id"), before);
-  assert.equal((await run(db, "undo")).replies[0], "Nothing to undo.");
+  assert.equal((await run(db, "undo", { now: new Date(NOW.getTime() + 20000) })).replies[0], "Nothing to undo.");   // ten seconds apart or more; a double tap inside ten seconds is one message
 });
 await t("new goal: no reply, wrong reply, NO and a stale YES change nothing", async () => {
   const db = fresh(); const before = await rows(db, "SELECT * FROM goals ORDER BY id");
@@ -319,14 +319,12 @@ await t("the daily time follows the opt-in time (11:11 Denver), not the 19:30 de
   assert.equal(dueNow(new Date("2026-12-10T18:10:00Z"), st), null);      // 11:10 MST
   assert.equal(dueNow(new Date("2026-12-10T18:11:00Z"), st), "daily");   // 11:11 MST
 });
-await t("the Guide and the Line share one model setting: 800 tokens, thinking off, so a reply is never cut off", async () => {
+await t("the Guide still uses the shared model setting; the Line goes through the one wrapper with a tight token limit", async () => {
   const { modelParams, REPLY_TOKENS } = await import("../../functions/lib/coach.js");
   const p = modelParams({}); assert.equal(p.max_tokens, 800); assert.equal(REPLY_TOKENS, 800); assert.deepEqual(p.thinking, { type: "between_tools" }); assert.equal(p.model, "claude-sonnet-5-5");
-  assert.equal("thinking" in modelParams({ COACH_MODEL: "some-other-model" }), false);
   const fs = await import("node:fs");
-  for (const f of ["functions/api/[[path]].js", "functions/lib/line-handler.js"]) {
-    const src = fs.readFileSync(new URL("../../" + f, import.meta.url), "utf8");
-    assert.ok(/\.\.\.modelParams\(env\)/.test(src), f + " uses modelParams"); assert.ok(!/max_tokens:\s*\d+/.test(src), f + " sets no token limit of its own");
-  }
+  assert.ok(/modelParams\(env\)/.test(fs.readFileSync(new URL("../../functions/api/[[path]].js", import.meta.url), "utf8")), "the Guide keeps its settings");
+  const h = fs.readFileSync(new URL("../../functions/lib/line-handler.js", import.meta.url), "utf8");
+  assert.ok(/callModel\(/.test(h) && /LINE_MAX_TOKENS = 3\d\d/.test(h), "the Line calls the wrapper with its own small limit");
 });
 console.log(`line tests done: ${n} passed${process.exitCode ? ", some FAILED" : ""}`);

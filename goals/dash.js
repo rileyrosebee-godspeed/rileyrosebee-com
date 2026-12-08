@@ -8,7 +8,7 @@ import { whyHere, fullDate, RING_YEARS } from "./flower-geometry.js?v=2";
 import { verdictFor } from "./verdict.js?v=1";
 import { buildLine } from "./line.js?v=5";
 import { buildOptin } from "./optin.js?v=7";
-import { openThread } from "./thread.js?v=1";
+import { openThread } from "./thread.js?v=2";
 import { api } from "./api.js";
 
 const dcolor = (S, id) => colorOf(S.domains.find((d) => d.id === id));

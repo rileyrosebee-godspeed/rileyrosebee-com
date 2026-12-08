@@ -6,6 +6,17 @@ export const LINE_NAME = "Line";
 const NAMES = ["sus" + "anne", "bre" + "tt", "con" + "rad"], COMPANY = "light" + "year";
 export const TZ = "America/Denver";
 export const DAILY_TEXT = "How aligned do you feel with your future self today? Answer in a word, a sentence or a feeling.";
+// The 11:11 text is built in code: an optional short lead-in (eight words or fewer) from this bank, then the fixed core question. Consecutive days never share a lead-in.
+export const LEADS = ["Morning. A good day to notice what's working.", "A small pause in the day.", "Checking in. No pressure.", "Midday. A moment just for you.", "Here's your daily pause.", "Quick check-in before the day gets away.", "A breath between things."];
+export const dailyLead = (date) => LEADS[Math.floor(Date.parse(date + "T00:00:00Z") / 86400000) % LEADS.length];
+// Messages that need no model: thanks gets one short line from a small bank, a pure acknowledgment or a lone emoji gets nothing.
+export const THANKS_BANK = ["Anytime.", "Glad to help.", "Of course."];
+export function ackKind(body) {
+  const t = String(body || "").trim().toLowerCase().replace(/[.!\s]+$/g, "");
+  if (/^(thanks|thank you|thx|ty|thanks a lot|thank you so much|cheers)( \w+)?$/.test(t)) return "thanks";
+  if (/^(cool|got it|great|nice|lol|haha|noted|perfect|awesome|good|k)$/.test(t) || (t.length > 0 && /^[\p{Extended_Pictographic}\p{Emoji_Modifier}\u200d\ufe0f\s]+$/u.test(t))) return "silent";
+  return null;
+}
 export const INTRO_TEXT = `I am your ${LINE_NAME}. Text me anything: a goal, a win, a struggle, a question. Then: ${DAILY_TEXT}`;
 export const OVER_CAP = "That is enough for today. Tomorrow starts fresh.";
 export const UNAVAILABLE = "I cannot answer that right now.";
@@ -59,10 +70,10 @@ export function safeToSend(s) {
 export const REPLY_LIMIT = 320;
 export const FALLBACK_REPLY = "I'm here.";
 const HYPE = /great job|amazing|awesome|incredible|fantastic|proud of you|so proud|you'?ve got this|you got this|crush it|journey|killing it/i;
-const COUNTS = /\bstreaks?\b|\btiers?\b|\bscores?\b|\bpercent(age)?\b|%|\bdays? running\b|\bpoints?\b/i;
+const COUNTS = /\bstreaks?\b|\btiers?\b|\bscores?\b|\bpercent(age)?\b|%|\bdays? running\b|\b\d+ points?\b/i;
 // Phrases the Line never uses, in any form.
-const STOCK = /that'?s frustrating|that sounds frustrating|\bi hear you\b|what would right feel like|one good thing|something to be grateful|deep breath|gentle with yourself|usually means|the hard part is done|let it land|heavy to carry|too big\b/i;
-const GAP = /\bso far (from|to go|away)\b|\byou'?re (so )?far\b|\bthe gap\b|\bshort of\b|\bstill need\b|\bfar from\b/i;
+const STOCK = /that'?s frustrating|that sounds frustrating|\bi hear you\b|what would right feel like|one good thing|something to be grateful|deep breath|gentle with yourself|usually means|the hard part( is)? done|let it land|heavy\b[^.?!]{0,14}\bto carry|too big\b/i;
+const GAP = /\bprogress (toward|towards)\b|\d{1,3}(,\d{3})+|\b\d{4,}\b|\bso far (from|to go|away)\b|\byou'?re (so )?far\b|\bgap\b|\b(days?|weeks?|months?) left\b|\bshort of\b|\bstill need\b|\bfar from\b/i;
 const STOPS = new Set("the a an and or but if of to in on at for with my me i am is are was be it its that this so as by from not no do you your we they he she them our their what how".split(" "));
 const toks = (x) => String(x || "").toLowerCase().replace(/[^a-z0-9' ]+/g, " ").split(/\s+/).filter(Boolean);
 const grams = (w, n) => { const o = []; for (let i = 0; i + n <= w.length; i++) o.push(w.slice(i, i + n)); return o; };
@@ -84,7 +95,7 @@ export function brokenRules(raw, said = "", voice = "") {
   if (/\p{Extended_Pictographic}/u.test(t)) out.push("emoji");
   if (HYPE.test(c) || (t.match(/!/g) || []).length > 1) out.push("hype");
   if (COUNTS.test(c)) out.push("counts_or_scores");
-  const nums = c.replace(/11:11|\b988\b/g, " ").match(/\d+/g) || [];   // the daily time and the crisis line are the only numbers the Line may bring itself
+  const nums = c.replace(/11:11|\b988\b|\b\d+[- ]?(minutes?|mins?|hours?|seconds?)\b/gi, " ").match(/\d+/g) || [];   // the daily time, the crisis line and a time box ("10 minutes") are the only numbers the Line may bring itself
   if (nums.some((n) => !String(said).includes(n))) out.push("numbers");
   if (speaksFor(c)) out.push("claims_to_be_or_speak_for_a_person");
   if (new RegExp(COMPANY, "i").test(t)) out.push("names_the_company");

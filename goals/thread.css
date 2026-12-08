@@ -41,3 +41,4 @@ body.thread-open { overflow: hidden; }
 @media (max-width: 640px) { .lt-sheet { left: var(--s2); right: var(--s2); width: auto; } .lt-scroll { padding: var(--s2) var(--s2); } .lt-bar { padding: var(--s1) var(--s2) var(--s2); } }
 @media (prefers-reduced-motion: reduce) { .lthread * { animation: none !important; transition: none !important; } }
 .mopen { display: inline-flex; }
+.lt-usage { margin: var(--s2) 0 0; }

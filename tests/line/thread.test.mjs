@@ -85,7 +85,7 @@ await t("the daily cap: the 61st web message of a day gets the in-voice line and
 await t("the daily text: nothing new before 11:11 Mountain, today's text after, and one on demand", async () => {
   const db = fresh(); assert.equal(DAILY_AT, 671);
   let v = await threadView(ENV, db, EARLY); assert.equal(v.messages.length, 0);
-  v = await threadView(ENV, db, NOON); assert.equal(v.messages.length, 1); assert.equal(v.messages[0].text, DAILY_TEXT); assert.equal(v.messages[0].from, "line");
+  v = await threadView(ENV, db, NOON); assert.equal(v.messages.length, 1); assert.ok(v.messages[0].text.endsWith(DAILY_TEXT) && v.messages[0].text.length < DAILY_TEXT.length + 50); assert.equal(v.messages[0].from, "line");
   v = await threadView(ENV, db, NOON); assert.equal(v.messages.length, 1, "only once a day");
   const db2 = fresh(); await ensureDaily(db2, EARLY, { force: true }); assert.equal((await threadView(ENV, db2, EARLY)).messages.length, 1);
   const db3 = fresh(); await ensureDaily(db3, new Date("2026-12-09T18:10:00Z")); assert.equal((await rows(db3, "SELECT * FROM line_messages")).length, 0);   // 11:10

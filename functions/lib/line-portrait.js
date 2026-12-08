@@ -111,9 +111,16 @@ export function toneGuidance(items) {
 export const maxLenFor = (items, dflt = 480) => (toneOf(items).short ? 240 : dflt);
 
 /* ---------- what the model sees ---------- */
-export function portraitCard(items) {
-  if (!items.filter((i) => i.facet !== COMMIT).length) return "The Portrait is empty. You know nothing about this person beyond their goals. Do not claim to remember anything else.";
-  const by = {}; for (const i of items) if (i.facet !== COMMIT) (by[i.facet] ||= []).push(i.text);
+export const PORTRAIT_CAP = 15;
+// At most PORTRAIT_CAP facts, ranked in plain code: words shared with the message count most, then recency. Open commitments are in the data card, not here.
+export function rankFacts(items, message = "", cap = PORTRAIT_CAP) {
+  const m = new Set(words(message)), live = items.filter((i) => i.facet !== COMMIT);
+  return live.map((i, k) => ({ i, score: words(i.text).filter((w) => m.has(w)).length * 3 + k / Math.max(1, live.length) })).sort((a, b) => b.score - a.score).slice(0, cap).map((x) => x.i);
+}
+export function portraitCard(items, message = "") {
+  const keep = rankFacts(items, message);
+  if (!keep.length) return "The Portrait is empty. You know nothing about this person beyond their goals. Do not claim to remember anything else.";
+  const by = {}; for (const i of keep) (by[i.facet] ||= []).push(i.text);
   return "The Portrait: only what they have told you, in their words. Use it. Never claim to remember anything that is not listed here.\n" + FACETS.filter((f) => by[f.id]).map((f) => `${f.label}: ${by[f.id].join(" / ")}`).join("\n");
 }
 

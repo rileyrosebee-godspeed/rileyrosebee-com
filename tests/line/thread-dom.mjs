@@ -25,6 +25,7 @@ async function session(viewport, { mobile = false, failFirstSend = false, demo =
         setTimeout(() => { st.msgs.push({ id: ++st.id, from: "line", kind: "reply", text: "Scattered is information, not a verdict. What would make today feel like yours?", day: "2026-12-09" }); st.pending = false; }, 600);
         return j({ ok: true });
       }
+      if (u.pathname === "/api/line/thread/usage") return j({ line: "This month: $0.12 of $5.00. 41 messages. 93% of the prompt read from cache." });
       if (u.pathname === "/api/line/portrait") return j({ items: [{ id: "a", facet: "fills", text: "time outside" }], order: [{ id: "fills", label: "What fills you" }] });
       return j({ error: "Not found." }, 404);
     }
@@ -65,7 +66,7 @@ for (const [name, vp, mobile] of [["desktop 1440", { width: 1440, height: 900 },
 }
 { // the thread menu, the memory panel, the demo and the missing key
   const { b, p, errs } = await session({ width: 390, height: 844 }, { mobile: true }); await p.waitForSelector(".lt-b.line");
-  await p.click(".lt-menu[aria-label]"); await p.click("text=What the Line knows"); await p.waitForSelector("text=time outside"); await p.click("text=Forget everything"); ok(!!(await p.$("text=Yes, forget everything")), "two-step forget");
+  await p.click(".lt-menu[aria-label]"); await p.waitForSelector("text=This month: $0.12 of $5.00"); await p.click("text=What the Line knows"); await p.waitForSelector("text=time outside"); await p.click("text=Forget everything"); ok(!!(await p.$("text=Yes, forget everything")), "two-step forget");
   ok(!errs.length, `menu and memory panel log nothing (${errs.join(" | ")})`); await b.close();
   const d = await session({ width: 390, height: 844 }, { mobile: true, demo: true }); await d.p.waitForSelector(".lt-b.line"); ok(!(await d.p.$(".lt-in")) && !d.errs.length, `demo: no composer, nothing logged (${d.errs.join(" | ")})`); await d.b.close();
   const k = await session({ width: 390, height: 844 }, { mobile: true, available: false }); await k.p.waitForSelector(".lt-b.line"); ok(/can't answer/.test(await k.p.textContent(".lt-note")) && (await k.p.$eval(".lt-in", (x) => x.disabled)) && !k.errs.length, "missing key: one calm line, composer off, nothing logged"); await k.b.close();

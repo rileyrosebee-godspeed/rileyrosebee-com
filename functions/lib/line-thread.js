@@ -1,8 +1,9 @@
 // The web thread: the same conversation as the texts, read and written from the goals site. Owner database only.
 // Nothing here sends a text. A message goes through handleMessage (channel "web"); the thread reads the conversation back.
-import { DAILY_TEXT, denver } from "./line.js";
+import { DAILY_TEXT, denver, dailyLead } from "./line.js";
 import { handleMessage, config, leadIn } from "./line-handler.js";
 import { d1Store } from "./line-portrait.js";
+import { budgetState } from "./model.js";
 
 export const DAILY_AT = 11 * 60 + 11;       // 11:11 Mountain
 export const PENDING_SECONDS = 90;          // a reply still being written is shown as waiting for this long, then dropped quietly
@@ -20,7 +21,7 @@ export async function ensureDaily(db, now, { force = false } = {}) {
     if (c.crisis_until && Date.parse(c.crisis_until) > now.getTime()) return null;   // the quiet after a hard moment holds here too
   }
   const lead = await leadIn(db, t.date);
-  const r = await db.prepare("INSERT INTO line_messages (direction, kind, body, day, created_at, status, channel) VALUES ('out', 'daily_web', ?, ?, ?, 'ok', 'web')").bind(lead ? `${lead.ask} ${DAILY_TEXT}` : DAILY_TEXT, t.date, iso(now)).run();
+  const r = await db.prepare("INSERT INTO line_messages (direction, kind, body, day, created_at, status, channel) VALUES ('out', 'daily_web', ?, ?, ?, 'ok', 'web')").bind(`${lead ? lead.ask : dailyLead(t.date)} ${DAILY_TEXT}`, t.date, iso(now)).run();
   if (lead) await d1Store(db).markFollowed(lead.id, t.date);
   return r.meta.last_row_id;
 }
@@ -47,4 +48,12 @@ export async function threadSend(env, db, body, now = new Date(), x = {}, waitUn
   const work = handleMessage(env, db, { channel: "web", body: text }, { ...x, now }).catch(() => {});
   if (waitUntil) waitUntil(work); else await work;
   return [200, { ok: true }];
+}
+
+// One quiet line for the owner: this month's spend, messages, and how much of the prompt came from the cache. No charts.
+export async function threadUsage(env, db, now = new Date()) {
+  const b = await budgetState(env, db, now);
+  const n = await db.prepare("SELECT COUNT(*) AS n FROM line_messages WHERE direction = 'in' AND kind NOT IN ('foreign','verify','crisis') AND created_at LIKE ?").bind(now.toISOString().slice(0, 7) + "%").first();
+  const usd = (x) => "$" + x.toFixed(2);
+  return { line: `This month: ${usd(b.spent)} of ${usd(b.limit)}. ${n?.n || 0} messages. ${Math.round(b.cacheHit * 100)}% of the prompt read from cache.${b.over ? " The limit is reached, so replies are paused." : b.warn ? " Nearing the limit." : ""}`, spent: b.spent, limit: b.limit, over: b.over };
 }
