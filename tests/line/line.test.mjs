@@ -304,4 +304,21 @@ await t("no em dash and no Lightyear in any source that sends text", async () =>
     assert.ok(!src.includes("\u2014"), f);
   }
 });
+await t("allowlist: a live text can only go to the owner's own number", async () => {
+  const { twilioSend: send } = await import("../../functions/lib/line.js");
+  const env = { LINE_DRY_RUN: "0", TWILIO_ACCOUNT_SID: "AC1", TWILIO_AUTH_TOKEN: "x", TWILIO_FROM: "+15550000001", LINE_TO: "+15550000002" };
+  let calls = 0; const f = async () => { calls++; return { ok: true, json: async () => ({ sid: "SM1" }) }; };
+  const other = await send(env, "hi", f, "+15550000003");
+  assert.equal(other.ok, false); assert.equal(other.blocked, true); assert.equal(calls, 0);
+  const own = await send(env, "hi", f, "+1 (555) 000-0002");
+  assert.equal(own.ok, true); assert.equal(calls, 1);
+  const dry = await send({ ...env, LINE_DRY_RUN: "1" }, "hi", f, "+15550000003");
+  assert.equal(dry.dry, true); assert.equal(calls, 1);
+});
+await t("the daily time follows the opt-in time (11:11 Denver), not the 19:30 default", async () => {
+  const { dueNow } = await import("../../functions/lib/line.js");
+  const st = { sendTime: "11:11", paused: false, stopped: false, crisisUntil: "", sentToday: false, goLive: "", introSent: true };
+  assert.equal(dueNow(new Date("2026-12-10T18:10:00Z"), st), null);      // 11:10 MST
+  assert.equal(dueNow(new Date("2026-12-10T18:11:00Z"), st), "daily");   // 11:11 MST
+});
 console.log(`line tests done: ${n} passed${process.exitCode ? ", some FAILED" : ""}`);

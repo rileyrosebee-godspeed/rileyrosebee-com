@@ -3,7 +3,7 @@
 import { twilioSend, isDry } from "./line.js";
 
 export const OPTIN_TIME = "11:11";
-export const CONSENT_LINE = "By entering my number I agree to one text a day from The Line at 11:11 my time, plus replies I start. Message and data rates may apply. Reply STOP any time.";
+export const CONSENT_LINE = "By adding your number you agree to receive one daily text and replies from the Line. Message and data rates may apply. Reply STOP to stop, HELP for help.";
 const enc = new TextEncoder();
 const b64 = (u8) => btoa(String.fromCharCode(...u8));
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
@@ -50,7 +50,7 @@ export async function optinStart(env, db, body, now = new Date()) {
   await put(db, "optin_pending", await seal(env, phone));
   await put(db, "optin_code", salt + "." + await sha(salt + code)); await put(db, "optin_code_exp", String(now.getTime() + 10 * 60000)); await put(db, "optin_tries", "0"); await put(db, "optin_tz_pending", tz);
   const msg = `Your Line code is ${code}. It expires in 10 minutes.`, dry = isDry(env);
-  const res = await twilioSend({ ...env, LINE_TO: phone }, msg);
+  const res = await twilioSend(env, msg, fetch, phone);
   await db.prepare("INSERT INTO line_messages (direction, kind, body, created_at, status) VALUES ('out', 'verify', ?, ?, ?)").bind(dry ? "verification code (dry run)" : "verification code", now.toISOString(), dry ? "dryrun" : res.ok ? "sent" : "error").run();
   if (!res.ok) return [502, { error: "The code could not be sent. Try again." }];
   // In a dry run nothing is sent, so the code is shown on screen so the flow can be tested. Never in a live run.

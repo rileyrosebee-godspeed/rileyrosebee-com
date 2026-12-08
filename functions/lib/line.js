@@ -185,8 +185,11 @@ export const isDry = (env) => env.LINE_DRY_RUN !== "0" || !env.TWILIO_ACCOUNT_SI
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // Raw send. Returns { ok, sid, dry }. Never throws, never logs a secret.
-export async function twilioSend(env, body, fetchImpl = fetch) {
+// The allowlist: a live text can go to exactly one number, LINE_TO (the owner's own). Any other destination is refused before a request is made.
+export const sameNumber = (a, b) => String(a || "").replace(/\D/g, "").slice(-10) === String(b || "").replace(/\D/g, "").slice(-10) && String(a || "").length > 0;
+export async function twilioSend(env, body, fetchImpl = fetch, to = env.LINE_TO) {
   if (isDry(env)) return { ok: true, sid: null, dry: true };
+  if (!sameNumber(to, env.LINE_TO)) return { ok: false, status: 403, blocked: true };
   try {
     const res = await fetchImpl(`https://api.twilio.com/2010-04-01/Accounts/${env.TWILIO_ACCOUNT_SID}/Messages.json`, {
       method: "POST",

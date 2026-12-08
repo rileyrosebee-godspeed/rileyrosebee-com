@@ -39,8 +39,8 @@ export async function sendLogged(env, db, { kind, body, day = null }, x = {}) {
   } else {
     id = await logMessage(db, { direction: "out", kind, body: text, day, status: "sending" }, now);
   }
-  let res = await twilioSend({ ...env, LINE_TO: x.to ?? env.LINE_TO }, text, doFetch);
-  if (!res.ok && (res.status === 0 || res.status === 429 || res.status >= 500)) { await nap(60000); res = await twilioSend({ ...env, LINE_TO: x.to ?? env.LINE_TO }, text, doFetch); }
+  let res = await twilioSend(env, text, doFetch, x.to ?? env.LINE_TO);
+  if (!res.ok && (res.status === 0 || res.status === 429 || res.status >= 500)) { await nap(60000); res = await twilioSend(env, text, doFetch, x.to ?? env.LINE_TO); }
   const status = res.dry ? "dryrun" : res.ok ? "sent" : "error";
   await db.prepare("UPDATE line_messages SET status = ?, twilio_sid = COALESCE(?, twilio_sid) WHERE id = ?").bind(status, res.sid || null, id).run();
   return { ok: res.ok, status, id, text };
@@ -54,7 +54,7 @@ export async function runDaily(env, db, x = {}) {
   if (!consent) return { sent: null, why: "no_consent" };
   const sentToday = await db.prepare("SELECT 1 AS ok FROM line_messages WHERE day = ? AND kind IN ('daily','intro')").bind(t.date).first();
   const what = dueNow(now, {
-    sendTime: c.send_time, paused: c.paused === "1", stopped: c.stopped === "1", crisisUntil: c.crisis_until || "",
+    sendTime: c.optin_time || c.send_time, paused: c.paused === "1", stopped: c.stopped === "1", crisisUntil: c.crisis_until || "",
     sentToday: !!sentToday, goLive: c.golive || "", introSent: c.intro_sent === "1",
   });
   if (!what) return { sent: null, why: "not_due" };

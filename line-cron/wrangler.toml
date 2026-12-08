@@ -5,7 +5,7 @@ main = "worker.js"
 compatibility_date = "2026-11-29"
 
 [triggers]
-crons = ["*/10 * * * *"]
+crons = ["1-59/10 * * * *"]   # fires at :01, :11, :21 ... so the 11:11 text goes at 11:11
 
 [[d1_databases]]
 binding = "DB"
