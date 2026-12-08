@@ -59,7 +59,7 @@ export function createPrograms({ onUse, getAnswers, isSample }) {
         li.querySelector(".uf").style.width = max ? `${Math.round((c.n / max) * 100)}%` : "0%";
         return li;
       }));
-      return h("div", { class: "usage" }, h("h4", {}, head), bars, isSample && isSample() ? h("p", { class: "usample" }, "Sample data") : null);
+      return h("div", { class: "usage" }, h("h4", {}, head), bars, isSample && isSample() ? h("p", { class: "usample" }, "Demo data") : null);
     }
     return h("article", { class: "pcard feature", "aria-label": item.title },
       h("div", { class: "pmeta" }, h("span", { class: "pkind" }, item.kind)),

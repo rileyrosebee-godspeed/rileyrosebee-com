@@ -699,7 +699,7 @@ export function createDash(ctx) {
     el.rcard.replaceChildren(h("h3", {}, it.title), first ? h("p", {}, first) : null,
       h("p", { class: "rstat" }, it.count ? `Used ${it.count} ${it.count === 1 ? "time" : "times"} in 90 days. Last: ${fullDate(it.last)}.` : "Not used in the last 90 days."),
       names.length ? h("p", { class: "rgoals" }, `Goals: ${names.slice(0, 3).join(", ")}${names.length > 3 ? `, and ${names.length - 3} more` : ""}`) : null,
-      S().sampleAnswers ? h("p", { class: "rsample" }, "Sample data") : null, h("div", { class: "rrow" }, use, x));
+      S().sampleAnswers ? h("p", { class: "rsample" }, "Demo data") : null, h("div", { class: "rrow" }, use, x));
     el.rcard.hidden = false; use.focus({ preventScroll: true });
   }
 

@@ -4,7 +4,7 @@ import { h, addDays, daysBetween, longDate, shortDate, dayOfWeek, saved, SAVE_ER
 import { svg, COLORS } from "./flower.js?v=22";
 import { whyHere } from "./flower-geometry.js?v=2";
 import { renderGrowth } from "./growth.js?v=5";
-import { createDash } from "./dash.js?v=81";
+import { createDash } from "./dash.js?v=82";
 import { createGuide } from "./guide.js?v=4";
 import { createPrograms } from "./programs.js?v=3";
 
@@ -174,14 +174,14 @@ async function togglePractice(pid, day) {
 /* ---------- demo extras ---------- */
 
 function demoBanner() {
-  const reset = h("button", { type: "button", class: "linklike", id: "demo-reset" }, "Reset sample data");
+  const reset = h("button", { type: "button", class: "linklike", id: "demo-reset" }, "Reset demo data");
   let armed = false;
   reset.addEventListener("click", async () => {
-    if (!armed) { armed = true; reset.textContent = "Reset all sample data? Click again."; setTimeout(() => { armed = false; reset.textContent = "Reset sample data"; }, 5000); return; }
+    if (!armed) { armed = true; reset.textContent = "Reset all demo data? Click again."; setTimeout(() => { armed = false; reset.textContent = "Reset demo data"; }, 5000); return; }
     reset.disabled = true; reset.textContent = "Resetting";
     try { await api("POST", "demo/reset", {}); location.reload(); } catch { reset.disabled = false; armed = false; reset.textContent = "Couldn't reset. Try again."; }
   });
-  return h("div", { class: "demo-banner", role: "status" }, h("span", {}, "Sample data. Explore freely."), reset);
+  return h("div", { class: "demo-banner", role: "status" }, h("span", {}, "Demo data. Explore freely."), reset);
 }
 
 // Shown once per browser session. The copy comes from the server after login.
