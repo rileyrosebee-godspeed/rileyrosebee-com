@@ -115,8 +115,7 @@ export function createBloom(container, opts = {}) {
     lm.append(svg("rect", { x: f2(-W), y: f2(-H), width: f2(2 * W), height: f2(2 * H), fill: "#fff" })); defs.append(lm); labelMask = lm;
     { const dh = svg("rect", { x: f2(-2 * W), y: f2(H - cy + 6), width: f2(4 * W), height: f2(2 * H), fill: "#000" }); dh.style.filter = "blur(8px)"; lm.append(dh); }   // the sky echoes fade out before the dock, so no ring line crosses the verdict
     gLines.setAttribute("mask", `url(#${lmid})`); gPetal.setAttribute("mask", `url(#${lmid})`); atmos.setAttribute("mask", `url(#${lmid})`);
-    const sweep = svg("circle", { r: f2(3 * R), pathLength: 1, class: "b-sweep", mask: `url(#${mid})` });
-    defs.append(mask); ring.append(ringEl, sweep);
+        defs.append(mask); ring.append(ringEl);
     gLines.append(rest, seed, ring);
     // petal light: a faint radial light in each area's petal that rises as steps accumulate
     slots().forEach((d, i) => {

@@ -11,9 +11,9 @@
 .iamstack { display: none; list-style: none; margin: 0; padding: 0; }
 .iamstack .mdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--ac, var(--gold)); flex: none; }
 @media (max-width: 1099px) {
-  .stage { grid-template-rows: auto auto; align-content: center; row-gap: 13px; }
+  .stage { grid-template-rows: auto auto; grid-template-columns: minmax(0, 1fr); align-content: center; row-gap: 13px; }
   .stage > .figwrap { aspect-ratio: 1 / 1; height: auto; width: min(100%, calc(100dvh - var(--s5) - 6 * 26px - 40px)); justify-self: center; min-width: 0; grid-row: 1; }
-  .stage > .iamstack { grid-row: 2; display: flex; flex-direction: column; width: max-content; max-width: calc(100% - 26px); margin: 0 auto; padding: 0 0 8px; justify-self: center; }
+  .stage > .iamstack { grid-row: 2; display: flex; flex-direction: column; width: fit-content; max-width: calc(100% - 26px); margin: 0 auto; padding: 0 0 8px; justify-self: center; }
   .iamstack li { display: flex; align-items: center; gap: 10px; min-height: 26px; font: 400 17px/26px var(--serif); color: var(--ink); }
   .iamstack li.empty .it { color: color-mix(in srgb, var(--ink) 50%, transparent); }
   body.menu-open .iamstack, .dash:has(.is-gathered) .iamstack, body.drawer-open .iamstack { opacity: 0; pointer-events: none; }
@@ -85,3 +85,6 @@ body.menu-open .stage { filter: none; }
   /* order: the Line, My I ams, Goals, Guide, Settings */
   .mdash .mcard[aria-labelledby="mc-line"] { order: 1; } .mdash .mcard[aria-labelledby="mc-iam"] { order: 2; } .mdash .mcard[aria-labelledby="mc-goals"] { order: 3; } .mdash .mcard[aria-labelledby="mc-guide"] { order: 4; } .mdash .mcard[aria-labelledby="mc-set"] { order: 5; }
 }
+
+/* nothing sweeps or glows along the rings */
+.bloom .b-sweep, .bloom .b-pulse { display: none !important; }
