@@ -393,6 +393,8 @@ export function createBloom(container, opts = {}) {
      them one start time. Two easing curves, one duration scale (0.6, 1.0, 1.6, 2.6, 4.2 s). Opacity and transform only, except the
      three merged lattice paths, which draw with stroke-dashoffset. See private/art/flower/clarity/OPENING-SCORE.md. */
   const ARRIVE = "cubic-bezier(0.22, 1, 0.36, 1)", SOFT = "cubic-bezier(0.45, 0, 0.55, 1)";
+  // Ring growth: one soft start, one long tail. The next ring starts when the last is about 60% grown, which this curve reaches at 28% of its duration.
+  const GROW = "cubic-bezier(0.35, 0.6, 0.25, 1)", GROW_T60 = 0.28;
   let introRun = null, introActive = false, needBuild = false, needDraw = false, lastSig = "";
   const hubPre = hubImage ? new Promise((res) => { try { const im = new Image(); im.src = hubImage; (im.decode ? im.decode() : Promise.resolve()).then(res, res); } catch { res(); } }) : Promise.resolve();
   let lastChrome = [], goldG = null;
@@ -411,16 +413,17 @@ export function createBloom(container, opts = {}) {
       introRun = Promise.all(fs.map((a) => a.finished)).then(() => { fs.forEach((a) => { try { a.cancel(); } catch { /* ok */ } }); scheduleTravel(); }); return introRun;
     }
     introActive = true; root.classList.add("opening");
-    const all = [], will = [];
+    const all = [], will = [container]; container.style.willChange = "transform, opacity";   // one layer hint, on the container only; released when the opening ends
     const at = (el, from, t, dur, ease = ARRIVE, extra = {}) => {
       if (!el) return null;
       const kf = (Array.isArray(from) ? from : [from]).map((k, i, arr) => (arr.length === 1 ? { ...k, offset: 0 } : k)), a = el.animate(kf, { duration: dur * 1000, delay: t * 1000, easing: ease, fill: "both", ...extra });
       a.pause(); a.currentTime = 0; all.push(a); anims.add(a); if (el instanceof HTMLElement) { el.style.willChange = "opacity, transform"; will.push(el); }   // layer hints only for real boxes; SVG children gain nothing from them return a;
     };
     const dark = document.documentElement.dataset.theme === "dark";
-    // One conductor, about 4.2 s, transform and opacity only. Beats: 0.0 a point of light, 0.4 the first circle, 1.2 six circles drift out from the centre,
+    const TOTAL = 6.0;   // the rings need longer to grow smoothly than to snap: slower and smooth beats fast and choppy
+    // One conductor, about 6 s, transform and opacity only. Beats: 0.0 a point of light, 0.4 the first circle, 1.2 six circles drift out from the centre,
     // 2.2 the rest of the lattice unfolds ring by ring while colour washes outward, 3.4 the outer ring closes, the words rise, the person arrives at the point.
-    at(document.body, [{ opacity: dark ? 0.26 : 0.32 }, { opacity: 0 }], 0, 4.2, SOFT, { pseudoElement: "::before" });   // the dusk veil lifts over the whole ceremony
+    at(document.body, [{ opacity: dark ? 0.26 : 0.32 }, { opacity: 0 }], 0, TOTAL, SOFT, { pseudoElement: "::before" });   // the dusk veil lifts over the whole ceremony
     document.documentElement.classList.remove("opening-pending");   // the paused veil animation takes over in the same task, so the sky does not change
     // 1. stillness, then a pinprick of warm light at the exact centre that breathes once
     const gF = svg("g", { class: "b-flare", "aria-hidden": "true" }); world.append(gF); flareG = gF;
@@ -428,14 +431,17 @@ export function createBloom(container, opts = {}) {
     at(core, [{ opacity: 0, transform: "scale(.3)", offset: 0 }, { opacity: 1, transform: "scale(1)", offset: 0.03 }, { opacity: 1, transform: "scale(1.6)", offset: 0.08 }, { opacity: 1, transform: "scale(1)", offset: 0.16 }, { opacity: 0.9, transform: "scale(1)", offset: 0.8 }, { opacity: 0, transform: "scale(1)", offset: 0.95 }, { opacity: 0, transform: "scale(1)", offset: 1 }], 0, 4.0, SOFT);
     // the lattice: every circle travels from the centre (scale from zero about its own centre, plus the matching shift) in gold-white; its prism colour washes in by distance
     const gold = svg("g", { class: "b-gold", "aria-hidden": "true" }); gLines.append(gold); goldG = gold;
-    const place2 = (el, c, t, dur, ease = ARRIVE) => at(el, [{ transform: `translate(${f2(-c.x)}px, ${f2(-c.y)}px) scale(0)`, offset: 0 }, { transform: "translate(0px, 0px) scale(1)", offset: 1 }], t, dur, ease);
-    const circ = (c, id, real, t, dur, ease = ARRIVE) => {
+    // A transform animation that waits out a delay has no compositor layer until it starts, and the layer is then painted in the very frame it appears.
+    // So every transform animation here runs from the first frame and simply holds its first pose until its turn: the layers all exist before they are needed.
+    const hold = (el, a, b, t, dur, ease) => at(el, [{ transform: a, offset: 0 }, { transform: a, offset: t / TOTAL, easing: ease }, { transform: b, offset: (t + dur) / TOTAL }, { transform: b, offset: 1 }], 0, TOTAL, "linear");
+    const holdOp = (el, a, b, t, dur, ease) => at(el, [{ opacity: a, offset: 0 }, { opacity: a, offset: t / TOTAL, easing: ease }, { opacity: b, offset: (t + dur) / TOTAL }, { opacity: b, offset: 1 }], 0, TOTAL, "linear");   // same, for the ring fades
+    const place2 = (el, c, t, dur, ease = ARRIVE) => hold(el, `translate(${f2(-c.x)}px, ${f2(-c.y)}px) scale(0)`, "translate(0px, 0px) scale(1)", t, dur, ease);
+    const circ = (c, id, real, t, dur, ease = ARRIVE) => {   // one circle, used for the first two beats only (seven circles)
       if (!real) return;
       const gc = svg("circle", { cx: f2(c.x), cy: f2(c.y), r: f2(R), class: "b-gc", ...(real.getAttribute("mask") ? { mask: real.getAttribute("mask") } : {}) }); gold.append(gc);
       place2(gc, c, t, dur, ease); place2(real, c, t, dur, ease);
-      const w = 1.9 + Math.min(1, c.dist / (3 * R)) * 1.3;   // colour reaches the edge last
-      at(real, [{ opacity: 0, offset: 0 }], w, 0.9, SOFT);
-      at(gc, [{ opacity: 0.85 }, { opacity: 0 }], w, 0.9, SOFT);
+      const w = t + dur * 0.6, op = parseFloat(getComputedStyle(real).opacity) || 1;   // the colour arrives; both fades run from the first frame, like the transforms
+      holdOp(real, 0, op, w, 0.9, SOFT); holdOp(gc, 0.85, 0, w, 0.9, SOFT);
     };
     const by = (id) => gLines.querySelector(`[data-c="${id}"]`), ang = (c) => (((c.angle - geo.a0) % 360) + 360) % 360;
     const cs = geo.circles;
@@ -443,23 +449,42 @@ export function createBloom(container, opts = {}) {
     circ(cs[0], "c", by("c"), 0.4, 0.8, SOFT);   // an even, unhurried opening so the growth from the point can be seen
     // 3. six circles drift to their places, staggered clockwise from the top (1.2 to 2.2)
     cs.filter((c) => c.ring === "r1").sort((x, y) => ang(x) - ang(y)).forEach((c, i) => circ(c, c.id, by(c.id), 1.2 + i * 0.07, 0.65));
-    // 4. the remaining rings unfold outward, nearest first, each ring sweeping clockwise (2.2 to 3.4)
-    [["r2d", 2.2], ["r2a", 2.55]].forEach(([ring, t0]) => cs.filter((c) => c.ring === ring).sort((x, y) => ang(x) - ang(y)).forEach((c, i) => circ(c, c.id, by(c.id), t0 + i * 0.03, 0.62)));
-    // 5. the outer ring completes (2.9 to 3.9)
-    { const o = gLines.querySelector(".b-outer"); if (o) { const c = { x: 0, y: 0, dist: 3 * R }; circ(c, "ring", o, 2.9, 1.0); } }
+    // 4. the outer rings grow as ONE layer each (a gold copy and the coloured lattice), not circle by circle: about ten layers move in all, instead of a hundred.
+    //    Each ring starts when the one inside it is about 60% grown, and each takes longer than the last (1.7, 2.2, 2.9 s). Growth is scale about the centre plus opacity, nothing else.
+    const FAINT = 0.002;   // far below one step of 8 bit colour: invisible, but it keeps a ring's layer alive and rasterized before it is needed
+    const grown = [];   // wrappers to take apart when the opening ends
+    const ringLayer = (name, list, t, dur) => {
+      const real = list.map((c) => c.__el || by(c.id)).filter(Boolean); if (!real.length) return;
+      const g = svg("g", { class: "b-rg", "data-ring": name }), gg = svg("g", { class: "b-gr", "data-ring": name });
+      const first = real[0], home = first.parentNode; home.append(g); real.forEach((e) => g.append(e)); grown.push(g);
+      list.forEach((c) => { const e = c.__el || by(c.id); gg.append(svg("circle", { cx: f2(c.x), cy: f2(c.y), r: f2(c.r || R), class: "b-gc", ...(e.getAttribute("mask") ? { mask: e.getAttribute("mask") } : {}) })); });
+      gold.append(gg);
+      hold(g, "scale(0.02)", "scale(1)", t, dur, GROW); hold(gg, "scale(0.02)", "scale(1)", t, dur, GROW);   // one smooth curve, nothing piecewise: no kink in speed anywhere
+   // the gold copy fades in as it grows, so no ring ever starts abruptly. FAINT, not zero: the layer is painted during the quiet first beats, not in the frame it appears
+      const w = t + dur * 0.5;   // the colour washes in while the ring is still settling
+      holdOp(g, FAINT, 1, w, 1.1, SOFT);   // the lattice's own opacity is 1 here; each circle keeps its own (seed stronger than the rest)
+      at(gg, [{ opacity: FAINT, offset: 0 }, { opacity: FAINT, offset: t / TOTAL, easing: SOFT }, { opacity: 0.85, offset: (t + 0.8) / TOTAL }, { opacity: 0.85, offset: w / TOTAL, easing: SOFT }, { opacity: 0, offset: (w + 1.1) / TOTAL }, { opacity: 0, offset: 1 }], 0, TOTAL, "linear");   // the gold copy: fades in as it grows, holds, then gives way to the colour. One animation, running from the start
+      return t + dur * GROW_T60;
+    };
+    const ringOf = (r) => cs.filter((c) => c.ring === r);
+    let tNext = 1.75;   // about when the six circles are 60% in
+    tNext = ringLayer("r2d", ringOf("r2d"), tNext, 1.7);
+    tNext = ringLayer("r2a", ringOf("r2a"), tNext, 2.2);
+    // 5. the outer ring is the last and the slowest (it keeps its break around the area names)
+    { const o = gLines.querySelector(".b-outer"); if (o) ringLayer("outer", [{ id: "ring", x: 0, y: 0, r: 3 * R, __el: o }], tNext, 2.9); }
     // the sun rises, the petals warm (2.6 to 4.0)
-    at(sun, [{ opacity: 0, transform: `translateY(${f2(R * 3)}px)` }], 1.0, 2.6, ARRIVE);
-    at(gPetal, [{ opacity: 0 }], 2.6, 1.4, ARRIVE);
+    at(sun, [{ opacity: 0, transform: `translateY(${f2(R * 3)}px)` }], 1.0, 3.6, ARRIVE);
+    at(gPetal, [{ opacity: 0 }], 3.0, 2.2, ARRIVE);
     // 3.4 the area words and I AM lines rise one by one in a slow clockwise sweep
-    [...gLab.children].forEach((g, i) => at(g, { opacity: 0, transform: "translateY(6px)" }, 3.4 + i * 0.05, 0.55, ARRIVE));
+    [...gLab.children].forEach((g, i) => at(g, { opacity: 0, transform: "translateY(6px)" }, 4.5 + i * 0.05, 0.6, ARRIVE));
     // 3.7 the goal seeds appear last, the softest touch
     const gs = [...gGoals.children].sort((x, y) => Number(x.style.getPropertyValue("--k")) - Number(y.style.getPropertyValue("--k")));
-    gs.forEach((el, i) => at(el, { opacity: 0, transform: (el.dataset.t || "translate(0px, 0px)") + " scale(.94)" }, 3.7 + (gs.length > 1 ? i / (gs.length - 1) : 0) * 0.15, 0.35, ARRIVE));
+    gs.forEach((el, i) => at(el, { opacity: 0, transform: (el.dataset.t || "translate(0px, 0px)") + " scale(.94)" }, 4.8 + (gs.length > 1 ? i / (gs.length - 1) : 0) * 0.15, 0.4, ARRIVE));
     // 3.4 the point becomes the person: the headshot resolves at the centre where the light began
-    at(gHub, [{ opacity: 0, transform: "scale(.3)" }], 3.4, 0.8, ARRIVE);
-    chrome.forEach((e) => at(e, { opacity: 0, transform: "translateY(6px)" }, 3.6, 0.6, ARRIVE));
+    at(gHub, [{ opacity: 0, transform: "scale(.3)" }], 4.4, 0.9, ARRIVE);
+    chrome.forEach((e) => at(e, { opacity: 0, transform: "translateY(6px)" }, 4.7, 0.7, ARRIVE));
     let T0 = null, skipped = false;
-    const startAll = (t) => { T0 = t; all.forEach((a) => { try { a.startTime = t; } catch { /* ok */ } }); BL.start = performance.now(); [["point", 0], ["circle", 0.4], ["seed", 1.2], ["bloom", 2.2], ["arrival", 3.4]].forEach(([k, sec]) => setTimeout(() => { BL.marks[k] = performance.now(); }, sec * 1000)); };
+    const startAll = (t) => { T0 = t; all.forEach((a) => { try { a.startTime = t; } catch { /* ok */ } }); BL.start = performance.now(); [["point", 0], ["circle", 0.4], ["seed", 1.2], ["bloom", 1.75], ["arrival", 4.4]].forEach(([k, sec]) => setTimeout(() => { BL.marks[k] = performance.now(); }, sec * 1000)); };
     introRun = new Promise((res) => {
       const done = () => { BL.done = performance.now(); container.removeEventListener("pointerdown", skip); introActive = false; finishIntro(will, all); if (needBuild) { needBuild = false; needDraw = false; build(); } else if (needDraw) { needDraw = false; drawGoals(); } res(); };
       const skip = () => {   // fade to the finished state in 350 ms: every animation is sped up so it ends then, nothing snaps
@@ -486,6 +511,7 @@ export function createBloom(container, opts = {}) {
     all.forEach((a) => { try { a.cancel(); } catch { /* ok */ } anims.delete(a); }); will.forEach((e) => { e.style.willChange = ""; });
     if (flareG) { flareG.remove(); flareG = null; }
     if (goldG) { goldG.remove(); goldG = null; }
+    gLines.querySelectorAll(".b-rg").forEach((g) => { while (g.firstChild) g.parentNode.insertBefore(g.firstChild, g); g.remove(); });   // the ring layers were for the opening only
     scheduleTravel();
   }
 

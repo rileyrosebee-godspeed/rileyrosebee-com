@@ -1,8 +1,8 @@
-// Filmstrip of the opening: eight evenly spaced frames across the 4.2 s sequence, by seeking the paused animations exactly (no timing luck).
+// Filmstrip of the opening: eight evenly spaced frames across the 6 s sequence, by seeking the paused animations exactly (no timing luck).
 // Usage: PW_DIR=... node tests/flower/bloom-film.mjs <outdir> [theme]    Runs on scratch databases, no server.
 import { openLocal } from "./_local.mjs"; import fs from "node:fs";
 const out = process.argv[2], theme = process.argv[3] || "light"; fs.mkdirSync(out, { recursive: true });
-const T = [0.2, 0.75, 1.3, 1.85, 2.4, 2.95, 3.5, 4.1];
+const T = [0.3, 1.0, 1.8, 2.6, 3.4, 4.2, 5.0, 5.8];
 for (const [w, h, tag] of [[390, 844, "390"], [1440, 900, "1440"]]) {
   const { b, p, errs } = await openLocal(w, h, { hold: true, theme, mobile: w < 600, dpr: 1 });
   await p.waitForFunction(() => window.__held > 0, null, { timeout: 20000 }); await p.waitForTimeout(300);
