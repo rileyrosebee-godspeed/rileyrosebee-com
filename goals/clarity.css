@@ -36,6 +36,7 @@ body.menu-open .stage { filter: none; }
 .mdash .mcard > :not(.mk) + :not(.mk) { margin-top: 13px; }
 .mdash .mk { margin: 0 0 13px; padding-bottom: 8px; }
 .mdash .mcard.grow { flex: 1 1 0; }
+.mdash .mcard { align-items: stretch; }
 .mdash .mscroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .mdash .mdot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--ac, var(--gold)); flex: none; }
 .mdash .mact { min-height: 40px; }
