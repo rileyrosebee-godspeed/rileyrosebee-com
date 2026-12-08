@@ -30,7 +30,7 @@ const PROBE = (jumps) => `(() => {
 })();`;
 
 export async function record(browserType, base, o = {}) {
-  const { w = 1440, h = 900, dpr = 2, throttle = true, delay = {}, jumps = false, video = null, theme = "light", ms = 8000, pw: pass = process.env.GOALS_PASSWORD } = o;
+  const { w = 1440, h = 900, dpr = 2, throttle = true, delay = {}, jumps = false, css = "", video = null, theme = "light", ms = 8000, pw: pass = process.env.GOALS_PASSWORD } = o;
   const b = await pw[browserType].launch(EXES[browserType] ? { executablePath: EXES[browserType] } : {});
   const dir = video ? video : null; if (dir) fs.mkdirSync(dir, { recursive: true });
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, bypassCSP: true, ...(dir ? { recordVideo: { dir, size: { width: Math.min(w, 1280), height: Math.round(h * Math.min(w, 1280) / w) } } } : {}) });
@@ -43,6 +43,7 @@ export async function record(browserType, base, o = {}) {
   if (delay.photo) await p.route("**/api/headshot*", async (r) => { await new Promise((s) => setTimeout(s, delay.photo)); r.continue(); });
   if (delay.fonts) await p.route("**/fonts/**", async (r) => { await new Promise((s) => setTimeout(s, delay.fonts)); r.continue(); });
   await p.addInitScript(PROBE(jumps));
+  if (css) await p.addInitScript((c) => { document.addEventListener("DOMContentLoaded", () => { const st = document.createElement("style"); st.textContent = c; document.head.append(st); }); }, css);
   let cdp = null, m0 = null;
   if (browserType === "chromium") {
     cdp = await ctx.newCDPSession(p); await cdp.send("Performance.enable");

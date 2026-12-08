@@ -113,8 +113,8 @@ export function createBloom(container, opts = {}) {
     // a second mask clears the lattice, and the sky echoes, behind every area name: type on clean sky, no halo
     const lmid = `${prefix}lblmask`, lm = svg("mask", { id: lmid, maskUnits: "userSpaceOnUse", x: f2(-W), y: f2(-H), width: f2(2 * W), height: f2(2 * H) });
     lm.append(svg("rect", { x: f2(-W), y: f2(-H), width: f2(2 * W), height: f2(2 * H), fill: "#fff" })); defs.append(lm); labelMask = lm;
-    { const dh = svg("rect", { x: f2(-2 * W), y: f2(H - cy + 6), width: f2(4 * W), height: f2(2 * H), fill: "#000" }); dh.style.filter = "blur(8px)"; lm.append(dh); }   // the sky echoes fade out before the dock, so no ring line crosses the verdict
-    gLines.setAttribute("mask", `url(#${lmid})`); gPetal.setAttribute("mask", `url(#${lmid})`); atmos.setAttribute("mask", `url(#${lmid})`);
+    // (no dock any more: the old blurred clearing rect is gone, so the mask holds no filter and costs almost nothing to repaint)
+    if (root.classList.contains("compact")) { gLines.setAttribute("mask", `url(#${lmid})`); gPetal.setAttribute("mask", `url(#${lmid})`); atmos.setAttribute("mask", `url(#${lmid})`); } else { gLines.removeAttribute("mask"); gPetal.removeAttribute("mask"); atmos.removeAttribute("mask"); }
         defs.append(mask); ring.append(ringEl);
     gLines.append(rest, seed, ring);
     // petal light: a faint radial light in each area's petal that rises as steps accumulate
@@ -159,7 +159,9 @@ export function createBloom(container, opts = {}) {
         const py = Math.max(padY, (44 - bb.height) / 2), hit = svg("rect", { x: f2(bb.x - 21), y: f2(bb.y - py), width: f2(Math.max(bb.width + 30, 44)), height: f2(bb.height + 2 * py), class: "b-lhit", fill: "transparent" });
         g.prepend(hit);
         { const dot = svg("circle", { cx: f2(bb.x - 12), cy: f2(bb.y + bb.height / 2 - 0.5), r: 4, class: "b-ldot" }); dot.style.fill = areaColor(g.__d.id); g.append(dot); }
-        if (labelMask) { const hole = svg("rect", { x: f2(bb.x - 22), y: f2(bb.y - 8), width: f2(bb.width + 44), height: f2(bb.height + 16), rx: 7, fill: "#000" }); hole.style.filter = "blur(4px)"; labelMask.append(hole); }
+        if (labelMask && root.classList.contains("compact")) {   // a soft edge without a filter: a wide faint rect under a tight solid one
+          labelMask.append(svg("rect", { x: f2(bb.x - 26), y: f2(bb.y - 12), width: f2(bb.width + 52), height: f2(bb.height + 24), rx: 10, fill: "#000", "fill-opacity": "0.45" }), svg("rect", { x: f2(bb.x - 20), y: f2(bb.y - 7), width: f2(bb.width + 40), height: f2(bb.height + 14), rx: 7, fill: "#000" }));
+        }
       }
     });
     if (interactive) for (const g of gLab.children) { const go = () => { hideCard(); onPetal(g.__d.id); }; g.addEventListener("click", go); g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }); }
