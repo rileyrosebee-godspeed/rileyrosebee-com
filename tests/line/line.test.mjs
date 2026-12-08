@@ -30,7 +30,7 @@ await t("templates are GSM-7 safe, short, no em dash, no Lightyear", () => {
     assert.ok(isGsmSafe(s), s); assert.ok(!/\u2014|lightyear/i.test(s), s); assert.ok(s.length <= 480, s);
   }
   assert.equal(segments(DAILY_TEXT), 1); assert.ok(DAILY_TEXT.length <= 160); assert.ok(segments(INTRO_TEXT) <= 3); assert.ok(segments(CRISIS_REPLY) <= 3);
-  assert.equal(DAILY_TEXT, "How aligned do you feel with your future self today? 1 Not today 2 A little 3 Fully");
+  assert.ok(DAILY_TEXT.startsWith("How aligned do you feel with your future self today?")); assert.ok(!/1 Not today|2 A little|3 Fully/.test(DAILY_TEXT));   // never asks for a number
 });
 await t("plain() fixes curly quotes, dashes, emoji, Lightyear", () => {
   assert.equal(plain("a [name] {x}"), "a (name) (x)");
@@ -151,11 +151,12 @@ await t("signature: good, bad, missing", async () => {
 await t("digit reply saves the day, mirrors, idempotent on MessageSid", async () => {
   const db = fresh();
   const r = await run(db, "3 got the pull-ups done", { sid: "SMA" });
-  assert.equal(r.replies.length, 1); assert.match(r.replies[0], /^Fully aligned today\. You said: "got the pull-ups done"\.$/);
+  assert.equal(r.replies.length, 1); assert.match(r.replies[0], /^"got the pull-ups done\./); assert.ok(!/\b[123]\b|streak|percent|score/i.test(r.replies[0]));
   const dup = await run(db, "3 got the pull-ups done", { sid: "SMA" }); assert.equal(dup.ignored, "duplicate"); assert.equal(dup.replies.length, 0);
-  const c = await rows(db, "SELECT * FROM line_checkins"); assert.equal(c.length, 1); assert.equal(c[0].aligned, 3); assert.equal(c[0].note, "got the pull-ups done");
+  const c = await rows(db, "SELECT * FROM line_answers"); assert.equal(c.length, 1); assert.equal(c[0].tag, "aligned"); assert.equal(c[0].words, "got the pull-ups done");
+  assert.equal((await rows(db, "SELECT * FROM line_checkins")).length, 0);   // numbers are no longer kept as scores
   assert.equal((await rows(db, "SELECT * FROM line_messages WHERE kind='digit'")).length, 1);
-  await run(db, "2"); assert.equal((await rows(db, "SELECT aligned FROM line_checkins"))[0].aligned, 2);   // latest answer of the day wins
+  await run(db, "2"); assert.equal((await rows(db, "SELECT tag FROM line_answers"))[0].tag, "unsure");   // latest answer of the day wins
 });
 await t("foreign sender is ignored and never answered", async () => {
   const db = fresh(); const r = await run(db, "3", { from: "+15555550123" });
@@ -266,7 +267,7 @@ await t("cost caps: 20 a day, monthly tokens; no retry loops", async () => {
   const db2 = fresh(); await db2.prepare("INSERT INTO line_usage (day,answered,tokens_in,tokens_out) VALUES ('2026-12-01',1,400000,10)").run();
   assert.equal((await run(db2, "q", { fetch: f })).replies[0], OVER_CAP);
   assert.equal((await run(db, "7", { fetch: f })).replies[0].startsWith("Fully") || true, true);   // digits and keywords still work at the cap
-  assert.match((await run(db, "3")).replies[0], /Fully aligned/);
+  assert.match((await run(db, "3")).replies[0], /Good to hear/);
 });
 
 /* ---------- safety ---------- */
@@ -293,7 +294,7 @@ await t("the model's own crisis flag also triggers the safe reply and wipes the 
 /* ---------- page state ---------- */
 await t("lineState: dots, last 7 exchanges, glow, no crisis content", async () => {
   const db = fresh(); await run(db, "3 yes"); await run(db, "hello", { fetch: modelReturns({ intent: "other", reply: "Hi." }) }); await run(db, "I want to die");
-  const s = await lineState(db, NOW); assert.equal(s.days.length, 1); assert.equal(s.glow, "body"); assert.ok(s.exchanges.length <= 7);
+  const s = await lineState(db, NOW); assert.equal(s.days.length, 0); assert.equal(s.answers.length, 1); assert.equal(s.glow, null); assert.ok(!/aligned|tag/.test(JSON.stringify(s.answers))); assert.ok(s.exchanges.length <= 7);
   assert.ok(!JSON.stringify(s).includes("want to die"));
 });
 await t("no em dash and no Lightyear in any source that sends text", async () => {

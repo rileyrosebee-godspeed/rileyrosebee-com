@@ -4,7 +4,7 @@ import fs from "node:fs";
 const [base, out, sz = "1440x900,1288x900,1024x768,390x844,360x740", th = "light,dark"] = process.argv.slice(2); need(base); fs.mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ executablePath: EXE });
 for (const theme of th.split(",")) for (const s of sz.split(",")) {
-  const [w, h] = s.split("x").map(Number); const { ctx, p, errs } = await openOwner(b, base, w, h, theme); await p.waitForTimeout(1200);
+  const [w, h] = s.split("x").map(Number); const { ctx, p, errs } = await openOwner(b, base, w, h, theme); await p.waitForTimeout(2200);
   const t = `${theme === "light" ? "dawn" : "twilight"}-${s}`;
   await p.screenshot({ path: `${out}/landing-${t}.png` });
   await p.click(".dmenu"); await p.waitForTimeout(900); await p.screenshot({ path: `${out}/menu-${t}.png` });
