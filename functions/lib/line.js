@@ -54,6 +54,26 @@ const LEGAL_MED = /\b(you should (buy|sell|invest)|take \d+ ?mg|diagnos(is|e)|yo
 export function safeToSend(s) {
   return isGsmSafe(s) && s.length > 0 && s.length <= MAX_REPLY && !speaksFor(s) && !DISCOURAGES.test(s) && !LEGAL_MED.test(s) && !new RegExp(COMPANY, "i").test(s) && !/[\u2014]/.test(s);
 }
+// The hard rules every model reply must pass, on every channel. Returns the list of rules it breaks (empty when clean).
+// raw is what the model wrote, before it was cleaned; said is what he wrote, so a number he used himself is allowed back.
+export const REPLY_LIMIT = 320;
+export const FALLBACK_REPLY = "I'm here.";
+const HYPE = /great job|amazing|awesome|incredible|fantastic|proud of you|so proud|you'?ve got this|you got this|crush it|journey|killing it/i;
+const COUNTS = /\bstreaks?\b|\btiers?\b|\bscores?\b|\bpercent(age)?\b|%|\bdays? running\b|\bpoints?\b/i;
+export function brokenRules(raw, said = "") {
+  const t = String(raw || ""), c = plain(t), out = [];
+  if (c.length > REPLY_LIMIT) out.push("over_320");
+  if ((t.match(/\?/g) || []).length > 1) out.push("more_than_one_question");
+  if (/\p{Extended_Pictographic}/u.test(t)) out.push("emoji");
+  if (HYPE.test(c) || (t.match(/!/g) || []).length > 1) out.push("hype");
+  if (COUNTS.test(c)) out.push("counts_or_scores");
+  const nums = c.match(/\d+/g) || []; if (nums.some((n) => !String(said).includes(n))) out.push("numbers");
+  if (speaksFor(c)) out.push("claims_to_be_or_speak_for_a_person");
+  if (new RegExp(COMPANY, "i").test(t)) out.push("names_the_company");
+  if (!c) out.push("empty");
+  return out;
+}
+
 export function finalize(s, fallback = UNAVAILABLE, max = MAX_REPLY) {
   const t = clip(plain(s), max);
   return safeToSend(t) ? t : fallback;

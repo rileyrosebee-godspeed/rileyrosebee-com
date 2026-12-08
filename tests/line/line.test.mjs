@@ -1,7 +1,7 @@
 // The Line: unit and database tests. Run: node tests/line/line.test.mjs
 import assert from "node:assert/strict";
 import {
-  DAILY_TEXT, INTRO_TEXT, OVER_CAP, UNAVAILABLE, CRISIS_REPLY, STRUGGLE_Q, HELP_TEXT, CONSENT_TEXT, isGsmSafe, segments, plain, parseReply, keyword, crisisPhrase,
+  DAILY_TEXT, INTRO_TEXT, OVER_CAP, UNAVAILABLE, CRISIS_REPLY, STRUGGLE_Q, HELP_TEXT, CONSENT_TEXT, isGsmSafe, FALLBACK_REPLY, segments, plain, parseReply, keyword, crisisPhrase,
   dueNow, denver, parseTime, twilioSignature, validSignature, finalize, safeToSend, clip,
 } from "../../functions/lib/line.js";
 import { handleInbound, runDaily, sendLogged, lineState } from "../../functions/lib/line-handler.js";
@@ -243,11 +243,13 @@ await t("struggle reply is the model words, no forced question", async () => {
   const db = fresh(); const r = await run(db, "I am struggling with the book", { fetch: modelReturns({ intent: "struggle", reply: "Open the file and read the last page you wrote." }) });
   assert.ok(!r.replies[0].includes(STRUGGLE_Q)); assert.ok(r.replies[0].length <= 480);
 });
-await t("replies are cut to 480 and cleaned; unsafe model text becomes the fallback", async () => {
+await t("a reply that breaks a hard rule is written again once; if it still breaks one, the shortest safe reply goes out", async () => {
   const db = fresh();
   const long = await run(db, "tell me more", { fetch: modelReturns({ intent: "question", reply: "Sentence one is here. ".repeat(60) + " \u2014 caf\u00E9 \uD83D\uDE00" }) });
-  assert.ok(long.replies[0].length <= 480 && isGsmSafe(long.replies[0]));
-  const bad = await run(db, "what would she think", { fetch: modelReturns({ intent: "question", reply: "Susanne says you should quit." }) }); assert.equal(bad.replies[0], UNAVAILABLE);
+  assert.equal(long.replies[0], FALLBACK_REPLY);
+  const bad = await run(db, "what would she think", { fetch: modelReturns({ intent: "question", reply: "Susanne says you should quit." }) }); assert.equal(bad.replies[0], FALLBACK_REPLY);
+  const v = await rows(db, "SELECT rule, attempt, action FROM line_violations ORDER BY id");
+  assert.ok(v.some((r) => r.rule === "over_320" && r.attempt === 1 && r.action === "regenerated") && v.some((r) => r.attempt === 2 && r.action === "fallback"));
 });
 await t("model or key unavailable: says so, logs it, never silent", async () => {
   const db = fresh();
