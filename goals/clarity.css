@@ -188,3 +188,6 @@ body.menu-open .stage { filter: none; }
 /* Before the opening starts the sky is already in its first state (the dusk veil), so the page never flashes from one sky to another */
 html.opening-pending body::before { opacity: 0.32; }
 :root[data-theme="dark"].opening-pending body::before { opacity: 0.26; }
+/* The body fills the screen from the first paint, so the sky is painted before any script runs */
+html { min-height: 100%; }
+body { min-height: 100vh; min-height: 100dvh; }
