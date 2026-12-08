@@ -309,11 +309,9 @@ export function createBloom(container, opts = {}) {
   }
   function ripple(p) {
     haptic(); if (reduce()) return;
-    for (let i = 0; i < 3; i++) {
-      const r = svg("circle", { cx: f2(p.x), cy: f2(p.y), r: 4, class: "b-ripple" }); gFx.append(r);
-      const a = r.animate([{ r: 4, opacity: 0.7 }, { r: f2(R * (1.1 + i * 0.5)), opacity: 0 }], { duration: 1400 + i * 260, delay: i * 180, easing: "cubic-bezier(.22,.61,.36,1)", fill: "forwards" });
-      a.onfinish = () => r.remove(); anims.add(a);
-    }
+    const r = svg("circle", { cx: f2(p.x), cy: f2(p.y), r: f2(R * 0.5), class: "b-ripple" }); r.style.transformBox = "fill-box"; r.style.transformOrigin = "center"; gFx.append(r);
+    const a = r.animate([{ transform: "scale(.4)", opacity: 0.6 }, { transform: "scale(2.2)", opacity: 0 }], { duration: 1600, easing: ARRIVE, fill: "forwards" });
+    a.onfinish = () => r.remove(); anims.add(a);
   }
   const haptic = () => { try { if (navigator.vibrate) navigator.vibrate(8); } catch { /* none */ } };
   function travelOnce() {
@@ -510,9 +508,9 @@ export function createBloom(container, opts = {}) {
       haptic(); if (reduce()) { luminosity(); return; }
       const i = slots().findIndex((d) => d && d.id === id); if (i < 0) return; const c = geo.circles[1 + i];
       const e = svg("circle", { cx: f2(c.x), cy: f2(c.y), r: f2(R * 0.2), class: "b-bloom" }); gFx.append(e);
-      const a = e.animate([{ r: f2(R * 0.2), opacity: 0.8, transform: "translateY(0)" }, { r: f2(R * 0.9), opacity: 0, transform: `translateY(${f2(-R * 0.25)}px)` }], { duration: 1800, easing: "cubic-bezier(.22,.61,.36,1)", fill: "forwards" }); a.onfinish = () => e.remove();
+      e.style.transformBox = "fill-box"; e.style.transformOrigin = "center"; const a = e.animate([{ opacity: 0.6, transform: "scale(1)" }, { opacity: 0, transform: "scale(4.5)" }], { duration: 1600, easing: ARRIVE, fill: "forwards" }); a.onfinish = () => e.remove();
     },
-    pulseHub() { if (reduce()) return; const e = svg("circle", { r: f2(R * 0.3), class: "b-ripple" }); gHub.append(e); const a = e.animate([{ r: f2(R * 0.3), opacity: 0.8 }, { r: f2(R * 0.9), opacity: 0 }], { duration: 1500, easing: "cubic-bezier(.22,.61,.36,1)", fill: "forwards" }); a.onfinish = () => e.remove(); },
+    pulseHub() { if (reduce()) return; const e = svg("circle", { r: f2(R * 0.3), class: "b-ripple" }); gHub.append(e); e.style.transformBox = "fill-box"; e.style.transformOrigin = "center"; const a = e.animate([{ opacity: 0.6, transform: "scale(1)" }, { opacity: 0, transform: "scale(3)" }], { duration: 1600, easing: ARRIVE, fill: "forwards" }); a.onfinish = () => e.remove(); },
     domainProgress: () => prog, overall: () => overallV,
     positions: () => pos, geometry: () => geo, size: () => ({ W, H, R, cx, cy }),
     destroy() { ro.disconnect(); timers.forEach(clearTimeout); anims.forEach((a) => { try { a.cancel(); } catch { /* ok */ } }); root.remove(); card.remove(); iamLayer.remove(); },

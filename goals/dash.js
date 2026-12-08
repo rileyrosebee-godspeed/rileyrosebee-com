@@ -1,7 +1,7 @@
 // The dashboard shell: top bar, Today panel, the flower, Next Move, Scoreboard, the 13 week quilt, overlays and the mobile sheet.
 // It reads state through ctx.getS() and writes only through the ctx functions, so every save goes down the same paths as before.
 import { h, addDays, daysBetween, shortDate, longDate, dayOfWeek, reducedMotion } from "./util.js?v=2";
-import { createBloom, svg } from "./bloom.js?v=57";
+import { createBloom, svg } from "./bloom.js?v=58";
 const colorOf = (d) => (d && d.color) || "#C9A24A";
 import { paceStat } from "./growth.js?v=5";
 import { whyHere, fullDate, RING_YEARS } from "./flower-geometry.js?v=2";
@@ -112,8 +112,15 @@ export function createDash(ctx) {
             el.themeBtn = h("button", { type: "button", class: "mact", id: "theme-toggle", "aria-label": "Switch theme" }, "Twilight"),
             ctx.demoBar || null, act("lock", "Lock"))))));
     el.top = top;
+    let menuFade = null;
     const setMenu = (o) => {
-      el.nav.hidden = !o; el.menuBtn.setAttribute("aria-expanded", String(o)); document.body.classList.toggle("menu-open", o);
+      el.menuBtn.setAttribute("aria-expanded", String(o)); document.body.classList.toggle("menu-open", o);
+      menuFade?.cancel(); menuFade = null;
+      if (o) { el.nav.hidden = false; }
+      else if (!el.nav.hidden && !matchMedia("(prefers-reduced-motion: reduce)").matches) {   // closes with the same 0.6 s fade it opened with
+        menuFade = el.nav.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, easing: "cubic-bezier(0.45, 0, 0.55, 1)", fill: "forwards" });
+        const mf = menuFade; mf.onfinish = () => { if (menuFade === mf) { el.nav.hidden = true; mf.cancel(); menuFade = null; } };
+      } else el.nav.hidden = true;
       if (o) { fillMenu(); (el.nav.querySelector("button") || el.mClose).focus({ preventScroll: true }); } else if (menuReturn) { menuReturn.focus?.({ preventScroll: true }); }
     };
     let menuReturn = null;
