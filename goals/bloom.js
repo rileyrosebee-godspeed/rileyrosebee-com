@@ -19,6 +19,7 @@ const toLch = (h) => { const [r, g, b] = hex(h).map((x) => lin(x / 255)); const 
 const fromLch = ([L, C, H]) => { const a = C * Math.cos((H * Math.PI) / 180), b = C * Math.sin((H * Math.PI) / 180), l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, sc = (L - 0.0894841775 * a - 1.291485548 * b) ** 3; const rgb = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * sc, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * sc, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * sc]; return "#" + rgb.map((x) => Math.round(Math.max(0, Math.min(1, gam(Math.max(0, x)))) * 255).toString(16).padStart(2, "0")).join(""); };
 const lchMix = (a, b, t) => { const A = toLch(a), B = toLch(b); let dh = B[2] - A[2]; if (dh > 180) dh -= 360; if (dh < -180) dh += 360; return fromLch([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + dh * t]); };
 const AREA_FALLBACK = { wealth: "#C99A1E", craft: "#1F9E78", connection: "#2E86D1", home: "#D8508A", body: "#EB7424", contribution: "#7B5CC8" };
+const STACK_W = 880, IAM_FS = 18, IAM_LH = 22;
 export const AREA_ANGLE = (i) => -90 + 60 * i;
 
 export function createBloom(container, opts = {}) {
@@ -59,15 +60,25 @@ export function createBloom(container, opts = {}) {
   const avg = (l) => l.reduce((s, g) => s + (g.progress || 0), 0) / l.length;
 
   /* ---------- sizing ---------- */
+  let iamLines = [], labLines = 1, labH = 56;
+  const iamText = (d) => ((d && d.declaration) || "").trim() || "I am ...";
+  // at most two lines of about 28 characters, so a long statement never runs off the page
+  function wrapIam(t) { if (t.length <= 28) return [t]; const w = t.split(" "); let a = ""; while (w.length && (a + " " + w[0]).trim().length <= 28) a = (a + " " + w.shift()).trim(); let b = w.join(" "); if (b.length > 30) b = b.slice(0, 29).trimEnd() + "\u2026"; return b ? [a, b] : [a]; }
   function measure() {
     W = container.clientWidth; H = container.clientHeight;
     if (!W || !H) return false;
     // the outer ring (3R) with a small margin is the largest thing that fits; area names sit on the ring itself
-    const compact = W < 640; root.classList.toggle("compact", compact);
+    const compact = W < STACK_W; root.classList.toggle("compact", compact);
     const fs0 = compact ? 12.5 : 14;
     const longest = Math.max(8, ...slots().map((d) => (d ? d.label.length : 0)));
-    const half = longest * fs0 * 1.02 + 40;
-    R = compact ? Math.min(Math.min(W, H) / 2 / 3.1, (W / 2 - 4) / 3) : Math.max(30, Math.min(Math.min(W, H) / 2 / 3.14, (W / 2 - half) / 2.6));
+    iamLines = slots().map((d) => (d ? wrapIam(iamText(d)) : [])); labLines = Math.max(1, ...iamLines.map((l) => l.length));
+    if (compact) R = Math.min(Math.min(W, H) / 2 / 3.1, (W / 2 - 4) / 3);
+    else {
+      // the I am statements sit just outside the ring, so the flower leaves room for them on the sides, above and below
+      const stW = Math.max(longest * fs0 * 1.1, ...iamLines.flat().map((t) => t.length * IAM_FS * 0.5));
+      labH = 52 + (labLines - 1) * IAM_LH;
+      R = Math.max(30, Math.min(H / 2 / 3.14, (W / 2 - stW - 34) / 2.6, (H - 2 * labH) / 6));
+    }
     cx = W / 2; cy = H / 2;
     geo = flowerGeometry(R);
     root.setAttribute("viewBox", `0 0 ${W} ${H}`);
@@ -117,35 +128,35 @@ export function createBloom(container, opts = {}) {
       if (interactive) hit.addEventListener("click", () => { if (gathered) return; hideCard(); onPetal(d.id); });
       gPetal.append(lit, hit);
     });
-    // area names on the ring: small spaced caps, a tiny tinted dot, nothing else
-    const fs = W < 640 ? 12.5 : 14;
+    // area names and their I am statements sit just outside the ring: name in small spaced caps, the statement in serif beneath it
+    const comp = W < STACK_W, fs = comp ? 12.5 : 14;
     gLab.style.setProperty("--lab", `${fs}px`);
     slots().forEach((d, i) => {
-      if (!d) return; const a = AREA_ANGLE(i), c = Math.cos((a * Math.PI) / 180), sn = Math.sin((a * Math.PI) / 180), x = c * 3 * R, y = sn * 3 * R, side = Math.abs(c) > 0.5, comp = W < 640;
-      // top and bottom names sit in a gap of the ring; side names sit outside it (inside it on a phone, so the flower can fill the screen)
-      const anchor = !side ? "middle" : (c < 0) === comp ? "start" : "end", gx = !side ? x : x + (c < 0 ? -1 : 1) * (comp ? -12 : 20) * 1;
-      const g = svg("g", { class: "b-lab" + (side ? " side" : ""), "data-d": d.id, role: "button", tabindex: interactive ? 0 : -1, "aria-label": `${d.label}. Open this area.` });
-      const t = svg("text", { x: f2(gx), y: f2(y + fs * 0.36), "text-anchor": anchor, class: "b-name" }); t.textContent = d.label;
-      g.append(t); gLab.append(g);
+      if (!d) return; const a = AREA_ANGLE(i), c = Math.cos((a * Math.PI) / 180), sn = Math.sin((a * Math.PI) / 180), x = c * 3 * R, y = sn * 3 * R, side = Math.abs(c) > 0.5;
+      const g = svg("g", { class: "b-lab" + (side ? " side" : ""), "data-d": d.id, role: "button", tabindex: interactive ? 0 : -1, "aria-label": `${d.label}. ${(d.declaration || "").trim() || "Write your I am."} Open this area.` });
+      let gx, ny, anchor, lines = iamLines[i] || [];
+      if (comp) { anchor = !side ? "middle" : c < 0 ? "start" : "end"; gx = !side ? x : x + (c < 0 ? 12 : -12); ny = y + fs * 0.36; }
+      else if (side) { anchor = c < 0 ? "end" : "start"; gx = x + (c < 0 ? -22 : 22); ny = y - (lines.length * IAM_LH) / 2 + 2; }
+      else { anchor = "middle"; gx = x; ny = sn < 0 ? y - 14 - lines.length * IAM_LH - 8 : y + 28; }
+      const t = svg("text", { x: f2(gx), y: f2(ny), "text-anchor": anchor, class: "b-name" }); t.textContent = d.label;
+      g.append(t);
+      if (!comp) {
+        const m = svg("text", { x: f2(gx), "text-anchor": anchor, class: "b-iam" + ((d.declaration || "").trim() ? "" : " empty") });
+        lines.forEach((ln, k) => { const ts = svg("tspan", { x: f2(gx), y: f2(ny + 24 + k * IAM_LH) }); ts.textContent = ln; m.append(ts); });
+        g.append(m);
+      }
+      gLab.append(g);
       g.__t = t; g.__x = gx; g.__y = y; g.__d = d; g.__side = side;
     });
     const nodePts = latticeNodes(geo).map((n) => [n.x, n.y, 0]);
     requestAnimationFrame(() => {
-      const holes = [];
       for (const g of gLab.children) {
-        const t = g.__t; if (!t || !t.getBBox) continue; let bb = t.getBBox(); const padY = 8;
-        if (g.__side) { // slide the name along the ring until no seed or lattice crossing sits under it or its dot
-          const pts = nodePts.concat(Object.values(pos || {}).map((q) => [q.x, q.y, 1])), hit = (dy) => pts.reduce((n, q) => n + (q[0] > bb.x - 16 - (q[2] ? 16 : 0) && q[0] < bb.x + bb.width + 6 + (q[2] ? 16 : 0) && q[1] > bb.y + dy - 4 - (q[2] ? 14 : 0) && q[1] < bb.y + dy + bb.height + 4 + (q[2] ? 14 : 0) ? (q[2] ? 2 : 1) : 0), 0);
-          let best = 0, bs = hit(0); for (const dy of [7, -7, 14, -14, 21, -21, 28, -28, 36, -36]) { const sc = hit(dy) + Math.abs(dy) / 40; if (sc < bs) { bs = sc; best = dy; } }
-          if (best) { t.setAttribute("y", f2(+t.getAttribute("y") + best)); g.__y += best; bb = t.getBBox(); }
-        }
+        const t = g.__t; if (!t || !t.getBBox) continue; const bb = t.getBBox(), padY = 8;
         const py = Math.max(padY, (44 - bb.height) / 2), hit = svg("rect", { x: f2(bb.x - 21), y: f2(bb.y - py), width: f2(Math.max(bb.width + 30, 44)), height: f2(bb.height + 2 * py), class: "b-lhit", fill: "transparent" });
         g.prepend(hit);
         { const dot = svg("circle", { cx: f2(bb.x - 12), cy: f2(bb.y + bb.height / 2 - 0.5), r: 4, class: "b-ldot" }); dot.style.fill = areaColor(g.__d.id); g.append(dot); }
         if (labelMask) { const hole = svg("rect", { x: f2(bb.x - 22), y: f2(bb.y - 8), width: f2(bb.width + 44), height: f2(bb.height + 16), rx: 7, fill: "#000" }); hole.style.filter = "blur(4px)"; labelMask.append(hole); }
-        if (!g.__side) holes.push(svg("rect", { x: f2(bb.x - 27), y: f2(bb.y - 5), width: f2(bb.width + 42), height: f2(bb.height + 8), fill: "#000" }));
       }
-      const m = defs.querySelector(`#${prefix}ringmask`); if (m) holes.forEach((h) => m.append(h));
     });
     if (interactive) for (const g of gLab.children) { const go = () => { hideCard(); onPetal(g.__d.id); }; g.addEventListener("click", go); g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }); }
     drawHub();
@@ -171,7 +182,7 @@ export function createBloom(container, opts = {}) {
   /* ---------- the signet ---------- */
   function drawHub() {
     gHub.replaceChildren();
-    const r = W < 640 ? 28 : 34;
+    const r = W < STACK_W ? 30 : 36;   // 60 px on a phone, 72 px on a desktop
     const cp = svg("clipPath", { id: `${prefix}hc` }); cp.append(svg("circle", { r: f2(r) })); defs.append(cp);
     const mono = svg("text", { x: 0, y: f2(r * 0.34), "text-anchor": "middle", class: "b-mono", "font-size": f2(r * 1.05) }); mono.textContent = (monogram || centerName || "R").slice(0, 1).toUpperCase();
     const ringC = svg("circle", { r: f2(r), class: "b-hubring" });
@@ -189,7 +200,7 @@ export function createBloom(container, opts = {}) {
   let hubLabel = "Open my I am";
 
   /* ---------- goals ---------- */
-  const dotLabel = (g) => `${g.name}, ${label(g.domain)}, due ${fullDate(g.due)}, ${g.status === "done" ? "done" : (g.progress || 0) + " percent"}`;
+  const dotLabel = (g) => `${g.name}, ${label(g.domain)}, due ${fullDate(g.due)}, ${g.status === "done" ? "done" : "open"}`;
   function warmth(g) { const p = pos[g.id]; if (!p) return 0; return Math.max(0, Math.min(1, 1 - Math.hypot(p.x, p.y) / (3 * R))); }
   function drawGoals() {
     gGoals.replaceChildren(); gArcs.replaceChildren(); defs.querySelectorAll(".b-sgd").forEach((e) => e.remove());
@@ -447,6 +458,7 @@ export function createBloom(container, opts = {}) {
   const api = {
     root, el: root,
     setDomains(d) { domains = d; },
+    refreshLabels() { hideCard(); build(); },
     update(g, v = {}) {
       goals = g; const prevFocus = view.focusDomain; view = { ...view, ...v, inset: v.inset || view.inset };
       if (!W && !measure()) return;
