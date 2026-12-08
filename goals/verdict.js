@@ -12,5 +12,5 @@ export function verdictFor(goals, today) {
   if (slipped) return `${slipped.name} was due ${fullDate(slipped.due)}. Move it or finish it.`;
   const soon = addDays(today, 90);
   const g = live.filter((x) => x.due <= soon).sort(byDue)[0] || live.filter((x) => x.tier === 0).sort(byDue)[0] || live.slice().sort(byDue)[0];
-  return `Next up: ${g.name}, due ${fullDate(g.due)}.`;
+  return `Focus: ${g.name}, due ${fullDate(g.due)}.`;
 }

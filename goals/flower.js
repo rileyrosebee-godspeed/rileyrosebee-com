@@ -120,10 +120,10 @@ export function createFlower(container, opts) {
     gLab.append(lg); labEls.push({ lg, text, x, y, afill, arcPath, A0 });
   }
 
-  // ---- hub: momentum number, check-in ring, name ----
+  // ---- hub: momentum number, day ring, name ----
   const HUB = 0.5 * R, RING = HUB + 5, ringC = 2 * Math.PI * RING;
   const hubBtn = svg("g", { class: "hubbtn" });
-  if (dashboard) { hubBtn.setAttribute("tabindex", "0"); hubBtn.setAttribute("role", "button"); hubBtn.setAttribute("aria-label", "Open today's check-in"); }
+  if (dashboard) { hubBtn.setAttribute("tabindex", "0"); hubBtn.setAttribute("role", "button"); hubBtn.setAttribute("aria-label", "Open today"); }
   hubBtn.append(svg("circle", { cx: 0, cy: 0, r: RING + 6, fill: "transparent", class: "hubhit" }));
   hubBtn.append(svg("circle", { cx: 0, cy: 0, r: RING, class: "hub-track" }));
   const hubProg = svg("circle", { cx: 0, cy: 0, r: RING, class: "hub-prog", "stroke-dasharray": `0 ${f2(ringC)}`, transform: "rotate(-90)" });
@@ -428,7 +428,7 @@ export function createFlower(container, opts) {
     domainProgress: () => ({ ...prog }),
     farProgress: () => ({ ...far }),
     overall: () => overall,
-    // today's check-in completion, 0 to 1. Lights the center circle.
+    // today's completion, 0 to 1. Lights the center circle.
     setCenter(level) { centerLevel = level; compute(model.goals); paintLight(); },
     setHub({ number = "", ring = 0, label = "" } = {}) {
       hubNum.textContent = number;

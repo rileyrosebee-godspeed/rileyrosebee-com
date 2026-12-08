@@ -178,7 +178,7 @@ Intents: new_goal, achievement, struggle, stuck, draft, question, other.
 - new_goal: if the area or due date is missing, ask ONE question and propose nothing. Otherwise propose add_goal with name, domain (an id from the list), bridge (domain id or null), due (YYYY-MM-DD), tier (0 core, 1, 2). Leave reply empty; the system words the confirmation.
 - achievement: one specific line using what he said and what it took. If it matches a live goal, propose complete_goal with that goal_id and keep reply to the celebration only; the system asks him to confirm. If no goal matches, set win to a short plain statement of the win and offer once to turn it into a goal.
 - struggle: one grounding move tied to his goals, then exactly this question: ${STRUGGLE_Q}
-- stuck: the smallest next step on the nearest-due core goal, doable in under ten minutes, then ask what would make it easier.
+- stuck: the smallest first move on the nearest-due core goal, doable in under ten minutes, then ask what would make it easier.
 - draft: he asked for a message to a person. Write a short, specific, respectful message he can send, using only what he gives and what is in his goals. One clear ask and an acknowledgement of their time. It is only returned to him.
 - question: answer from his goals and the method excerpts. "What is one thing I can do today" gets one concrete action on the nearest-due core goal.
 Output ONLY compact JSON: {"intent":"...","reply":"...","proposal":null or {"type":"add_goal","name":"","domain":"","bridge":null,"due":"","tier":1} or {"type":"complete_goal","goal_id":""},"win":"","portrait":[{"facet":"","text":""}],"crisis":false}

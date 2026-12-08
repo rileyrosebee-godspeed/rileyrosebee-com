@@ -33,7 +33,7 @@ export function createDash(ctx) {
   // A day qualifies when 80 percent of the active practices are done. Same rule as the Act streak.
   const answeredOn = (day) => (S().answers || []).some((a) => a.day === day && !a.sample);
   function dayQualifies(day) {
-    if (answeredOn(day)) return true;   // answering the daily question completes the check-in
+    if (answeredOn(day)) return true;   // answering the daily question completes the day
     const act = active(), need = Math.ceil(act.length * 0.8);
     return need > 0 && act.filter((p) => checked(p.id, day)).length >= need;
   }
@@ -69,8 +69,8 @@ export function createDash(ctx) {
   const daysThisWeek = () => { const s = S(); let n = 0; for (let d = s.weekStart; d <= s.today; d = addDays(d, 1)) if (dayQualifies(d)) n++; return n; };
   const isoWeek = (iso) => { const [y, m, d] = iso.split("-").map(Number); const t = new Date(Date.UTC(y, m - 1, d)); const dn = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - dn + 3); const f = new Date(Date.UTC(t.getUTCFullYear(), 0, 4)); return 1 + Math.round(((t - f) / 86400000 - 3 + ((f.getUTCDay() + 6) % 7)) / 7); };
   const focusGoalId = () => lsGet(`goals_focus_${S().today}`);
-  // Check-in steps for today: 1 focus picked (this device), 2 practices at the 80 percent line, 3 a gratitude or win logged.
-  // The practice step counts as done at three practices (or all of them if there are fewer). That is a check-in. The streak uses the stricter 80 percent rule.
+  // Steps for today: 1 focus picked (this device), 2 practices at the 80 percent line, 3 a gratitude or win logged.
+  // The practice step counts as done at three practices (or all of them if there are fewer). That is a full day. The streak uses the stricter 80 percent rule.
   const CHECKIN_MIN = 3;
   function steps() {
     const list = practiceList().filter((p) => !AUTO[p.id]), n = list.filter((p) => checked(p.id, S().today)).length;
@@ -127,7 +127,7 @@ export function createDash(ctx) {
       if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
     });
     el.nav.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && !["demo-reset", "theme-toggle", "menu-close"].includes(b.id) && !b.dataset.keep) setMenu(false); });
-    const nav = (id, fn) => el.nav.querySelector("#" + id)?.addEventListener("click", fn);   // dormant buttons (progress, review, check in) are not in the Menu for now
+    const nav = (id, fn) => el.nav.querySelector("#" + id)?.addEventListener("click", fn);   // dormant buttons (progress, review, today) are not in the Menu for now
     nav("open-history", () => ctx.openRoute("review/journal"));
     nav("open-growth", () => ctx.openRoute("growth"));
     nav("open-review", () => ctx.openRoute("review"));
@@ -175,12 +175,12 @@ export function createDash(ctx) {
     el.moving = h("div", { class: "lmove" });
     el.stage = h("section", { class: "stage", "aria-label": "Flower of goals" }, h("div", { class: "figwrap" }, figure), el.filterChip, el.emptyNote, el.iams = h("ul", { class: "iamstack", "aria-label": "I am" }), el.sr);
 
-    // Next step, Progress and the 13 week quilt live in the Progress panel behind Menu.
+    // Focus, Progress and the 13 week quilt live in the Progress panel behind Menu.
     el.next = h("section", { class: "card dcard", "aria-labelledby": "nx-t" });
     el.score = h("section", { class: "card dcard", "aria-labelledby": "sc-t" });
     el.quilt = h("section", { class: "card dcard dquilt", "aria-labelledby": "ql-t" });
     el.progWrap = h("div", { class: "progwrap" }, el.next, el.score, el.quilt);
-    // Today's plan is a panel that opens from Check in, never permanent furniture.
+    // Today's plan is a panel that opens from Today, never permanent furniture.
     el.tclose = h("button", { type: "button", class: "btn small", id: "today-close" }, "Close");
     el.tclose.addEventListener("click", () => closeToday());
     el.tback = h("div", { class: "tback", hidden: true }); el.tback.addEventListener("click", () => closeToday());
@@ -188,7 +188,7 @@ export function createDash(ctx) {
     el.moreBtn = h("button", { type: "button", class: "dlink qmore", id: "q-more", "aria-expanded": "false" }, "Today's plan");
     el.moreBtn.addEventListener("click", () => { el.today.hidden = false; el.moreBtn.hidden = true; el.moreBtn.setAttribute("aria-expanded", "true"); (el.s2.querySelector(".ptog:not(.auto)") || el.today).focus?.({ preventScroll: true }); });
     el.today.hidden = true;
-    el.tdrawer = h("aside", { class: "tdrawer", hidden: true, role: "dialog", "aria-label": "Check in", tabindex: "-1" }, h("div", { class: "thd" }, h("span", { class: "grabber", "aria-hidden": "true" }), el.tclose), el.q, el.moreBtn, el.today);
+    el.tdrawer = h("aside", { class: "tdrawer", hidden: true, role: "dialog", "aria-label": "Today", tabindex: "-1" }, h("div", { class: "thd" }, h("span", { class: "grabber", "aria-hidden": "true" }), el.tclose), el.q, el.moreBtn, el.today);
     el.rcard = h("div", { class: "rcard", hidden: true, role: "region", "aria-label": "Principle" });
     el.layoutBody = buildLayout();
     el.line = buildLine(ctx); el.lineBody = el.line.el;
@@ -198,7 +198,7 @@ export function createDash(ctx) {
     // Overlays
     el.ov = buildOverlay();
     el.aura = h("div", { class: "aura", "aria-hidden": "true" }, ...Array.from({ length: 6 }, () => h("i")));
-    el.strip = h("section", { class: "nstrip", "aria-label": "Next step" });
+    el.strip = h("section", { class: "nstrip", "aria-label": "Focus" });
     const root = h("div", { class: "dash" + (playIntro ? " holding" : "") }, el.aura, top, el.main, el.rcard, el.pback, el.apanel, el.nav);
     return root;
   }
@@ -207,7 +207,7 @@ export function createDash(ctx) {
   function buildToday() {
     const box = h("section", { class: "today", "aria-label": "Today" });
     el.ringWrap = h("div", { class: "tring", role: "img" });
-    el.todayHead = h("div", { class: "thead" }, h("div", {}, h("h2", { class: "tt" }, "Check in"), h("p", { class: "tsub" })), el.ringWrap);
+    el.todayHead = h("div", { class: "thead" }, h("div", {}, h("h2", { class: "tt" }, "Today"), h("p", { class: "tsub" })), el.ringWrap);
     el.s1 = h("div", { class: "step", id: "step-1", tabindex: "-1" });
     el.s2 = h("div", { class: "step", id: "step-2", tabindex: "-1" });
     el.s3 = h("div", { class: "step", id: "step-3", tabindex: "-1" });
@@ -322,7 +322,7 @@ export function createDash(ctx) {
   /* ---------- Right panel ---------- */
   function fillNext() {
     const s = S(), g = nextMove();
-    if (!g) { el.next.replaceChildren(h("h3", { class: "ct", id: "nx-t" }, "Next step"), h("p", { class: "empty" }, "No live goals yet. Add one under Review, Goals.")); el.strip.replaceChildren(h("span", { class: "empty" }, "No live goals yet.")); return; }
+    if (!g) { el.next.replaceChildren(h("h3", { class: "ct", id: "nx-t" }, "Focus"), h("p", { class: "empty" }, "No live goals yet. Add one under Review, Goals.")); el.strip.replaceChildren(h("span", { class: "empty" }, "No live goals yet.")); return; }
     const d = ctx.domain(g.domain);
     const why = (g.notes || "").split("\n")[0].trim() || (d ? d.declaration : "");
     const days = daysBetween(s.today, g.due);
@@ -330,7 +330,7 @@ export function createDash(ctx) {
     const log = h("button", { type: "button", class: "btn solid dprimary", id: "log-it" }, "Log it");
     const msg = h("span", { class: "dr-msg", role: "status" });
     log.addEventListener("click", async () => { log.disabled = true; const ok = await ctx.logMove(g); msg.textContent = ok ? "Logged." : "Couldn't save. Try again."; log.disabled = false; });
-    el.next.replaceChildren(h("h3", { class: "ct", id: "nx-t" }, "Next step"),
+    el.next.replaceChildren(h("h3", { class: "ct", id: "nx-t" }, "Focus"),
       h("button", { type: "button", class: "nname", onclick: () => ctx.openRoute(`goal/${g.id}`) }, g.name),
       h("p", { class: "nwhy" }, why),
       h("p", { class: "nmeta" }, `${d ? d.label : ""}. ${due}. ${g.progress}% done.`),
@@ -340,7 +340,7 @@ export function createDash(ctx) {
     sLog.addEventListener("click", async () => { sLog.disabled = true; const ok = await ctx.logMove(g); sMsg.textContent = ok ? "Logged." : "Couldn't save."; sLog.disabled = false; setTimeout(() => { if (sMsg.textContent === "Logged.") sMsg.textContent = ""; }, 1800); });
     const sMsg = h("span", { class: "dr-msg sr", role: "status" });
     const sName = h("button", { type: "button", class: "nname sname", onclick: () => ctx.openRoute(`goal/${g.id}`) }, g.name);
-    el.strip.replaceChildren(h("div", { class: "snext" }, h("span", { class: "ct" }, "Next step"), sName, h("span", { class: "nmeta" }, `${d ? d.label : ""}. ${due}.`)), sLog, sMsg);
+    el.strip.replaceChildren(h("div", { class: "snext" }, h("span", { class: "ct" }, "Focus"), sName, h("span", { class: "nmeta" }, `${d ? d.label : ""}. ${due}.`)), sLog, sMsg);
   }
   function fillScore() {
     const m = momentum(), pace = paceStat(S(), view.focusDomain), str = streak(), reps = repsThisWeek();
@@ -353,8 +353,8 @@ export function createDash(ctx) {
       h("dl", { class: "mgrid" },
         cell("Times done", String(reps), reps ? "practices checked off this week" : "Tap a practice to start."),
         cell("Days in a row", `${str}`, "one missed day is fine, two in a row ends it"),
-        cell("On pace", pTxt, pace ? `${pace.actual} done, ${pace.expected} expected so far` : "needs three weeks of check-ins", pace && pace.pct >= 0 ? "ahead" : ""),
-        cell("This week", mTxt, m.kind === "none" ? "Check in to start it." : "the last 7 days against the 7 before")),
+        cell("On pace", pTxt, pace ? `${pace.actual} done, ${pace.expected} expected so far` : "needs three weeks of days", pace && pace.pct >= 0 ? "ahead" : ""),
+        cell("This week", mTxt, m.kind === "none" ? "Start a day to see it." : "the last 7 days against the 7 before")),
       h("ul", { class: "dbars", "aria-label": "Progress by area" }, S().domains.map((d) => {
         const p = dp[d.id], none = p == null || p === undefined, on = !view.focusDomain || view.focusDomain === d.id;
         const li = h("li", { class: on ? "" : "dim" }, h("span", { class: "bl" }, d.label), h("span", { class: "bt", "aria-hidden": "true" }, h("i", { class: "bf" })), h("span", { class: "bn" }, none ? "not started" : `${p}%`));
@@ -369,7 +369,7 @@ export function createDash(ctx) {
     const s = S(), weeks = 13;
     const start = addDays(s.weekStart, -7 * (weeks - 1));
     const cells = [];
-    const grid = h("div", { class: "qgrid", role: "group", tabindex: "0", "aria-label": "Last 13 weeks of check-ins. Use the arrow keys to pick a day." });
+    const grid = h("div", { class: "qgrid", role: "group", tabindex: "0", "aria-label": "Last 13 weeks. Use the arrow keys to pick a day." });
     for (let r = 0; r < 7; r++) {
       const row = h("div", { class: "qrow" });
       for (let c = 0; c < weeks; c++) {
@@ -480,7 +480,7 @@ export function createDash(ctx) {
   }
   function renderQuestion(r) {
     if (!r || (!r.question && !r.done)) { el.q.hidden = true; el.today.hidden = false; el.moreBtn.hidden = true; return; }   // nothing to ask: show the plan
-    if (r.done) { el.q.replaceChildren(h("p", { class: "qdone", role: "status" }, "Today's check-in is done."), h("p", { class: "qsub" }, "Open More to see today's plan.")); el.q.querySelector(".qdone").tabIndex = -1; el.q.querySelector(".qdone").focus(); return; }
+    if (r.done) { el.q.replaceChildren(h("p", { class: "qdone", role: "status" }, "Today is done."), h("p", { class: "qsub" }, "Open More to see today's plan.")); el.q.querySelector(".qdone").tabIndex = -1; el.q.querySelector(".qdone").focus(); return; }
     const q = r.question, tx = h("input", { type: "text", id: "q-text", maxlength: 400, placeholder: "Or write one line", "aria-label": "Answer in one line", enterkeyhint: "send", autocomplete: "off" });
     const go = async (answer, text = "") => {
       el.q.querySelectorAll("button, input").forEach((x) => { x.disabled = true; });
@@ -726,7 +726,7 @@ export function createDash(ctx) {
     if (lineNumber === undefined && !ctx.demoBar) { try { lineNumber = (await api("GET", "line/optin")).number || ""; } catch { lineNumber = ""; } draw(lineNumber); }
   }
   const verdictText = () => verdictFor(goalsInView(), S().today);
-  // The landing carries no verdict, no next step and no button: the flower and the I ams only.
+  // The landing carries no verdict, no focus line and no button: the flower and the I ams only.
   function fillHub() {
     const st = steps(), done = st.filter(Boolean).length;
     flower.setCenter(0);

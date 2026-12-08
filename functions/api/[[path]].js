@@ -613,7 +613,7 @@ function modeText(mode, who) {
   const t = {
     morning: `Mode: morning. Look at today in the context card. Ask one short body question first, for example how their body feels right now, and nothing else in that reply. Then, in later replies, help ${who} pick one money move and one craft move. Ask one question at a time. When you propose a move, end with a use line.`,
     review: `Mode: Sunday review. Walk them through three questions, strictly one at a time, in this order: What moved? What drifted? What am I parking? Ask only the first one now. After they answer, reflect briefly, offer a use line for the answer, then ask the next. The weekly review is an independent practice here, not something the method requires.`,
-    offtrack: `Mode: off course. Help ${who} recover the thread without pushing harder. Name what you see in the context card kindly, bring them back to the live goals, and offer exactly one small next step.`,
+    offtrack: `Mode: off course. Help ${who} recover the thread without pushing harder. Name what you see in the context card kindly, bring them back to the live goals, and offer exactly one small first move.`,
     talk: "Mode: open conversation. Follow their lead. Stay short.",
     choice: `Mode: choice point. ${who} is reacting to something. Help them find the choice. Ask what happened, one question at a time, then where they are relative to the line of choice, then what choice they want to make. Use only what the method excerpts and core principles say about the line of choice. Do not invent steps or tools.`,
   };
