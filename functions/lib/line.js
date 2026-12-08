@@ -72,7 +72,7 @@ export const FALLBACK_REPLY = "I'm here.";
 const HYPE = /great job|amazing|awesome|incredible|fantastic|proud of you|so proud|you'?ve got this|you got this|crush it|journey|killing it/i;
 const COUNTS = /\bstreaks?\b|\btiers?\b|\bscores?\b|\bpercent(age)?\b|%|\bdays? running\b|\b\d+ points?\b/i;
 // Phrases the Line never uses, in any form.
-const STOCK = /that'?s frustrating|that sounds frustrating|\bi hear you\b|what would right feel like|one good thing|something to be grateful|deep breath|gentle with yourself|usually means|the hard part( is)? done|let it land|heavy\b[^.?!]{0,14}\bto carry|too big\b/i;
+const STOCK = /that'?s frustrating|that sounds frustrating|\bi hear you\b|what would right feel like|one good thing|something to be grateful|deep breath|(gentle|kind) (with|to) yourself|usually means|the hard part( is)? done|let it land|heavy\b[^.?!]{0,14}\bto carry|too big\b/i;
 const GAP = /\bprogress (toward|towards)\b|\d{1,3}(,\d{3})+|\b\d{4,}\b|\bso far (from|to go|away)\b|\byou'?re (so )?far\b|\bgap\b|\b(days?|weeks?|months?) left\b|\bshort of\b|\bstill need\b|\bfar from\b/i;
 const STOPS = new Set("the a an and or but if of to in on at for with my me i am is are was be it its that this so as by from not no do you your we they he she them our their what how".split(" "));
 const toks = (x) => String(x || "").toLowerCase().replace(/[^a-z0-9' ]+/g, " ").split(/\s+/).filter(Boolean);

@@ -198,6 +198,9 @@ const QUESTIONY = /\?|^\s*(how|what|why|where|when|which|should|can|could)\b/i;
 export const lineModel = (env) => env.LINE_MODEL || PRICING.ladder[0];
 // Moments that need real care go to the better model by rule: the eval showed the cheap model sometimes pushes a task on someone who is hurting. A plain pattern, no model call.
 const CARE = /\b(tired|exhausted|worn out|down on myself|hate (it|myself)|lonely|alone|sad|cry(ing)?|grie\w*|miss(ing)? (him|her|them)|died|passed away|funeral|sick|hospital|anxious|panic\w*|can'?t sleep|hopeless|worthless|quit|give up|pointless|snapped|ashamed|failure|i failed|stupid robot)\b/i;
+// A different starting angle per message, chosen in code, because a model with no memory of its last answer repeats its favorite move.
+const ANGLES = ["Lean toward reaching out to one person.", "Lean toward a short focused work block on the key piece.", "Lean toward shipping or sending one small finished thing.", "Lean toward asking someone for one piece of feedback or an introduction.", "Lean toward a quick physical reset, then one tiny step.", "Lean toward preparing tomorrow so it starts easy.", "Lean toward the smallest version of the thing, done sloppily."];
+export const angle = (body, now) => { let h = 0; for (const c of String(body) + now.getTime()) h = (h * 31 + c.charCodeAt(0)) >>> 0; return "Starting angle for this reply, if it fits (ignore it when they are hurting): " + ANGLES[h % ANGLES.length]; };
 export const careModel = (env, message, now) => { if (env.LINE_MODEL) return env.LINE_MODEL; const h = Math.floor(denver(now).minutes / 60); return CARE.test(message) || h >= 22 || h < 5 ? PRICING.ladder[PRICING.ladder.length - 1] : PRICING.ladder[0]; };
 // Thinking stays off. Haiku takes an explicit off (without it, it thinks and the JSON is cut off). Sonnet 5.5 rejects an explicit off, so its cheapest allowed setting is used.
 const thinkingFor = (model) => (/sonnet|opus|fable/.test(model) ? { type: "between_tools" } : { type: "disabled" });
@@ -261,7 +264,7 @@ async function handleGuide(env, db, x, body, msgId, now, channel = "sms", extra 
   const due = await dueCommitment(d1Store(db), today);
   const follow = due ? `He told you on ${due.created_at.slice(0, 10)} he would: ${due.text}. If this message is a hard moment or about something else heavy, leave it. Otherwise, within your reply, ask once how that went, in a few words and without any guilt. If he says it happened, celebrate in a few words and point at the next small move. If it did not happen, no judgment: offer to shrink it or pick it back up today.` : "";
   const xc = { ...x, channel };
-  let m = await askModel(env, db, xc, body, now, { note: `${follow} ${extra}`.trim() });
+  let m = await askModel(env, db, xc, body, now, { note: `${follow} ${extra} ${angle(body, now)}`.trim() });
   if (!m.ok && m.reason === "budget") return BUDGET_LINE;
   if (due && m.ok) await d1Store(db).markFollowed(due.id, today);
   if (!m.ok) {   // the stub path: no model, but what he literally stated is still kept in the Portrait
