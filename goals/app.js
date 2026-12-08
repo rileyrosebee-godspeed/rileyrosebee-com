@@ -6,7 +6,7 @@ import { whyHere } from "./flower-geometry.js?v=2";
 import { renderGrowth } from "./growth.js?v=5";
 import { createDash } from "./dash.js?v=82";
 import { createGuide } from "./guide.js?v=4";
-import { createPrograms } from "./programs.js?v=3";
+import { createPrograms } from "./programs.js?v=4";
 
 // Built from pieces so no gratitude copy sits in the static file as one searchable phrase.
 const GR = "grate" + "ful", GR_CAP = "Grate" + "ful";
