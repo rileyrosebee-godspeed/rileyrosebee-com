@@ -401,6 +401,7 @@ export function createBloom(container, opts = {}) {
     if (container.clientWidth !== W || container.clientHeight !== H) { hideCard(); build(); }
     if (!W) { finishIntro(); return Promise.resolve(); }
     if (reduce()) {   // the finished state, shown with one 400 ms fade
+      document.documentElement.classList.remove("opening-pending");
       root.classList.remove("opening"); root.classList.add("ready");
       const fs = [root, ...chrome].map((e) => e.animate([{ opacity: 0 }], { duration: 400, easing: SOFT, fill: "both" }));
       introRun = Promise.all(fs.map((a) => a.finished)).then(() => { fs.forEach((a) => { try { a.cancel(); } catch { /* ok */ } }); scheduleTravel(); }); return introRun;
@@ -469,6 +470,7 @@ export function createBloom(container, opts = {}) {
   }
   let traceG = null, flareG = null;
   function finishIntro(will = [], all = []) {
+    document.documentElement.classList.remove("opening-pending");
     root.classList.remove("opening"); root.classList.add("ready");
     gLines.querySelectorAll(".b-draw").forEach((e) => e.remove());
     all.forEach((a) => { try { a.cancel(); } catch { /* ok */ } anims.delete(a); }); will.forEach((e) => { e.style.willChange = ""; });

@@ -27,6 +27,7 @@ async function start(state) {
 }
 
 function showLogin() {
+  document.documentElement.classList.remove("opening-pending");
   app.hidden = true;
   login.hidden = false;
   document.getElementById("pw").focus();
