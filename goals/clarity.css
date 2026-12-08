@@ -123,3 +123,17 @@ body.menu-open .stage { filter: none; }
   .mdash .mbody { flex: none; max-height: 96px; }
   .mdash .mq { font-size: 19px; }
 }
+
+/* fit pass */
+.mdash .miam, .mdash .miamb { min-height: 38px; }
+.mdash .miamb .mit { font-size: 17px; line-height: 1.25; }
+.mdash .mgh { min-height: 46px; }
+.mdash .mopt { gap: 6px; }
+.mdash .mopt-consent { font-size: 12px !important; }
+@media (max-width: 879px) {
+  .mdash .miam, .mdash .miamb { min-height: 40px; }
+  .mdash .miamb { gap: 8px; }
+  .mdash .miamb .mik { width: 9.9em; font-size: 10.5px; letter-spacing: 0.12em; }
+  .mdash .mtab { font-size: 10px; letter-spacing: 0.1em; }
+  .mdash .mtabs { gap: 16px; }
+}
