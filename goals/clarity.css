@@ -137,3 +137,10 @@ body.menu-open .stage { filter: none; }
   .mdash .mtab { font-size: 10px; letter-spacing: 0.1em; }
   .mdash .mtabs { gap: 16px; }
 }
+@media (min-width: 880px) {
+  .mdash .miam, .mdash .miamb { min-height: 33px; }
+  .mdash .mcard, .mdash .mcard:first-child { padding: 11px 21px 12px; }
+  .mdash .mk { margin: 0 0 8px; padding-bottom: 6px; }
+  .mdash .mopt { gap: 5px; }
+  .mdash .mq { font-size: 20px; }
+}
