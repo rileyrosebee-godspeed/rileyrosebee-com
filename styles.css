@@ -31,7 +31,7 @@
 
 :root {
   color-scheme: light;
-  --bg: #85ced1;
+  --bg: #4a97e2;
   --fg: #fff;
   --muted: #fff;
   --line: #d4eff0;
@@ -51,7 +51,7 @@
 /* Your own. Secondary text uses the full text color so it stays readable. */
 :root[data-theme="own"] {
   color-scheme: var(--own-scheme, light);
-  --bg: var(--own-bg, #85ced1);
+  --bg: var(--own-bg, #4a97e2);
   --fg: var(--own-fg, #fff);
   --muted: var(--fg);
   --line: var(--fg);
