@@ -177,3 +177,10 @@ body.menu-open .stage { filter: none; }
 .mdash .mgall:hover, .mdash .mgall:focus-visible { color: var(--ink); }
 .mdash .mglist.scrolls { max-height: min(34vh, 260px); overflow-y: auto; overscroll-behavior: contain; }
 .mdash .mgrest[hidden] { display: none; }
+
+/* The monogram sits on an ivory disc in both themes, so it is always the deep ink */
+.bloom .b-mono { fill: #1B2F5C; }
+/* Demo note in the Menu: plain text beside its link, never a dark box */
+.mdash .demo-banner { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 6px 18px; background: none; padding: 0; margin: 0; color: var(--ink-2); font-size: 16px; line-height: 1.3; }
+.mdash .demo-banner span { color: var(--ink-2); }
+.mdash .demo-banner .linklike { align-self: center; min-height: 36px; font-size: 16px; color: var(--ink); }
