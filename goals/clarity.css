@@ -21,7 +21,6 @@
 }
 body.menu-open .stage { filter: none; }
 .iamstack { transition: opacity var(--d3) var(--ease-out); }
-.holding .iamstack { opacity: 0; }
 
 /* ---- the headshot: nothing over it, nothing around it but a 1 px ivory edge ---- */
 .bloom .b-hubring { stroke: rgba(251, 248, 240, 0.7); stroke-width: 1; fill: none; }
@@ -160,3 +159,11 @@ body.menu-open .stage { filter: none; }
 .bloom .b-ripple { stroke: var(--gold-l) !important; stroke-width: 1px !important; vector-effect: non-scaling-stroke !important; filter: none !important; }
 /* while a goal card is open on a phone it takes the place of the I AM stack */
 .stage:has(.bcard.bsheet:not([hidden])) .iamstack, .dash:has(.bcard.bsheet:not([hidden])) .iamstack { opacity: 0; pointer-events: none; }
+
+/* Motion law. Two curves, one duration scale: 0.6, 1.0, 1.6, 2.6, 4.2 s. The only idle motion is one slow breath of the sun, a 10 second sine of 4 percent either side. */
+:root { --m-arrive: cubic-bezier(0.22, 1, 0.36, 1); --m-soft: cubic-bezier(0.45, 0, 0.55, 1); --m-1: 0.6s; --m-2: 1s; --m-3: 1.6s; --m-4: 2.6s; --m-5: 4.2s; }
+.bloom .b-sunbloom, .bloom .b-g .b-halo, .bloom .b-g .b-core, .bloom .b-echo, .bloom .b-atmos * { animation: none !important; }
+.bloom .b-sun { animation: sunbreath 10s cubic-bezier(0.37, 0, 0.63, 1) infinite; }
+.bloom.opening .b-sun { animation-play-state: paused; }
+@keyframes sunbreath { 0%, 100% { opacity: 1; } 50% { opacity: 0.92; } }
+@media (prefers-reduced-motion: reduce) { .bloom .b-sun { animation: none; } }

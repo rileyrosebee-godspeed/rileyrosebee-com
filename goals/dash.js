@@ -1,7 +1,7 @@
 // The dashboard shell: top bar, Today panel, the flower, Next Move, Scoreboard, the 13 week quilt, overlays and the mobile sheet.
 // It reads state through ctx.getS() and writes only through the ctx functions, so every save goes down the same paths as before.
 import { h, addDays, daysBetween, shortDate, longDate, dayOfWeek, reducedMotion } from "./util.js?v=2";
-import { createBloom, svg } from "./bloom.js?v=48";
+import { createBloom, svg } from "./bloom.js?v=49";
 const colorOf = (d) => (d && d.color) || "#C9A24A";
 import { paceStat } from "./growth.js?v=5";
 import { whyHere, fullDate, RING_YEARS } from "./flower-geometry.js?v=2";
@@ -139,7 +139,7 @@ export function createDash(ctx) {
     // Center: the flower, the rail, the controls
     const figure = h("div", { class: "fig" });
     let seenIntro = false; try { seenIntro = sessionStorage.getItem("goals_intro") === "1"; sessionStorage.setItem("goals_intro", "1"); } catch { /* play */ }
-    playIntro = !seenIntro && !reducedMotion();
+    playIntro = !seenIntro;
     flower = createBloom(figure, { prefix: "b-", domains: S().domains, interactive: true, centerName: S().name || "", playIntro,
       hubImage: ctx.demoBar ? null : "/api/headshot?v=2", monogram: S().name || "R",
       onOpen: (id) => ctx.openRoute(`goal/${id}`), onPetal: (id) => { const on = view.focusDomain !== id; setFocus(on ? id : null); if (on) openArea(id); }, onHub: () => (flower.isGathered() ? flower.gather.close() : flower.gather(S().domains.map((x) => ({ id: x.id, text: (x.declaration || "").trim() })), { onPick: (id) => { flower.gather.close(); openArea(id); } })) });
@@ -783,7 +783,7 @@ export function createDash(ctx) {
       el.themeBtn.addEventListener("click", () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
       document.addEventListener("keydown", onKey);
       updateAll();
-      if (playIntro) { const fin = () => el.root.classList.remove("holding"); requestAnimationFrame(() => flower.intro().then(fin, fin)); setTimeout(fin, 6000); }
+      if (playIntro) { const fin = () => el.root.classList.remove("holding"); flower.intro({ chrome: [el.top, el.iams] }).then(fin, fin); setTimeout(fin, 12000); }
       el.caption.hidden = !!lsGet("goals_caption_seen");
     },
     update: updateAll,

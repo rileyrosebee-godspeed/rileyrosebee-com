@@ -92,8 +92,6 @@ div.dash { background: none; display: grid; grid-template-rows: var(--s5) minmax
 .bloom .b-hubbtn:focus-visible .b-hubring { stroke-width: 2; }
 
 /* Opening state: nothing shows until the ceremony draws it */
-.bloom.opening .b-g, .bloom.opening .b-hub, .bloom.opening .b-labels, .bloom.opening .b-petals { opacity: 0; }
-.holding .dtop, .holding .dock { opacity: 0; }
 .dtop, .dock { transition: opacity var(--d4) var(--ease-out); }
 
 /* Card: a serif note beside the seed; a sheet on a phone */
