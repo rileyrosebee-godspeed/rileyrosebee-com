@@ -7,7 +7,9 @@ export function buildOptin() {
   const root = h("div", { class: "mopt" });
   const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Denver"; } catch { return "America/Denver"; } })();
   const zoneName = (z) => { try { const p = new Intl.DateTimeFormat("en-US", { timeZone: z, timeZoneName: "long" }).formatToParts(new Date()).find((x) => x.type === "timeZoneName"); return (p ? p.value : z).replace(/ (Standard|Daylight) /, " "); } catch { return z.replace(/_/g, " "); } };
-  let s = null, hist = null, msg = "", dev = "", tab = "words", portrait = null, confirming = false;
+  let s = null, hist = null, msg = "", dev = "", portrait = null, confirming = false;
+  // on a phone the history and the Portrait stay folded until asked for, so the first screen holds the Line and the I ams
+  let tab = matchMedia("(min-width: 880px)").matches ? "words" : null;
   const say = (t) => h("p", { class: "mopt-msg", role: "status" }, t);
   const keep = { "data-keep": "1", type: "button" };
 
@@ -55,7 +57,7 @@ export function buildOptin() {
   }
 
   function tabs() {
-    const t = (id, label) => { const b = h("button", { ...keep, class: "mtab", "aria-pressed": String(tab === id) }, label); b.addEventListener("click", async () => { tab = id; confirming = false; if (id === "knows" && !portrait) { view(); await loadPortrait(); } view(); }); return b; };
+    const t = (id, label) => { const b = h("button", { ...keep, class: "mtab", "aria-pressed": String(tab === id) }, label); b.addEventListener("click", async () => { tab = tab === id && !matchMedia("(min-width: 880px)").matches ? null : id; confirming = false; if (id === "knows" && !portrait) { view(); await loadPortrait(); } view(); }); return b; };
     return h("div", { class: "mtabs", role: "group", "aria-label": "The Line" }, t("words", "Your words"), t("knows", "What the Line knows about you"));
   }
 
@@ -91,7 +93,7 @@ export function buildOptin() {
     root.replaceChildren(
       h("p", { class: "mq" }, "How aligned do you feel with your future self today?"),
       h("p", { class: "msmall mqs" }, "One text a day. Reply with anything, any time."),
-      ...form(), tabs(), h("div", { class: "mscroll mbody" }, tab === "words" ? wordsView() : knowsView()));
+      ...form(), tabs(), ...(tab ? [h("div", { class: "mscroll mbody" }, tab === "words" ? wordsView() : knowsView())] : []));
   }
   async function loadHist() { try { hist = await api("GET", "line"); } catch { hist = null; } }
   async function load() { try { s = await api("GET", "line/optin"); } catch { s = null; } await loadHist(); view(); }
