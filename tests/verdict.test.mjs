@@ -12,9 +12,9 @@ const cases = {
 };
 const out = Object.fromEntries(Object.entries(cases).map(([k, v]) => [k, verdictFor(v, T)]));
 assert.equal(out.none, ""); assert.equal(out.allParked, "");
-assert.equal(out.dueSoon, "Next up: Finish the draft, due Jan 15, 2027.");
+assert.equal(out.dueSoon, "Focus: Finish the draft, due Jan 15, 2027.");
 assert.equal(out.overdue, "Late one was due Nov 20, 2026. Move it or finish it.");
-assert.equal(out.allOnTrack, "Next up: Far one, due Jun 30, 2028.");
+assert.equal(out.allOnTrack, "Focus: Far one, due Jun 30, 2028.");
 for (const v of Object.values(out)) { assert.ok(!BAN.test(v), v); assert.ok(!v.includes(String.fromCharCode(8212))); }
 // why-here: every line must agree with the radius the layout uses
 const labels = { wealth: "Wealth", craft: "Craft", body: "Vitality", connection: "Connection", home: "Home", contribution: "Contribution" };
