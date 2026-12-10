@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#f3f1ee">
+<meta name="theme-color" content="#f3f1ea">
 <title>Misstyx | A Simple Plan</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%20-1%2024%2024'%3E%3Cpath%20d='M12%2021%20C2%2013%201%207%205%204.5%20C8%202.5%2011%204%2012%206.5%20C13%204%2016%202.5%2019%204.5%20C23%207%2022%2013%2012%2021%20Z'%20fill='%23a65569'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,7 +12,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=EB+Garamond:ital,wght@0,400;0,700;1,400&display=swap">
 <style>
 :root{
-  --bg:#f3f1ee;--panel:#fbfaf8;--ink:#231f20;--soft:#5b5456;
+  --bg:#f3f1ea;--panel:#fbf9f6;--ink:#231f20;--soft:#5b5456;
   --rose:#a65569;--rose-tint:#e9d3d8;--tan:#b9a58c;--tan-tint:#e6dccd;
   --display:'Cormorant Garamond',Georgia,serif;--text:'EB Garamond',Georgia,serif;
   --pad:clamp(20px,5vw,48px);
@@ -21,7 +21,7 @@
 }
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--text);font-size:clamp(1.125rem,1.05rem + .3vw,1.3125rem);line-height:1.5;overflow-wrap:break-word}
+body{margin:0;background:var(--bg) linear-gradient(#f5f2eb,var(--bg) 420px) no-repeat;color:var(--ink);font-family:var(--text);font-size:clamp(1.125rem,1.05rem + .3vw,1.3125rem);line-height:1.5;overflow-wrap:break-word}
 h1,h2,h3,p,ul,ol,figure{margin:0;padding:0}
 ul,ol{list-style:none}
 svg{display:block;overflow:visible}
@@ -36,7 +36,7 @@ section{padding-top:var(--gap);scroll-margin-top:calc(60px - var(--gap) + 20px)}
 .skip{position:absolute;left:-999px}
 .skip:focus{left:12px;top:12px;z-index:30;background:var(--panel);padding:8px 14px}
 
-.bar{position:fixed;inset:0 0 auto;z-index:20;background:rgba(243,241,238,.88);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid rgba(185,165,140,.55);transition:opacity .6s var(--ease),transform .6s var(--ease),visibility .6s}
+.bar{position:fixed;inset:0 0 auto;z-index:20;background:rgba(243,241,234,.88);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid rgba(185,165,140,.55);transition:opacity .6s var(--ease),transform .6s var(--ease),visibility .6s}
 .js .bar:not(.on){opacity:0;transform:translateY(-100%);visibility:hidden}
 .bar .wrap{display:flex;align-items:center;justify-content:center;gap:24px;min-height:60px}
 .word{font-family:var(--display);font-weight:600;font-size:1.25rem;letter-spacing:.32em;color:var(--ink);text-decoration:none;margin-right:-.32em}
@@ -46,6 +46,7 @@ section{padding-top:var(--gap);scroll-margin-top:calc(60px - var(--gap) + 20px)}
   .bar nav{display:flex;gap:clamp(18px,2.4vw,36px)}
   .bar nav a{color:var(--ink);text-decoration:none;font-size:1.0625rem;padding:6px 0;border-bottom:1px solid transparent}
   .bar nav a:hover{border-color:var(--rose)}
+  .bar nav a{transition:border-color .6s var(--ease)}
 }
 
 .hero{min-height:min(76vh,660px);min-height:min(76svh,660px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-top:clamp(28px,5vh,56px);padding-bottom:0}
@@ -188,7 +189,7 @@ h3{font-family:var(--display);font-weight:700;font-size:clamp(1.5rem,1.3rem + .6
 .loopfx{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:visible}
 .loopbox.fx .back{visibility:hidden}
 .loop .step{transition:background-color .7s var(--ease),border-color .7s var(--ease),transform .7s var(--ease)}
-.motion .loop .step.reveal.in{transition:opacity .8s var(--ease),transform .7s var(--ease),background-color .7s var(--ease),border-color .7s var(--ease);transition-delay:calc(var(--i) * 80ms),0s,0s,0s}
+.motion .loop .step.reveal.in{transition:opacity .6s var(--ease),transform .7s var(--ease),background-color .7s var(--ease),border-color .7s var(--ease);transition-delay:calc(var(--i) * 80ms),0s,0s,0s}
 .loop .step.lit,.motion .loop .step.reveal.in.lit{background-color:var(--rose-tint);border-color:var(--rose);transform:scale(1.03)}
 .loop .step.hi.lit,.motion .loop .step.hi.reveal.in.lit{background-color:var(--rose)}
 .loop .step.hi::after{content:"";position:absolute;inset:-2px;border:1.5px solid var(--rose);border-radius:9px;opacity:0;pointer-events:none}
@@ -216,16 +217,17 @@ h3{font-family:var(--display);font-weight:700;font-size:clamp(1.5rem,1.3rem + .6
 }
 
 .closing{text-align:center;padding-bottom:clamp(40px,4.5vw,64px)}
+.sprig{margin:0 auto clamp(10px,1.4vw,16px);fill:none;stroke:var(--tan);stroke-width:1;stroke-linecap:round;stroke-linejoin:round}
 .thanks{font-family:var(--display);font-weight:600;font-size:clamp(2.75rem,1.8rem + 3.8vw,4.5rem);line-height:1.1}
 .mail{display:inline-block;margin-top:18px;padding:8px 4px;overflow-wrap:anywhere}
 footer{border-top:1px solid var(--tan);padding:22px 0 28px;text-align:center;font-family:var(--display);font-weight:600;font-size:.9375rem;letter-spacing:.3em;text-transform:uppercase;color:var(--soft)}
 
 /* Quiet motion, only when scripting is on and motion is welcome */
-.motion body{animation:enter 1s var(--ease) both}
+.motion body{animation:enter .6s var(--ease) both}
 @keyframes enter{from{opacity:0}}
-.motion .reveal{opacity:0;transform:translateY(14px);transition:opacity .8s var(--ease),transform .8s var(--ease);transition-delay:calc(var(--i,0) * 80ms)}
+.motion .reveal{opacity:0;transform:translateY(14px);transition:opacity .6s var(--ease),transform .6s var(--ease);transition-delay:calc(var(--i,0) * 80ms)}
 .motion .reveal.in{opacity:1;transform:none}
-.motion .tile.in{transition:opacity .8s var(--ease),transform .6s var(--ease),box-shadow .6s var(--ease);transition-delay:calc(var(--i,0) * 90ms),0s,0s}
+.motion .tile.in{transition:opacity .6s var(--ease),transform .6s var(--ease),box-shadow .6s var(--ease);transition-delay:calc(var(--i,0) * 90ms),0s,0s}
 .motion .draw{stroke-dasharray:1 1;stroke-dashoffset:1;transition:stroke-dashoffset 1.8s var(--ease) .2s}
 .motion .tip{opacity:0;transition:opacity .6s var(--ease) 1.8s}
 .motion .in .draw{stroke-dashoffset:0}
@@ -374,6 +376,7 @@ document.documentElement.classList.add('js');
   </section>
 
   <section class="wrap closing reveal" aria-labelledby="h-thanks">
+    <svg class="sprig" viewBox="0 0 96 30" width="96" height="30" aria-hidden="true" focusable="false"><path d="M5 20 C19 21.5 32 17 47 16.5 S73 13 91 8.5"/><path d="M21 19.6 C23 13.5 29 10.5 35 10.8 C32.5 15.5 27.5 19 21 19.6 Z"/><path d="M32 18.2 C37 21.5 43 25 49.5 23.8 C45.5 19.4 38.5 17.2 32 18.2 Z"/><path d="M45 16.6 C46.5 11 52 6.8 58.5 6.6 C57 11.8 52 15.8 45 16.6 Z"/><path d="M59 15 C64 18.6 70.5 20.6 76.5 18.8 C72 14.8 65.5 13.8 59 15 Z"/><path d="M73 12.3 C74.5 8 79 4.6 85 4.2 C83.5 8.6 79 11.8 73 12.3 Z"/><path d="M52 16.4 q1.4 1.2 2 2.8"/><ellipse cx="55.3" cy="21.6" rx="2.3" ry="2.9" transform="rotate(-24 55.3 21.6)"/></svg>
     <h2 class="thanks" id="h-thanks">Thank you!</h2>
     <!--email_off--><a class="mail" href="mailto:rileyrosebee@gmail.com">rileyrosebee@gmail.com</a><!--/email_off-->
   </section>
@@ -410,7 +413,7 @@ document.documentElement.classList.add('js');
   var faint=el('path',dash),bright=el('path',dash);
   faint.setAttribute('opacity','.35');bright.setAttribute('mask','url(#loopmask)');
   var tip=el('path',{fill:'#a65569'});
-  var dot=el('circle',{r:6,fill:'#a65569',stroke:'#f3f1ee','stroke-width':2.5,opacity:0});
+  var dot=el('circle',{r:6,fill:'#a65569',stroke:'#f3f1ea','stroke-width':2.5,opacity:0});
   var legs=[],len=0;
   function layout(){
     var w=wide.matches,p=[].map.call(steps,function(s){
