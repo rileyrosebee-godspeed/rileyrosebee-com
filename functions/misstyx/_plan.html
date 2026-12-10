@@ -441,43 +441,60 @@ document.documentElement.classList.add('js');
     reveal.setAttribute('stroke-dasharray',len+' '+len);
     legs=p;
   }
-  /* timeline in milliseconds: rest at a step, then travel to the next (about 8.6 s a cycle) */
-  var T=[], t=0;
-  function add(type,ms,i){T.push({type:type,from:t,to:t+=ms,i:i})}
-  add('rest',900,0);add('go',750,0);add('rest',800,1);add('go',750,1);add('rest',1100,2);
-  add('go',750,2);add('rest',800,3);add('back',1700,3);add('rest',600,1);add('pause',600,1);
-  var CYCLE=t,clock=0,last=null,raf=0,current=-1,lit=-1;
+  /* Two phases, times in milliseconds. The intro runs once: Find, Browse, Welcome, Hear.
+     The loop then repeats forever: Hear back to Browse, on to Welcome, on to Hear. Find is never revisited. */
+  var FIND=0,BROWSE=1,WELCOME=2,HEAR=3;
+  function rest(i,ms,fade){return {type:'rest',i:i,ms:ms,fade:!!fade}}
+  function go(from,to){return {type:'go',from:from,i:to,ms:1200}}
+  var SCRIPT={
+    intro:[rest(FIND,900),go(FIND,BROWSE),rest(BROWSE,700),go(BROWSE,WELCOME),rest(WELCOME,900),go(WELCOME,HEAR),rest(HEAR,1400)],
+    loop:[{type:'back',from:HEAR,i:BROWSE,ms:2000},rest(BROWSE,700,true),go(BROWSE,WELCOME),rest(WELCOME,900),go(WELCOME,HEAR),rest(HEAR,1400)]
+  };
+  var phase='intro',index=0,clock=0,last=null,raf=0,lit=-1,started=false;
   function ease(x){return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}
+  /* exactly one step is lit: the one the dot last landed on */
   function light(i){
     if(i===lit)return;lit=i;
     steps.forEach(function(s,k){s.classList.toggle('lit',k===i)});
-    steps[2].classList.remove('ripple');
-    if(i===2){void steps[2].offsetWidth;steps[2].classList.add('ripple')}
+    if(i===WELCOME){steps[i].classList.remove('ripple');void steps[i].offsetWidth;steps[i].classList.add('ripple')}
+  }
+  function advance(ms){
+    clock+=ms;
+    while(clock>=SCRIPT[phase][index].ms){
+      clock-=SCRIPT[phase][index].ms;index++;
+      if(index===SCRIPT[phase].length){phase='loop';index=0}
+    }
   }
   function draw(){
-    var s=0;while(s<T.length-1&&clock>=T[s].to)s++;
-    var seg=T[s],k=(clock-seg.from)/(seg.to-seg.from),pt,shown=1,line=0,drawn=0;
-    if(seg.type==='rest'){pt=legs[seg.i];light(seg.i);if(s===0)shown=Math.min(1,k*3)}
-    else if(seg.type==='go'){var a=legs[seg.i],b=legs[seg.i+1],e=ease(k);pt={x:a.x+(b.x-a.x)*e,y:a.y+(b.y-a.y)*e};light(k<.18?seg.i:k>.86?seg.i+1:-1)}
-    else if(seg.type==='back'){var q=ease(k);pt=faint.getPointAtLength(len*q);drawn=q;line=1;light(k<.1?3:k>.93?1:-1)}
-    else{pt=legs[1];shown=0;light(-1)}
-    /* the dashed return stays drawn while the dot rests at Browse, then fades */
-    if(s===8){drawn=1;line=1}
-    if(s===9){drawn=1;line=1-k;shown=Math.max(0,1-k*2.5)}
+    if(!started)return;
+    var seg=SCRIPT[phase][index],k=clock/seg.ms,pt,shown=1,line=0,drawn=0;
+    if(seg.type==='rest'){
+      pt=legs[seg.i];light(seg.i);
+      if(phase==='intro'&&index===0)shown=Math.min(1,k*3);
+      /* the dashed return stays drawn as the dot lands on Browse, then fades */
+      if(seg.fade){drawn=1;line=1-k}
+    }else if(seg.type==='go'){
+      var a=legs[seg.from],b=legs[seg.i],e=ease(k);
+      pt={x:a.x+(b.x-a.x)*e,y:a.y+(b.y-a.y)*e};light(k>.9?seg.i:seg.from);
+    }else{
+      var q=ease(k);pt=faint.getPointAtLength(len*q);drawn=q;line=1;light(k>.93?seg.i:seg.from);
+    }
     reveal.setAttribute('stroke-dashoffset',len*(1-drawn));
     bright.setAttribute('opacity',line);
-    tip.setAttribute('opacity',(s===8||s===9)?Math.max(.35,line):.35);
+    tip.setAttribute('opacity',Math.max(.35,drawn>.97?line:0));
     dot.setAttribute('cx',pt.x);dot.setAttribute('cy',pt.y);dot.setAttribute('opacity',shown);
   }
   function frame(now){
-    if(last!==null)clock=(clock+Math.min(now-last,64))%CYCLE;
+    if(last!==null)advance(Math.max(0,Math.min(now-last,64)));
     last=now;draw();raf=requestAnimationFrame(frame);
   }
-  box.classList.add('fx');layout();draw();light(-1);lit=-1;
-  new ResizeObserver(function(){layout();draw()}).observe(box);
+  function relayout(){layout();draw()}
+  box.classList.add('fx');layout();reveal.setAttribute('stroke-dashoffset',len);bright.setAttribute('opacity',0);tip.setAttribute('opacity',.35);
+  new ResizeObserver(relayout).observe(box);
+  wide.addEventListener('change',relayout);
   new IntersectionObserver(function(es){
     var on=es[es.length-1].isIntersecting;
-    if(on&&!raf){last=null;raf=requestAnimationFrame(frame)}
+    if(on&&!raf){started=true;last=null;raf=requestAnimationFrame(frame)}
     else if(!on&&raf){cancelAnimationFrame(raf);raf=0}
   },{threshold:.25}).observe(box);
   addEventListener('beforeprint',function(){light(-1)});
