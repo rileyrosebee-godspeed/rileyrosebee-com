@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#f3f1ee">
+<title>Misstyx | Welcome</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%20-1%2024%2024'%3E%3Cpath%20d='M12%2021%20C2%2013%201%207%205%204.5%20C8%202.5%2011%204%2012%206.5%20C13%204%2016%202.5%2019%204.5%20C23%207%2022%2013%2012%2021%20Z'%20fill='%23a65569'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=EB+Garamond&display=swap">
+<style>
+:root{--bg:#f3f1ee;--ink:#231f20;--soft:#5b5456;--rose:#a65569;--tan:#b9a58c;--ease:cubic-bezier(.4,0,.2,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{color:var(--ink);font-family:'EB Garamond',Georgia,serif}
+main{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 24px 8vh;animation:enter 1.2s var(--ease) both;transition:opacity .6s var(--ease)}
+main.leaving{opacity:0}
+.mark{width:30px;height:28px;fill:var(--rose)}
+.word{margin-top:14px;font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:1.0625rem;letter-spacing:.34em;text-indent:.34em}
+h1{margin-top:clamp(28px,5vh,48px);font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:clamp(2.5rem,1.2rem + 5.4vw,4.75rem);line-height:1.1;text-wrap:balance}
+form{display:flex;align-items:center;gap:6px;width:min(320px,100%);margin-top:clamp(32px,5vh,48px);border-bottom:1px solid var(--tan);transition:border-color .5s var(--ease)}
+form:focus-within{border-color:var(--rose)}
+input{flex:1;min-width:0;border:0;border-radius:0;background:transparent;color:var(--ink);font:inherit;font-size:1.25rem;text-align:center;padding:10px 0 10px 50px;outline:0;caret-color:var(--rose)}
+::selection{background:#e9d3d8}
+input::placeholder{color:var(--soft);opacity:.85}
+button{flex:none;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--rose);cursor:pointer;transition:background-color .5s var(--ease)}
+button:hover{background:#e9d3d8}
+button:focus-visible{outline:2px solid var(--rose);outline-offset:1px}
+.msg{min-height:1.6em;margin-top:16px;font-size:1.0625rem;font-style:italic;color:var(--soft);opacity:0;transition:opacity .6s var(--ease)}
+.msg.show{opacity:1;animation:sway .7s var(--ease)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@keyframes enter{from{opacity:0;transform:translateY(10px)}}
+@keyframes sway{25%{transform:translateX(-5px)}55%{transform:translateX(4px)}80%{transform:translateX(-2px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="welcome">
+  <svg class="mark" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21 C2 13 1 7 5 4.5 C8 2.5 11 4 12 6.5 C13 4 16 2.5 19 4.5 C23 7 22 13 12 21 Z"/></svg>
+  <p class="word">MISSTYX</p>
+  <h1>A website for Misstyx</h1>
+  <form id="form" method="post" action="/misstyx/unlock">
+    <label class="sr" for="pw">Password</label>
+    <input id="pw" name="password" type="password" placeholder="Password" autocomplete="current-password" autocapitalize="off" spellcheck="false" enterkeyhint="go" required autofocus>
+    <button type="submit" aria-label="Enter">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 12 H19 M13 6 L19 12 L13 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </form>
+  <p class="msg" id="msg" role="status" aria-live="polite"></p>
+</main>
+<script>
+(function(){
+  var form=document.getElementById('form'),pw=document.getElementById('pw'),msg=document.getElementById('msg'),main=document.getElementById('welcome'),busy=false;
+  function say(text){msg.classList.remove('show');void msg.offsetWidth;msg.textContent=text;msg.classList.add('show')}
+  pw.focus();
+  pw.addEventListener('input',function(){msg.classList.remove('show')});
+  addEventListener('pageshow',function(){main.classList.remove('leaving');busy=false});
+  form.addEventListener('submit',function(e){
+    e.preventDefault();
+    if(busy||!pw.value)return;
+    busy=true;
+    fetch('/misstyx/unlock',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw.value}),credentials:'same-origin'})
+      .then(function(r){
+        if(r.ok){main.classList.add('leaving');setTimeout(function(){scrollTo(0,0);location.reload()},600);return}
+        busy=false;pw.select();
+        say(r.status===401?'That is not quite it. Try again.':'Something went quiet. Please try again.');
+      })
+      .catch(function(){busy=false;say('Something went quiet. Please try again.')});
+  });
+})();
+</script>
+</body>
+</html>
