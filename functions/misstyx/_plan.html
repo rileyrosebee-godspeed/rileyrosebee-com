@@ -35,24 +35,21 @@ svg text.serif{font-family:var(--display)}
 a{color:var(--rose);text-underline-offset:.18em}
 :focus-visible{outline:2px solid var(--rose);outline-offset:4px;border-radius:3px}
 .wrap{width:100%;max-width:calc(1120px + 2 * var(--pad));margin:0 auto;padding-inline:var(--pad)}
-section{padding-top:var(--gap);scroll-margin-top:calc(60px - var(--gap) + 20px)}
-#plan{padding-top:calc(var(--gap) * .3);scroll-margin-top:72px}
+section{padding-top:var(--gap);scroll-margin-top:calc(32px - var(--gap))}
+#plan{padding-top:calc(var(--gap) * .3);scroll-margin-top:32px}
 
 .skip{position:absolute;left:-999px}
 .skip:focus{left:12px;top:12px;z-index:30;background:var(--panel);padding:8px 14px}
 
-.bar{position:fixed;inset:0 0 auto;z-index:20;background:rgba(243,241,234,.88);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid rgba(185,165,140,.55);transition:opacity .6s var(--ease),transform .6s var(--ease),visibility .6s}
-.js .bar:not(.on){opacity:0;transform:translateY(-100%);visibility:hidden}
-.bar .wrap{display:flex;align-items:center;justify-content:center;gap:24px;min-height:60px}
-.word{display:block;padding:2px;border-radius:6px}
-.word .logo{--logo:26px}
-.bar nav{display:none}
+/* Chapter hearts down the side, wide screens only */
+.chapters{display:none}
 @media (min-width:860px){
-  .bar .wrap{justify-content:space-between}
-  .bar nav{display:flex;gap:clamp(18px,2.4vw,36px)}
-  .bar nav a{color:var(--ink);text-decoration:none;font-size:1.0625rem;padding:6px 0;border-bottom:1px solid transparent}
-  .bar nav a:hover{border-color:var(--rose)}
-  .bar nav a{transition:border-color .6s var(--ease)}
+  .chapters{position:fixed;z-index:20;right:8px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;transition:opacity .6s var(--ease),visibility .6s}
+  .js .chapters:not(.on){opacity:0;visibility:hidden}
+  .chapters a{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%}
+  .chapters svg{width:11px;height:10px;opacity:.28;transition:opacity .4s var(--ease),transform .4s var(--ease)}
+  .chapters a:hover svg{opacity:.7}
+  .chapters a[aria-current] svg{opacity:1;transform:scale(1.2)}
 }
 
 .hero{min-height:min(76vh,660px);min-height:min(76svh,660px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-top:clamp(28px,5vh,56px);padding-bottom:0}
@@ -254,7 +251,7 @@ footer{border-top:1px solid var(--tan);padding:22px 0 28px;text-align:center;fon
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact;animation:none!important;transition:none!important}
   :root{--gap:36px;--pad:0px}
   body{font-size:12pt}
-  .bar,.cue,.skip{display:none!important}
+  .chapters,.cue,.skip{display:none!important}
   .hero{min-height:0;display:block;padding-top:0}
   .reveal{opacity:1!important;transform:none!important}
   .draw{stroke-dashoffset:0!important}.tip{opacity:1!important}
@@ -274,18 +271,15 @@ document.documentElement.classList.add('js');
 </head>
 <body>
 <a class="skip" href="#plan">Skip to content</a>
-<header class="bar" id="bar">
-  <div class="wrap">
-    <a class="word" href="#top" aria-label="Misstyx, back to top"><svg class="logo" viewBox="-108 -108 216 216" aria-hidden="true" focusable="false" fill="#9d5565"><g class="heart-1"><path d="M0 -10.1L25.2 -35.6C37.6 -48.2 49.1 -59.6 49.1 -75.7C49.1 -92.3 37.2 -101.6 24.2 -101.6C10.1 -101.6 2.7 -90.5 0 -81.8C-2.7 -90.5 -10.1 -101.6 -24.2 -101.6C-37.2 -101.6 -49.1 -92.3 -49.1 -75.7C-49.1 -59.6 -37.6 -48.2 -25.2 -35.6L0 -10.1Z"/></g><g class="heart-2" transform="rotate(90)"><path d="M0 -10.1L25.2 -35.6C37.6 -48.2 49.1 -59.6 49.1 -75.7C49.1 -92.3 37.2 -101.6 24.2 -101.6C10.1 -101.6 2.7 -90.5 0 -81.8C-2.7 -90.5 -10.1 -101.6 -24.2 -101.6C-37.2 -101.6 -49.1 -92.3 -49.1 -75.7C-49.1 -59.6 -37.6 -48.2 -25.2 -35.6L0 -10.1Z"/></g><g class="heart-3" transform="rotate(180)"><path d="M0 -10.1L25.2 -35.6C37.6 -48.2 49.1 -59.6 49.1 -75.7C49.1 -92.3 37.2 -101.6 24.2 -101.6C10.1 -101.6 2.7 -90.5 0 -81.8C-2.7 -90.5 -10.1 -101.6 -24.2 -101.6C-37.2 -101.6 -49.1 -92.3 -49.1 -75.7C-49.1 -59.6 -37.6 -48.2 -25.2 -35.6L0 -10.1Z"/></g><g class="heart-4" transform="rotate(270)"><path d="M0 -10.1L25.2 -35.6C37.6 -48.2 49.1 -59.6 49.1 -75.7C49.1 -92.3 37.2 -101.6 24.2 -101.6C10.1 -101.6 2.7 -90.5 0 -81.8C-2.7 -90.5 -10.1 -101.6 -24.2 -101.6C-37.2 -101.6 -49.1 -92.3 -49.1 -75.7C-49.1 -59.6 -37.6 -48.2 -25.2 -35.6L0 -10.1Z"/></g></svg></a>
-    <nav aria-label="Sections">
-      <a href="#plan">The plan</a>
-      <a href="#connects">How it connects</a>
-      <a href="#works">How it works</a>
-      <a href="#leads">Where it leads</a>
-      <a href="#together">Working together</a>
-    </nav>
-  </div>
-</header>
+<nav class="chapters" id="chapters" aria-label="Sections">
+  <a href="#plan" aria-label="The short version"><svg class="" viewBox="0 0 24 22" width="14" height="13" aria-hidden="true" focusable="false"><path d="M12 21 C2 13 1 7 5 4.5 C8 2.5 11 4 12 6.5 C13 4 16 2.5 19 4.5 C23 7 22 13 12 21 Z" fill="#a65569"/></svg></a>
+  <a href="#connects" aria-label="How it connects"><svg class="" viewBox="0 0 24 22" width="14" height="13" aria-hidden="true" focusable="false"><path d="M12 21 C2 13 1 7 5 4.5 C8 2.5 11 4 12 6.5 C13 4 16 2.5 19 4.5 C23 7 22 13 12 21 Z" fill="#a65569"/></svg></a>
+  <a href="#works" aria-label="How it works"><svg class="" viewBox="0 0 24 22" width="14" height="13" aria-hidden="true" focusable="false"><path d="M12 21 C2 13 1 7 5 4.5 C8 2.5 11 4 12 6.5 C13 4 16 2.5 19 4.5 C23 7 22 13 12 21 Z" fill="#a65569"/></svg></a>
+  <a href="#feels" aria-label="What it feels like"><svg class="" viewBox="0 0 24 22" width="14" height="13" aria-hidden="true" focusable="false"><path d="M12 21 C2 13 1 7 5 4.5 C8 2.5 11 4 12 6.5 C13 4 16 2.5 19 4.5 C23 7 22 13 12 21 Z" fill="#a65569"/></svg></a>
+  <a href="#leads" aria-label="Where it leads"><svg class="" viewBox="0 0 24 22" width="14" height="13" aria-hidden="true" focusable="false"><path d="M12 21 C2 13 1 7 5 4.5 C8 2.5 11 4 12 6.5 C13 4 16 2.5 19 4.5 C23 7 22 13 12 21 Z" fill="#a65569"/></svg></a>
+  <a href="#together" aria-label="What I need from you"><svg class="" viewBox="0 0 24 22" width="14" height="13" aria-hidden="true" focusable="false"><path d="M12 21 C2 13 1 7 5 4.5 C8 2.5 11 4 12 6.5 C13 4 16 2.5 19 4.5 C23 7 22 13 12 21 Z" fill="#a65569"/></svg></a>
+  <a href="#work" aria-label="How I like to work"><svg class="" viewBox="0 0 24 22" width="14" height="13" aria-hidden="true" focusable="false"><path d="M12 21 C2 13 1 7 5 4.5 C8 2.5 11 4 12 6.5 C13 4 16 2.5 19 4.5 C23 7 22 13 12 21 Z" fill="#a65569"/></svg></a>
+</nav>
 
 <main id="top">
   <div class="hero wrap" id="hero">
@@ -396,8 +390,14 @@ document.documentElement.classList.add('js');
 
 <script>
 (function(){
-  var bar=document.getElementById('bar'),hero=document.getElementById('hero');
-  function head(){bar.classList.toggle('on',hero.getBoundingClientRect().bottom<80)}
+  var rail=document.getElementById('chapters'),hero=document.getElementById('hero');
+  var links=[].slice.call(rail.querySelectorAll('a')),parts=links.map(function(a){return document.getElementById(a.hash.slice(1))});
+  function head(){
+    rail.classList.toggle('on',hero.getBoundingClientRect().bottom<80);
+    var now=-1,end=innerHeight+scrollY>=document.documentElement.scrollHeight-4;
+    parts.forEach(function(el,i){if(end||el.getBoundingClientRect().top<innerHeight*.45)now=i});
+    links.forEach(function(a,i){if(i===now)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')});
+  }
   addEventListener('scroll',head,{passive:true});addEventListener('resize',head);head();
   var box=document.getElementById('loopbox');
   if(!document.documentElement.classList.contains('motion')){box.classList.add('still');return}
