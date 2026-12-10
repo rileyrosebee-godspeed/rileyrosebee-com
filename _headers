@@ -61,3 +61,8 @@
   Cache-Control: no-store
   ! Referrer-Policy
   Referrer-Policy: no-referrer
+
+# Password-protected pitch page. One self-contained file with inline style and script, plus Google Fonts.
+/misstyx/*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
