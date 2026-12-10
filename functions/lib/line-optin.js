@@ -3,7 +3,7 @@
 import { twilioSend, isDry } from "./line.js";
 
 export const OPTIN_TIME = "11:11";
-export const CONSENT_LINE = "By adding your number you agree to receive one daily text and replies from the Line. Message and data rates may apply. Reply STOP to stop, HELP for help.";
+export const CONSENT_LINE = "By adding your number you agree to receive one daily check-in text and replies from The Line by Riley Rosebee. Message and data rates may apply. Reply STOP to stop, HELP for help. See the Terms and Privacy Policy at rileyrosebee.com.";
 const enc = new TextEncoder();
 const b64 = (u8) => btoa(String.fromCharCode(...u8));
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));

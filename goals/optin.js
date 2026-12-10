@@ -32,7 +32,7 @@ export function buildOptin({ demo = false, open } = {}) {
         if (s && s.configured === false) { msg = "Phone storage is not set up on this site yet."; view(); return; }
         try { const r = await api("POST", "line/optin", { phone: num.value, tz }); dev = r.devCode || ""; s = { ...s, state: "pending" }; msg = ""; } catch (e) { msg = e.message; } view();
       });
-      kids.push(h("p", { class: "msmall mopt-zone" }, `${zoneName(tz)}. Daily at ${s.time}.`), h("div", { class: "mopt-row" }, num, go), h("p", { class: "msmall mopt-consent" }, s.consent));
+      kids.push(h("p", { class: "msmall mopt-zone" }, `${zoneName(tz)}. Daily at ${s.time}.`), h("div", { class: "mopt-row" }, num, go), h("p", { class: "msmall mopt-consent" }, s.consent), h("p", { class: "msmall mopt-consent" }, h("a", { href: "/terms/", target: "_blank", rel: "noopener" }, "Terms"), " \u00B7 ", h("a", { href: "/privacy/", target: "_blank", rel: "noopener" }, "Privacy Policy")));
     }
     if (msg) kids.push(say(msg));
     return kids;
