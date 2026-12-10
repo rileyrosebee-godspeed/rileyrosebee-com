@@ -213,36 +213,17 @@ h3{font-family:var(--display);font-weight:700;font-size:clamp(1.5rem,1.3rem + .6
 .needs svg{flex:none;width:16px;height:15px;transform:translateY(1px)}
 
 .finished{margin-top:clamp(14px,2vw,22px);font-family:var(--display);font-style:italic;font-weight:500;font-size:clamp(1.625rem,1.2rem + 1.8vw,2.625rem);line-height:1.25;text-wrap:balance}
-.prices{display:grid;gap:0;max-width:880px;margin:clamp(22px,3vw,38px) auto 0;font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"lnum" 1,"tnum" 1}
-.ledger{min-width:0;width:100%;max-width:520px;margin:0 auto;padding:4px 0}
-.ledger + .ledger{border-top:1px solid rgba(185,165,140,.4);margin-top:28px;padding-top:30px}
-.ledger h3{font-weight:600;font-size:1.0625rem;letter-spacing:.3em;text-transform:uppercase;text-align:center;text-indent:.3em}
-.sub{margin-top:6px;font-style:italic;text-align:center;font-size:1.0625rem;line-height:1.4}
-.ledger dl{margin:22px 0 0;font-size:1.125rem;line-height:1.35}
-.row{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between}
-.row + .row{margin-top:15px}
-.row dt{flex:1 1 auto;display:flex;align-items:baseline;min-width:0}
-.row dt::after{content:"";flex:1;min-width:14px;margin:0 8px;border-bottom:1px dotted rgba(185,165,140,.5)}
-.row dd{margin:0 0 0 auto;text-align:right;white-space:nowrap}
-.opt{color:var(--soft)}
-.credit{color:var(--rose);font-style:italic;font-size:1.0625rem}
-.row.total{font-family:var(--display);font-weight:600;font-size:1.75rem;line-height:1.2}
-.row.alone{margin-top:24px;padding-top:24px;border-top:1px solid var(--tan);color:var(--soft)}
-.per{font-family:var(--text);font-weight:400;font-style:italic;font-size:1rem;color:var(--soft)}
-.row.under .per{display:block;line-height:1.3}
-.row.stack{display:block}
-.row.stack dt{display:block}
-.row.stack dt::after{display:none}
-.row.stack dd{margin-top:2px;margin-left:0;text-align:right}
-.row.total dt::after{min-width:8px;margin:0 4px}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media (min-width:960px){
+.prices{display:grid;max-width:760px;margin:clamp(22px,3vw,38px) auto 0;text-align:center;font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"lnum" 1,"tnum" 1}
+.price{padding:4px 16px 8px}
+.price + .price{border-top:1px solid rgba(185,165,140,.4);margin-top:24px;padding-top:28px}
+.price dt{font-family:var(--display);font-weight:600;font-size:1.0625rem;letter-spacing:.3em;text-indent:.3em;text-transform:uppercase}
+.price dd{margin:0}
+.price .amount{margin-top:16px;font-family:var(--display);font-weight:600;font-size:clamp(3.5rem,2.9rem + 1.8vw,4.5rem);line-height:1}
+.amount span{font-family:var(--text);font-weight:400;font-style:italic;font-size:1.125rem;white-space:nowrap}
+.price .small{margin-top:12px;color:var(--soft)}
+@media (min-width:640px){
   .prices{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  .ledger{max-width:none;padding:4px 22px 4px 0}
-  .ledger + .ledger{border-top:0;border-left:1px solid rgba(185,165,140,.4);margin-top:0;padding:4px 0 4px 22px}
-  /* both columns keep the same row heights, so the totals line up */
-  .row.total{align-content:flex-start;min-height:3.5rem}
-  .row.alone{min-height:calc(3.5rem + 25px)}
+  .price + .price{border-top:0;border-left:1px solid rgba(185,165,140,.4);margin-top:0;padding-top:4px}
 }
 .closing{text-align:center;padding-bottom:clamp(40px,4.5vw,64px)}
 .closing .logo{--logo:76px;margin:0 auto 40px}
@@ -276,7 +257,7 @@ footer{border-top:1px solid var(--tan);padding:22px 0 28px;text-align:center;fon
   .hero{min-height:0;display:block;padding-top:0}
   .reveal{opacity:1!important;transform:none!important}
   .draw{stroke-dashoffset:0!important}.tip{opacity:1!important}
-  .card,.step,.node,.ledger,.needs li,.mock,.closing{break-inside:avoid}
+  .card,.step,.node,.price,.needs li,.mock,.closing{break-inside:avoid}
   .rule,.title{break-after:avoid}
   .feed{overflow:visible;flex-wrap:wrap}
   .loopfx{display:none}.loopbox.fx .back{visibility:visible}
@@ -386,33 +367,21 @@ document.documentElement.classList.add('js');
   <section class="wrap" id="work" aria-labelledby="h-work">
     <div class="reveal">
       <h2 class="rule" id="h-work"><span>How I like to work</span></h2>
-      <p class="lead center" style="margin-top:clamp(18px,2.5vw,30px)">A one-time build gets Misstyx live. A monthly retainer keeps the site fresh and helps Misstyx cultivate its customers. Add Murphy Brown and both shops come together for less. 30 days' notice, either side.</p>
+      <p class="lead center" style="margin-top:clamp(18px,2.5vw,30px)">I can do both websites for $5,500 to build, then $1,000 a month to maintain them and cultivate customers. 30 days' notice, either side.</p>
       <p class="finished center">A website is never finished. The retainer keeps Misstyx fresh with every season.</p>
     </div>
-    <div class="prices reveal">
-      <div class="ledger">
-        <h3 id="h-build">The build</h3>
-        <p class="sub">One time.</p>
-        <dl aria-label="The build">
-          <div class="row"><dt><span class="name">Misstyx website</span></dt><dd>$3,000</dd></div>
-          <div class="row"><dt><span class="name">Murphy Brown website <span class="opt">(optional)</span></span></dt><dd>$3,000</dd></div>
-          <div class="row credit"><dt><span class="name">Both shops together</span></dt><dd><span aria-hidden="true">−</span><span class="sr">minus </span>$500</dd></div>
-          <div class="row total alone"><dt><span class="name">Misstyx alone</span></dt><dd>$3,000</dd></div>
-          <div class="row total"><dt><span class="name">Misstyx and Murphy Brown</span></dt><dd>$5,500</dd></div>
-        </dl>
+    <dl class="prices reveal">
+      <div class="price">
+        <dt>The build</dt>
+        <dd class="amount">$5,500</dd>
+        <dd class="small">Both websites. One time.</dd>
       </div>
-      <div class="ledger">
-        <h3 id="h-retainer">The retainer</h3>
-        <p class="sub">Maintenance + customer cultivation.</p>
-        <dl aria-label="The retainer">
-          <div class="row"><dt><span class="name">Misstyx</span></dt><dd>$500</dd></div>
-          <div class="row"><dt><span class="name">Murphy Brown <span class="opt">(optional)</span></span></dt><dd>$500</dd></div>
-          <div class="row credit"><dt><span class="name">Both shops together</span></dt><dd><span aria-hidden="true">−</span><span class="sr">minus </span>$250</dd></div>
-          <div class="row total alone"><dt><span class="name">Misstyx alone</span></dt><dd>$500 <span class="per">a month</span></dd></div>
-          <div class="row total"><dt><span class="name">Misstyx and Murphy Brown</span></dt><dd>$750 <span class="per">a month</span></dd></div>
-        </dl>
+      <div class="price">
+        <dt>The retainer</dt>
+        <dd class="amount">$1,000 <span>a month</span></dd>
+        <dd class="small">Maintenance + customer cultivation.</dd>
       </div>
-    </div>
+    </dl>
   </section>
 
   <section class="wrap closing reveal" aria-labelledby="h-thanks">
@@ -533,24 +502,6 @@ document.documentElement.classList.add('js');
     else if(!on&&raf){cancelAnimationFrame(raf);raf=0}
   },{threshold:.25}).observe(box);
   addEventListener('beforeprint',function(){light(-1)});
-})();
-</script>
-<script>
-/* A row whose label and amount cannot share a line is stacked on its own. */
-(function(){
-  var rows=[].slice.call(document.querySelectorAll('.ledger .row'));
-  function wide(r){
-    var name=r.querySelector('.name'),dd=r.querySelector('dd');
-    return name.getBoundingClientRect().width+dd.getBoundingClientRect().width+(r.classList.contains('total')?16:30)>r.clientWidth;
-  }
-  function fit(){
-    rows.forEach(function(r){r.classList.remove('under','stack')});
-    var totals=rows.filter(function(r){return r.querySelector('.per')});
-    if(totals.some(wide))totals.forEach(function(r){r.classList.add('under')});
-    rows.filter(wide).forEach(function(r){r.classList.add('stack')});
-  }
-  fit();addEventListener('resize',fit);addEventListener('beforeprint',fit);
-  if(document.fonts)document.fonts.ready.then(fit);
 })();
 </script>
 </body>
