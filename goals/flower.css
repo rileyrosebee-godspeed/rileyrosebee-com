@@ -253,6 +253,7 @@ body.menu-open .dock, body.menu-open .dfilter { opacity: 0; pointer-events: none
 .mopt-in { width: 100%; min-height: 44px; padding: 0 var(--s2); font: 400 var(--t-m) var(--sans); letter-spacing: 0.06em; color: var(--ink); background: transparent; border: var(--hair) solid var(--gold); border-radius: var(--r1); }
 .mopt-in:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .mopt-consent { font-size: 0.8125rem; line-height: 1.5; }
+.mopt-consent a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .mopt-link { background: none; border: 0; padding: 0; min-height: 44px; color: var(--ink-2); font: 500 var(--t-s) var(--sans); letter-spacing: 0.12em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
 .mopt-msg { margin: 0; font-size: var(--t-s); color: var(--ink); }
 .mopt-dev { color: var(--gold); }

@@ -97,6 +97,7 @@ body.menu-open .stage { filter: none; }
 .mdash .mqs { font-size: 14px; }
 .mdash .mopt .msmall { font-size: 14px; line-height: 1.45; }
 .mdash .mopt-consent { font-size: 12.5px !important; color: var(--ink-2); line-height: 1.4 !important; }
+.mdash .mopt-consent a { color: var(--ink-2) !important; text-decoration: underline !important; text-underline-offset: 2px; }
 .mdash .mopt-zone { color: var(--ink-2); }
 .mdash .mopt-row { display: flex; gap: 13px; align-items: center; }
 .mdash .mopt-in { flex: 1; min-width: 0; min-height: 40px; padding: 0 13px; font: 400 16px var(--sans); color: var(--ink); background: transparent; border: var(--hair) solid var(--gold); border-radius: 4px; }
