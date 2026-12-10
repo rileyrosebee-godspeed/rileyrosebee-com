@@ -5,10 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#f3f1ea">
-<title>Misstyx | A Simple Plan</title>
+<title>Misstyx Online</title>
+<link rel="icon" type="image/svg+xml" href="/assets/misstyx/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/misstyx/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/misstyx/apple-touch-icon.png">
-<meta property="og:image" content="https://rileyrosebee.com/assets/misstyx/logo.png">
+<meta property="og:title" content="Misstyx Online">
+<meta name="twitter:title" content="Misstyx Online">
+<meta property="og:image" content="https://rileyrosebee.com/assets/misstyx/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=EB+Garamond:ital,wght@0,400;0,700;1,400&display=swap">
@@ -41,8 +44,8 @@ section{padding-top:var(--gap);scroll-margin-top:calc(60px - var(--gap) + 20px)}
 .bar{position:fixed;inset:0 0 auto;z-index:20;background:rgba(243,241,234,.88);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid rgba(185,165,140,.55);transition:opacity .6s var(--ease),transform .6s var(--ease),visibility .6s}
 .js .bar:not(.on){opacity:0;transform:translateY(-100%);visibility:hidden}
 .bar .wrap{display:flex;align-items:center;justify-content:center;gap:24px;min-height:60px}
-.word{display:block;line-height:0;border-radius:50%}
-.word .logo{--logo:32px}
+.word{display:block;padding:2px;border-radius:6px}
+.word .logo{--logo:26px}
 .bar nav{display:none}
 @media (min-width:860px){
   .bar .wrap{justify-content:space-between}
@@ -54,11 +57,9 @@ section{padding-top:var(--gap);scroll-margin-top:calc(60px - var(--gap) + 20px)}
 
 .hero{min-height:min(76vh,660px);min-height:min(76svh,660px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-top:clamp(28px,5vh,56px);padding-bottom:0}
 .eyebrow{font-family:var(--display);font-weight:600;font-size:clamp(.9375rem,.8rem + .5vw,1.125rem);letter-spacing:.32em;text-transform:uppercase}
-.logo{display:block;line-height:0}
-.logo img{width:var(--logo,96px);height:var(--logo,96px);border-radius:50%;border:1px solid rgba(185,165,140,.45)}
-.hero .logo{margin-top:clamp(16px,2vw,22px)}
-h1{margin-top:clamp(18px,2vw,26px);font-family:var(--display);font-weight:600;font-size:clamp(3rem,.4rem + 10.4vw,7.5rem);line-height:1.04;letter-spacing:.17em;margin-right:-.17em;text-transform:uppercase;text-wrap:balance}
-@media (min-width:600px){h1{font-size:min(8.4vw,7.5rem)}}
+.logo{display:block;flex:none;width:var(--logo,64px);height:var(--logo,64px)}
+.hero .logo{margin-top:32px}
+h1{margin-top:32px;font-family:var(--display);font-weight:600;font-size:min(calc((100vw - 2 * var(--pad)) / 11.4),6rem);line-height:1.04;letter-spacing:.17em;margin-right:-.17em;text-transform:uppercase;white-space:nowrap}
 .date{display:flex;align-items:center;gap:18px;width:100%;margin-top:clamp(14px,2vw,22px);font-family:var(--display);font-weight:500;font-size:1.0625rem;letter-spacing:.3em;white-space:nowrap}
 .date::before,.date::after,.rule::before,.rule::after{content:"";flex:1;border-top:1px solid var(--tan)}
 .head{margin-top:clamp(18px,2.4vw,30px);max-width:20em;font-family:var(--display);font-style:italic;font-weight:500;font-size:clamp(1.75rem,1.1rem + 2.6vw,3.25rem);line-height:1.22;text-wrap:balance}
@@ -222,7 +223,7 @@ h3{font-family:var(--display);font-weight:700;font-size:clamp(1.5rem,1.3rem + .6
 }
 
 .closing{text-align:center;padding-bottom:clamp(40px,4.5vw,64px)}
-.closing .logo{--logo:128px;width:max-content;margin:0 auto clamp(28px,3vw,40px)}
+.closing .logo{--logo:76px;margin:0 auto 40px}
 .thanks{font-family:var(--display);font-weight:600;font-size:clamp(2.75rem,1.8rem + 3.8vw,4.5rem);line-height:1.1}
 .mail{display:inline-block;margin-top:18px;padding:8px 4px;overflow-wrap:anywhere}
 footer{border-top:1px solid var(--tan);padding:22px 0 28px;text-align:center;font-family:var(--display);font-weight:600;font-size:.9375rem;letter-spacing:.3em;text-transform:uppercase;color:var(--soft)}
@@ -271,7 +272,7 @@ document.documentElement.classList.add('js');
 <a class="skip" href="#plan">Skip to content</a>
 <header class="bar" id="bar">
   <div class="wrap">
-    <a class="word" href="#top" aria-label="Misstyx, back to top"><picture class="logo"><source type="image/webp" srcset="/assets/misstyx/logo.webp"><img src="/assets/misstyx/logo.png" alt="" width="32" height="32" loading="lazy" decoding="async"></picture></a>
+    <a class="word" href="#top" aria-label="Misstyx, back to top"><svg class="logo" viewBox="-108 -108 216 216" aria-hidden="true" focusable="false" fill="#9d5565"><g class="heart-1"><path d="M0 -10.1L25.2 -35.6C37.6 -48.2 49.1 -59.6 49.1 -75.7C49.1 -92.3 37.2 -101.6 24.2 -101.6C10.1 -101.6 2.7 -90.5 0 -81.8C-2.7 -90.5 -10.1 -101.6 -24.2 -101.6C-37.2 -101.6 -49.1 -92.3 -49.1 -75.7C-49.1 -59.6 -37.6 -48.2 -25.2 -35.6L0 -10.1Z"/></g><g class="heart-2" transform="rotate(90)"><path d="M0 -10.1L25.2 -35.6C37.6 -48.2 49.1 -59.6 49.1 -75.7C49.1 -92.3 37.2 -101.6 24.2 -101.6C10.1 -101.6 2.7 -90.5 0 -81.8C-2.7 -90.5 -10.1 -101.6 -24.2 -101.6C-37.2 -101.6 -49.1 -92.3 -49.1 -75.7C-49.1 -59.6 -37.6 -48.2 -25.2 -35.6L0 -10.1Z"/></g><g class="heart-3" transform="rotate(180)"><path d="M0 -10.1L25.2 -35.6C37.6 -48.2 49.1 -59.6 49.1 -75.7C49.1 -92.3 37.2 -101.6 24.2 -101.6C10.1 -101.6 2.7 -90.5 0 -81.8C-2.7 -90.5 -10.1 -101.6 -24.2 -101.6C-37.2 -101.6 -49.1 -92.3 -49.1 -75.7C-49.1 -59.6 -37.6 -48.2 -25.2 -35.6L0 -10.1Z"/></g><g class="heart-4" transform="rotate(270)"><path d="M0 -10.1L25.2 -35.6C37.6 -48.2 49.1 -59.6 49.1 -75.7C49.1 -92.3 37.2 -101.6 24.2 -101.6C10.1 -101.6 2.7 -90.5 0 -81.8C-2.7 -90.5 -10.1 -101.6 -24.2 -101.6C-37.2 -101.6 -49.1 -92.3 -49.1 -75.7C-49.1 -59.6 -37.6 -48.2 -25.2 -35.6L0 -10.1Z"/></g></svg></a>
     <nav aria-label="Sections">
       <a href="#plan">The plan</a>
       <a href="#connects">How it connects</a>
@@ -286,8 +287,8 @@ document.documentElement.classList.add('js');
   <div class="hero wrap" id="hero">
     <div class="top">
       <p class="eyebrow">A website for Misstyx</p>
-      <picture class="logo"><source type="image/webp" srcset="/assets/misstyx/logo.webp"><img src="/assets/misstyx/logo.png" alt="Misstyx logo" width="96" height="96" loading="eager" decoding="async"></picture>
-      <h1>A Simple Plan</h1>
+      <svg class="logo" viewBox="-108 -108 216 216" role="img" aria-label="Misstyx logo" focusable="false" fill="#9d5565"><g class="heart-1"><path d="M0 -10.1L25.2 -35.6C37.6 -48.2 49.1 -59.6 49.1 -75.7C49.1 -92.3 37.2 -101.6 24.2 -101.6C10.1 -101.6 2.7 -90.5 0 -81.8C-2.7 -90.5 -10.1 -101.6 -24.2 -101.6C-37.2 -101.6 -49.1 -92.3 -49.1 -75.7C-49.1 -59.6 -37.6 -48.2 -25.2 -35.6L0 -10.1Z"/></g><g class="heart-2" transform="rotate(90)"><path d="M0 -10.1L25.2 -35.6C37.6 -48.2 49.1 -59.6 49.1 -75.7C49.1 -92.3 37.2 -101.6 24.2 -101.6C10.1 -101.6 2.7 -90.5 0 -81.8C-2.7 -90.5 -10.1 -101.6 -24.2 -101.6C-37.2 -101.6 -49.1 -92.3 -49.1 -75.7C-49.1 -59.6 -37.6 -48.2 -25.2 -35.6L0 -10.1Z"/></g><g class="heart-3" transform="rotate(180)"><path d="M0 -10.1L25.2 -35.6C37.6 -48.2 49.1 -59.6 49.1 -75.7C49.1 -92.3 37.2 -101.6 24.2 -101.6C10.1 -101.6 2.7 -90.5 0 -81.8C-2.7 -90.5 -10.1 -101.6 -24.2 -101.6C-37.2 -101.6 -49.1 -92.3 -49.1 -75.7C-49.1 -59.6 -37.6 -48.2 -25.2 -35.6L0 -10.1Z"/></g><g class="heart-4" transform="rotate(270)"><path d="M0 -10.1L25.2 -35.6C37.6 -48.2 49.1 -59.6 49.1 -75.7C49.1 -92.3 37.2 -101.6 24.2 -101.6C10.1 -101.6 2.7 -90.5 0 -81.8C-2.7 -90.5 -10.1 -101.6 -24.2 -101.6C-37.2 -101.6 -49.1 -92.3 -49.1 -75.7C-49.1 -59.6 -37.6 -48.2 -25.2 -35.6L0 -10.1Z"/></g></svg>
+      <h1>Misstyx Online</h1>
       <p class="date">DECEMBER 2026</p>
       <p class="head">A custom website, connected to Lightspeed, built to feel like Misstyx.</p>
     </div>
@@ -350,7 +351,7 @@ document.documentElement.classList.add('js');
       <p class="lead center">Once the site is live, we add a direct line to customers by text and email. They hear from the shop, not from a platform. Whenever Misstyx is ready.</p>
     </div>
     <div class="loopbox" id="loopbox">
-    <ol class="loop"><li class="step reveal" style="--i:0"><span class="num" aria-hidden="true">1</span><h3>Find</h3><p>Instagram, TikTok, Google, the shop, word of mouth.</p></li><li class="sep" aria-hidden="true"><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12 H18 M13 7 L18 12 L13 17" stroke="#a65569" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></li><li class="step reveal" style="--i:1"><span class="num" aria-hidden="true">2</span><h3>Browse</h3><p>Our website. A feed of only Jill's taste.</p></li><li class="sep" aria-hidden="true"><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12 H18 M13 7 L18 12 L13 17" stroke="#a65569" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></li><li class="step hi reveal" style="--i:2"><span class="num" aria-hidden="true">3</span><h3>Welcome</h3><p>A number or an email, for first look. No coupon.</p></li><li class="sep" aria-hidden="true"><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12 H18 M13 7 L18 12 L13 17" stroke="#a65569" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></li><li class="step reveal" style="--i:3"><span class="num" aria-hidden="true">4</span><h3>Hear</h3><p>A quick text or a longer email from the shop.</p></li><li class="back" aria-hidden="true"></li></ol>
+    <ol class="loop"><li class="step reveal" style="--i:0"><span class="num" aria-hidden="true">1</span><h3>Find</h3><p>Instagram, TikTok, Google, the shop, word of mouth.</p></li><li class="sep" aria-hidden="true"><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12 H18 M13 7 L18 12 L13 17" stroke="#a65569" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></li><li class="step reveal" style="--i:1"><span class="num" aria-hidden="true">2</span><h3>Browse</h3><p>Our website. A feed of only Jill's taste.</p></li><li class="sep" aria-hidden="true"><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12 H18 M13 7 L18 12 L13 17" stroke="#a65569" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></li><li class="step hi reveal" style="--i:2"><span class="num" aria-hidden="true">3</span><h3>Welcome</h3><p>A number or an email, for first look.</p></li><li class="sep" aria-hidden="true"><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12 H18 M13 7 L18 12 L13 17" stroke="#a65569" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></li><li class="step reveal" style="--i:3"><span class="num" aria-hidden="true">4</span><h3>Hear</h3><p>A quick text or an email from the owner.</p></li><li class="back" aria-hidden="true"></li></ol>
     </div>
     <p class="returns">Then back to the site and back to the shop.</p>
   </section>
@@ -381,7 +382,7 @@ document.documentElement.classList.add('js');
   </section>
 
   <section class="wrap closing reveal" aria-labelledby="h-thanks">
-    <picture class="logo"><source type="image/webp" srcset="/assets/misstyx/logo.webp"><img src="/assets/misstyx/logo.png" alt="" width="128" height="128" loading="lazy" decoding="async"></picture>
+    <svg class="logo" viewBox="-108 -108 216 216" aria-hidden="true" focusable="false" fill="#9d5565"><g class="heart-1"><path d="M0 -10.1L25.2 -35.6C37.6 -48.2 49.1 -59.6 49.1 -75.7C49.1 -92.3 37.2 -101.6 24.2 -101.6C10.1 -101.6 2.7 -90.5 0 -81.8C-2.7 -90.5 -10.1 -101.6 -24.2 -101.6C-37.2 -101.6 -49.1 -92.3 -49.1 -75.7C-49.1 -59.6 -37.6 -48.2 -25.2 -35.6L0 -10.1Z"/></g><g class="heart-2" transform="rotate(90)"><path d="M0 -10.1L25.2 -35.6C37.6 -48.2 49.1 -59.6 49.1 -75.7C49.1 -92.3 37.2 -101.6 24.2 -101.6C10.1 -101.6 2.7 -90.5 0 -81.8C-2.7 -90.5 -10.1 -101.6 -24.2 -101.6C-37.2 -101.6 -49.1 -92.3 -49.1 -75.7C-49.1 -59.6 -37.6 -48.2 -25.2 -35.6L0 -10.1Z"/></g><g class="heart-3" transform="rotate(180)"><path d="M0 -10.1L25.2 -35.6C37.6 -48.2 49.1 -59.6 49.1 -75.7C49.1 -92.3 37.2 -101.6 24.2 -101.6C10.1 -101.6 2.7 -90.5 0 -81.8C-2.7 -90.5 -10.1 -101.6 -24.2 -101.6C-37.2 -101.6 -49.1 -92.3 -49.1 -75.7C-49.1 -59.6 -37.6 -48.2 -25.2 -35.6L0 -10.1Z"/></g><g class="heart-4" transform="rotate(270)"><path d="M0 -10.1L25.2 -35.6C37.6 -48.2 49.1 -59.6 49.1 -75.7C49.1 -92.3 37.2 -101.6 24.2 -101.6C10.1 -101.6 2.7 -90.5 0 -81.8C-2.7 -90.5 -10.1 -101.6 -24.2 -101.6C-37.2 -101.6 -49.1 -92.3 -49.1 -75.7C-49.1 -59.6 -37.6 -48.2 -25.2 -35.6L0 -10.1Z"/></g></svg>
     <h2 class="thanks" id="h-thanks">Thank you!</h2>
     <!--email_off--><a class="mail" href="mailto:rileyrosebee@gmail.com">rileyrosebee@gmail.com</a><!--/email_off-->
   </section>

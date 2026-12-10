@@ -6,9 +6,12 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#f3f1ea">
 <title>Misstyx | Welcome</title>
+<link rel="icon" type="image/svg+xml" href="/assets/misstyx/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/misstyx/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/misstyx/apple-touch-icon.png">
-<meta property="og:image" content="https://rileyrosebee.com/assets/misstyx/logo.png">
+<meta property="og:title" content="Misstyx Online">
+<meta name="twitter:title" content="Misstyx Online">
+<meta property="og:image" content="https://rileyrosebee.com/assets/misstyx/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=EB+Garamond&display=swap">
@@ -19,11 +22,10 @@ html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{color:var(--ink);font-family:'EB Garamond',Georgia,serif}
 main{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 24px 8vh;animation:enter .8s var(--ease) both;transition:opacity .6s var(--ease)}
 main.leaving{opacity:0}
-.logo{display:block;line-height:0}
-.logo img{width:var(--logo,96px);height:var(--logo,96px);border-radius:50%;border:1px solid rgba(185,165,140,.45)}
+.logo{display:block;flex:none;width:72px;height:72px}
 .logo{animation:soft 1.4s var(--ease) both}
 @keyframes soft{from{opacity:0}}
-h1{margin-top:clamp(48px,6vh,56px);font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:clamp(2.5rem,1.2rem + 5.4vw,4.75rem);line-height:1.1;text-wrap:balance}
+h1{margin-top:clamp(40px,6vh,52px);font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:clamp(2.5rem,1.2rem + 5.4vw,4.75rem);line-height:1.1;text-wrap:balance}
 form{display:flex;align-items:center;gap:6px;width:min(320px,100%);margin-top:clamp(32px,5vh,48px);border-bottom:1px solid var(--tan);transition:border-color .5s var(--ease)}
 form:focus-within{border-color:var(--rose)}
 input{flex:1;min-width:0;border:0;border-radius:0;background:transparent;color:var(--ink);font:inherit;font-size:1.25rem;text-align:center;padding:10px 0 10px 50px;outline:0;caret-color:var(--rose)}
@@ -42,7 +44,7 @@ button:focus-visible{outline:2px solid var(--rose);outline-offset:1px}
 </head>
 <body>
 <main id="welcome">
-  <picture class="logo"><source type="image/webp" srcset="/assets/misstyx/logo.webp"><img src="/assets/misstyx/logo.png" alt="Misstyx logo" width="96" height="96" loading="eager" decoding="async"></picture>
+  <svg class="logo" viewBox="-108 -108 216 216" role="img" aria-label="Misstyx logo" focusable="false" fill="#9d5565"><g class="heart-1"><path d="M0 -10.1L25.2 -35.6C37.6 -48.2 49.1 -59.6 49.1 -75.7C49.1 -92.3 37.2 -101.6 24.2 -101.6C10.1 -101.6 2.7 -90.5 0 -81.8C-2.7 -90.5 -10.1 -101.6 -24.2 -101.6C-37.2 -101.6 -49.1 -92.3 -49.1 -75.7C-49.1 -59.6 -37.6 -48.2 -25.2 -35.6L0 -10.1Z"/></g><g class="heart-2" transform="rotate(90)"><path d="M0 -10.1L25.2 -35.6C37.6 -48.2 49.1 -59.6 49.1 -75.7C49.1 -92.3 37.2 -101.6 24.2 -101.6C10.1 -101.6 2.7 -90.5 0 -81.8C-2.7 -90.5 -10.1 -101.6 -24.2 -101.6C-37.2 -101.6 -49.1 -92.3 -49.1 -75.7C-49.1 -59.6 -37.6 -48.2 -25.2 -35.6L0 -10.1Z"/></g><g class="heart-3" transform="rotate(180)"><path d="M0 -10.1L25.2 -35.6C37.6 -48.2 49.1 -59.6 49.1 -75.7C49.1 -92.3 37.2 -101.6 24.2 -101.6C10.1 -101.6 2.7 -90.5 0 -81.8C-2.7 -90.5 -10.1 -101.6 -24.2 -101.6C-37.2 -101.6 -49.1 -92.3 -49.1 -75.7C-49.1 -59.6 -37.6 -48.2 -25.2 -35.6L0 -10.1Z"/></g><g class="heart-4" transform="rotate(270)"><path d="M0 -10.1L25.2 -35.6C37.6 -48.2 49.1 -59.6 49.1 -75.7C49.1 -92.3 37.2 -101.6 24.2 -101.6C10.1 -101.6 2.7 -90.5 0 -81.8C-2.7 -90.5 -10.1 -101.6 -24.2 -101.6C-37.2 -101.6 -49.1 -92.3 -49.1 -75.7C-49.1 -59.6 -37.6 -48.2 -25.2 -35.6L0 -10.1Z"/></g></svg>
   <h1>A website for Misstyx</h1>
   <form id="form" method="post" action="/misstyx/unlock">
     <label class="sr" for="pw">Password</label>
