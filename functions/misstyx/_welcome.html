@@ -6,7 +6,9 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#f3f1ea">
 <title>Misstyx | Welcome</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%20-1%2024%2024'%3E%3Cpath%20d='M12%2021%20C2%2013%201%207%205%204.5%20C8%202.5%2011%204%2012%206.5%20C13%204%2016%202.5%2019%204.5%20C23%207%2022%2013%2012%2021%20Z'%20fill='%23a65569'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/misstyx/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/misstyx/apple-touch-icon.png">
+<meta property="og:image" content="https://rileyrosebee.com/assets/misstyx/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=EB+Garamond&display=swap">
@@ -17,9 +19,11 @@ html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{color:var(--ink);font-family:'EB Garamond',Georgia,serif}
 main{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 24px 8vh;animation:enter .8s var(--ease) both;transition:opacity .6s var(--ease)}
 main.leaving{opacity:0}
-.mark{width:30px;height:28px;fill:var(--rose)}
-.word{margin-top:14px;font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:1.0625rem;letter-spacing:.34em;text-indent:.34em}
-h1{margin-top:clamp(28px,5vh,48px);font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:clamp(2.5rem,1.2rem + 5.4vw,4.75rem);line-height:1.1;text-wrap:balance}
+.logo{display:block;line-height:0}
+.logo img{width:var(--logo,96px);height:var(--logo,96px);border-radius:50%;border:1px solid rgba(185,165,140,.45)}
+.logo{animation:soft 1.4s var(--ease) both}
+@keyframes soft{from{opacity:0}}
+h1{margin-top:clamp(48px,6vh,56px);font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;font-size:clamp(2.5rem,1.2rem + 5.4vw,4.75rem);line-height:1.1;text-wrap:balance}
 form{display:flex;align-items:center;gap:6px;width:min(320px,100%);margin-top:clamp(32px,5vh,48px);border-bottom:1px solid var(--tan);transition:border-color .5s var(--ease)}
 form:focus-within{border-color:var(--rose)}
 input{flex:1;min-width:0;border:0;border-radius:0;background:transparent;color:var(--ink);font:inherit;font-size:1.25rem;text-align:center;padding:10px 0 10px 50px;outline:0;caret-color:var(--rose)}
@@ -38,8 +42,7 @@ button:focus-visible{outline:2px solid var(--rose);outline-offset:1px}
 </head>
 <body>
 <main id="welcome">
-  <svg class="mark" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21 C2 13 1 7 5 4.5 C8 2.5 11 4 12 6.5 C13 4 16 2.5 19 4.5 C23 7 22 13 12 21 Z"/></svg>
-  <p class="word">MISSTYX</p>
+  <picture class="logo"><source type="image/webp" srcset="/assets/misstyx/logo.webp"><img src="/assets/misstyx/logo.png" alt="Misstyx logo" width="96" height="96" loading="eager" decoding="async"></picture>
   <h1>A website for Misstyx</h1>
   <form id="form" method="post" action="/misstyx/unlock">
     <label class="sr" for="pw">Password</label>

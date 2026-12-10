@@ -61,3 +61,7 @@
   Cache-Control: no-store
   ! Referrer-Policy
   Referrer-Policy: no-referrer
+
+# Misstyx logo files: public so the welcome screen can show them, kept out of search.
+/assets/misstyx/*
+  X-Robots-Tag: noindex
