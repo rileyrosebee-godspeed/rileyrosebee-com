@@ -227,3 +227,30 @@ export async function twilioSend(env, body, fetchImpl = fetch, to = env.LINE_TO)
     return { ok: true, sid: j.sid || null };
   } catch { return { ok: false, status: 0 }; }
 }
+
+/* ---------- Telegram ---------- */
+// The Line talks on Telegram once a bot token is set (LINE_CHANNEL=sms forces texts). No carrier registration and no per-message fee.
+// A message can go to exactly one chat: the owner's, paired with a one-time code and stored encrypted. Nothing is sent while LINE_DRY_RUN is not "0".
+export const tgOn = (env) => !!(env && env.TELEGRAM_BOT_TOKEN) && env.LINE_CHANNEL !== "sms";
+export const tgDry = (env) => env.LINE_DRY_RUN !== "0" || !env.TELEGRAM_BOT_TOKEN;
+export async function telegramSend(env, chatId, body, fetchImpl = fetch) {
+  if (tgDry(env)) return { ok: true, sid: null, dry: true };
+  if (!chatId) return { ok: false, status: 403, blocked: true };
+  try {
+    const res = await fetchImpl(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: chatId, text: body, link_preview_options: { is_disabled: true } }),
+    });
+    if (!res.ok) return { ok: false, status: res.status };
+    const j = await res.json().catch(() => ({}));
+    return j && j.ok === false ? { ok: false, status: 400 } : { ok: true, sid: null };   // outgoing Telegram messages need no id: only incoming ones are de-duplicated
+  } catch { return { ok: false, status: 0 }; }
+}
+export function sameSecret(a, b) {
+  a = String(a || ""); b = String(b || "");
+  if (!a || a.length !== b.length) return false;
+  let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+// "/stop", "/help@MyBot" and the like become the plain keywords the texts already use.
+export const tgCommand = (text) => { const m = String(text || "").trim().match(/^\/([a-z]+)(?:@\w+)?$/i); return m ? m[1].toUpperCase() : String(text || ""); };

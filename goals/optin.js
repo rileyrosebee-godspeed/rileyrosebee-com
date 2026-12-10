@@ -11,7 +11,44 @@ export function buildOptin({ demo = false, open } = {}) {
   const say = (t) => h("p", { class: "mopt-msg", role: "status" }, t);
   const keep = { "data-keep": "1", type: "button" };
 
+  let link = "", code = "", poll = 0;
+  const stopPoll = () => { if (poll) { clearInterval(poll); poll = 0; } };
+  // While a Telegram code is out, look every 4 seconds for the chat to be connected, for at most 10 minutes.
+  const startPoll = () => { stopPoll(); const until = Date.now() + 10 * 60000; poll = setInterval(async () => {
+    if (!root.isConnected || Date.now() > until) { stopPoll(); return; }
+    if (document.hidden) return;
+    try { const r = await api("GET", "line/optin"); if (r.state !== "pending") { stopPoll(); s = r; link = ""; code = ""; view(); } } catch {}
+  }, 4000); };
+  const legal = () => h("p", { class: "msmall mopt-consent" }, h("a", { href: "/terms/", target: "_blank", rel: "noopener" }, "Terms"), " \u00B7 ", h("a", { href: "/privacy/", target: "_blank", rel: "noopener" }, "Privacy Policy"));
+
+  function telegram() {
+    const kids = [];
+    if (s.state === "on") {
+      kids.push(h("p", { class: "msmall" }, `Connected on Telegram. Daily at ${s.time} Mountain time.`));
+      const rm = h("button", { ...keep, class: "mopt-link" }, "Disconnect Telegram");
+      rm.addEventListener("click", async () => { try { s = await api("DELETE", "line/optin"); msg = ""; } catch (e) { msg = e.message; } view(); });
+      kids.push(rm);
+    } else if (s.state === "pending" && code) {
+      kids.push(h("p", { class: "msmall" }, "Open the Line in Telegram and tap Start. The link works for 10 minutes."));
+      if (link) kids.push(h("a", { class: "mact", href: link, target: "_blank", rel: "noopener" }, "Open Telegram"));
+      kids.push(h("p", { class: "msmall" }, "Or send the bot this message: ", h("code", {}, `/start ${code}`)));
+      const again = h("button", { ...keep, class: "mopt-link" }, "Start over");
+      again.addEventListener("click", () => { stopPoll(); s = { ...s, state: "none" }; link = ""; code = ""; msg = ""; view(); });
+      kids.push(again);
+    } else {
+      const go = h("button", { ...keep, class: "mact" }, "Connect Telegram");
+      go.addEventListener("click", async () => {
+        if (s && s.configured === false) { msg = "Telegram is not set up on this site yet."; view(); return; }
+        try { const r = await api("POST", "line/optin", {}); s = r; link = r.link || ""; code = r.code || ""; msg = ""; startPoll(); } catch (e) { msg = e.message; } view();
+      });
+      kids.push(h("p", { class: "msmall mopt-zone" }, `Mountain Time. Daily at ${s.time}.`), go, h("p", { class: "msmall mopt-consent" }, s.consent), legal());
+    }
+    if (msg) kids.push(say(msg));
+    return kids;
+  }
+
   function form() {
+    if (s.channel === "telegram") return telegram();
     const kids = [];
     if (s.state === "on") {
       kids.push(h("p", { class: "msmall" }, `Daily at ${s.time} ${zoneName(s.tz || tz).replace(/ Time$/, "")} time.`));
@@ -47,7 +84,7 @@ export function buildOptin({ demo = false, open } = {}) {
     if (!s) { root.replaceChildren(); return; }
     root.replaceChildren(
       h("p", { class: "mq" }, "How aligned do you feel with your future self today?"),
-      h("p", { class: "msmall mqs" }, "One text a day. Reply with anything, any time."),
+      h("p", { class: "msmall mqs" }, s.channel === "telegram" ? "One message a day. Reply with anything, any time." : "One text a day. Reply with anything, any time."),
       opener(), ...form());
   }
   async function load() { if (demo) { view(); return; } try { s = await api("GET", "line/optin"); } catch { s = null; } view(); }

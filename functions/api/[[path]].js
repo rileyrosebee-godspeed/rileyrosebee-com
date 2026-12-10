@@ -7,6 +7,8 @@ import { retrieve, describeSources, modelParams } from "../lib/coach.js";
 import { openStream } from "../lib/model.js";
 import { lineState } from "../lib/line-handler.js";
 import { optinState, optinStart, optinVerify, optinRemove } from "../lib/line-optin.js";
+import { tgState, tgConnect, tgDisconnect } from "../lib/line-telegram.js";
+import { tgOn } from "../lib/line.js";
 import { sampleLine, sampleThread } from "../lib/line-sample.js";
 import { threadView, threadSend, ensureDaily, threadUsage } from "../lib/line-thread.js";
 import { d1Store, portraitView, editFact, removeFact, forgetAll } from "../lib/line-portrait.js";
@@ -519,6 +521,12 @@ export async function onRequest({ request, env, waitUntil }) {
     if (parts[0] === "line" && parts.length === 1 && method === "GET") return json(role === "demo" ? sampleLine(denverDate()) : await lineState(db));   // the owner database is only ever reached as DB, the demo gets invented data
     if (parts[0] === "line" && parts[1] === "optin") {   // owner only: the demo never collects a number
       if (role !== "owner") return json({ error: "Not allowed." }, 403);
+      if (tgOn(env)) {   // The Line is on Telegram: the same card connects a chat instead of a phone. No text is ever sent from here.
+        if (parts.length === 2 && method === "GET") return json(await tgState(env, db));
+        if (parts.length === 2 && method === "DELETE") { const [c, j] = await tgDisconnect(env, db); return json(j, c); }
+        if (parts.length === 2 && method === "POST") { const [c, j] = await tgConnect(env, db); return json(j, c); }
+        return json({ error: "The Line is on Telegram now." }, 409);
+      }
       if (parts.length === 2 && method === "GET") return json(await optinState(env, db));
       if (parts.length === 2 && method === "DELETE") { const [c, j] = await optinRemove(env, db); return json(j, c); }
       if (parts.length === 2 && method === "POST") { let b; try { b = await request.json(); } catch { return bad(); } const [c, j] = await optinStart(env, db, b || {}); return json(j, c); }

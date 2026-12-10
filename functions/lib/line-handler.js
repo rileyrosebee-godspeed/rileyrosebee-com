@@ -8,8 +8,9 @@ import { d1Store, validateFacts, heuristicExtract, learn, portraitCard, toneGuid
 import {
   LINE_NAME, DAILY_TEXT, INTRO_TEXT, OVER_CAP, UNAVAILABLE, CRISIS_REPLY, CONSENT_TEXT, HELP_TEXT, MAX_REPLY,
   plain, clip, finalize, ackKind, THANKS_BANK, LEADS, dailyLead, safeToSend, brokenRules, FALLBACK_REPLY, parseReply, keyword, crisisPhrase, denver, addDays, dueNow, longDate, shortDate,
-  sha256Hex, twilioSend, isDry, sleep as realSleep,
+  sha256Hex, twilioSend, isDry, sleep as realSleep, tgOn, telegramSend, tgCommand,
 } from "./line.js";
+import { ownerChat, tgPair, TG_WELCOME, TG_STOPPED } from "./line-telegram.js";
 
 const nowIso = (now) => now.toISOString();
 const rid = () => "g-" + btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(6)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -27,6 +28,12 @@ async function logMessage(db, m, now) {
   return r.meta.last_row_id;
 }
 
+// One outgoing message on whichever channel is on: Telegram to the paired chat, or a text to LINE_TO.
+async function lineSend(env, db, text, doFetch, to) {
+  if (tgOn(env)) return telegramSend(env, await ownerChat(env, db), text, doFetch);
+  return twilioSend(env, text, doFetch, to ?? env.LINE_TO);
+}
+
 // Send one text and log it. Scheduled kinds claim their day first, so two overlapping runs can never both send.
 // A failed send is retried once after 60 seconds, then dropped quietly.
 export async function sendLogged(env, db, { kind, body, day = null }, x = {}) {
@@ -41,8 +48,8 @@ export async function sendLogged(env, db, { kind, body, day = null }, x = {}) {
   } else {
     id = await logMessage(db, { direction: "out", kind, body: text, day, status: "sending" }, now);
   }
-  let res = await twilioSend(env, text, doFetch, x.to ?? env.LINE_TO);
-  if (!res.ok && (res.status === 0 || res.status === 429 || res.status >= 500)) { await nap(60000); res = await twilioSend(env, text, doFetch, x.to ?? env.LINE_TO); }
+  let res = await lineSend(env, db, text, doFetch, x.to);
+  if (!res.ok && (res.status === 0 || res.status === 429 || res.status >= 500)) { await nap(60000); res = await lineSend(env, db, text, doFetch, x.to); }
   const status = res.dry ? "dryrun" : res.ok ? "sent" : "error";
   await db.prepare("UPDATE line_messages SET status = ?, twilio_sid = COALESCE(?, twilio_sid) WHERE id = ?").bind(status, res.sid || null, id).run();
   return { ok: res.ok, status, id, text };
@@ -59,6 +66,7 @@ export async function runDaily(env, db, x = {}) {
   const now = x.now || new Date(), t = denver(now), c = await config(db);
   const consent = await db.prepare("SELECT 1 AS ok FROM line_consent LIMIT 1").first();
   if (!consent) return { sent: null, why: "no_consent" };
+  if (tgOn(env) && !(await ownerChat(env, db))) return { sent: null, why: "no_chat" };
   const sentToday = await db.prepare("SELECT 1 AS ok FROM line_messages WHERE day = ? AND kind IN ('daily','intro')").bind(t.date).first();
   const what = dueNow(now, {
     sendTime: c.optin_time || c.send_time, paused: c.paused === "1", stopped: c.stopped === "1", crisisUntil: c.crisis_until || "",
@@ -443,6 +451,31 @@ export async function handleInbound(env, db, params, x = {}) {
   const hash = await sha256Hex("line:" + from);
   await db.prepare("INSERT OR IGNORE INTO line_consent (number_hash, opted_in_at, consent_text) VALUES (?, ?, ?)").bind(hash, nowIso(now), CONSENT_TEXT).run();
   return handleMessage(env, db, { channel: "sms", body, sid }, x);
+}
+
+// The Telegram webhook's door. Only a private chat, only text. "/start CODE" pairs the owner's chat; every other chat is logged as
+// foreign (no content) and never answered. After that it is the same conversation as the texts, through handleMessage.
+export async function handleTelegram(env, db, update, x = {}) {
+  const now = x.now || new Date(), m = update && update.message;
+  if (!m || !m.chat || m.chat.type !== "private" || typeof m.text !== "string" || update.update_id == null) return { replies: [], ignored: "not_text" };
+  const chat = String(m.chat.id), sid = "tg-" + update.update_id;
+  const dup = await db.prepare("SELECT id FROM line_messages WHERE twilio_sid = ?").bind(sid).first();
+  if (dup) return { replies: [], ignored: "duplicate" };
+  const owner = await ownerChat(env, db), pair = m.text.trim().match(/^\/start(?:@\w+)?\s+([A-Za-z0-9_-]{6,64})$/);
+  if (pair && (!owner || owner === chat)) {
+    if (await tgPair(env, db, chat, pair[1], now)) {
+      await logMessage(db, { direction: "in", kind: "keyword", body: "/start", sid, day: denver(now).date }, now);
+      const r = await sendLogged(env, db, { kind: "reply", body: TG_WELCOME }, x);
+      return { replies: [r.text], paired: true };
+    }
+  }
+  if (!owner || owner !== chat) {
+    await db.prepare("INSERT OR IGNORE INTO line_messages (direction, kind, body, twilio_sid, created_at, status) VALUES ('in', 'foreign', '', ?, ?, 'ok')").bind(sid, nowIso(now)).run();
+    return { replies: [], ignored: "foreign" };
+  }
+  const r = await handleMessage(env, db, { channel: "sms", body: tgCommand(m.text), sid }, x);
+  if (r.stopped) { const s = await sendLogged(env, db, { kind: "reply", body: TG_STOPPED }, x); r.replies = [s.text]; }
+  return r;
 }
 
 /* ---------- for the Line page ---------- */
